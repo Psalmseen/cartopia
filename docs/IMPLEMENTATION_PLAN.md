@@ -1,6 +1,6 @@
 # Cartopia — Implementation Plan
 
-> Status: **Draft v2** · 2026-11-29
+> Status: **Draft v3** · 2026-11-29 (adds branded seller storefronts)
 > Stack: Next.js (App Router, TS, PWA) · Python + FastAPI · PostgreSQL
 > Market: Nigeria · NGN · Paystack
 
@@ -8,7 +8,7 @@
 
 ## 1. Product summary
 
-Cartopia is a **multi-vendor marketplace and installable PWA** for the Nigerian market. It replaces the way many sellers trade today: a vendor posts goods on social media, a seller re-shares the post, a buyer DMs to confirm it's available and haggles over the price, and then pays. Cartopia turns that into one flow inside the app: **catalogue → chat → confirm availability → negotiate → pay (in full or in 2 instalments) → delivery**, with buyer protection built in.
+Cartopia is a **multi-vendor marketplace (think Jumia) where every seller also gets a branded storefront** of their own, delivered as an installable PWA for the Nigerian market. It replaces the way many sellers trade today: a vendor posts goods on social media, a seller re-shares the post, a buyer DMs to confirm it's available and haggles over the price, and then pays. Cartopia turns that into one flow inside the app: **catalogue → chat → confirm availability → negotiate → pay (in full or in 2 instalments) → delivery**, with buyer protection built in.
 
 | Persona | Can do |
 |---|---|
@@ -30,6 +30,7 @@ The **Admin** role is internal. Admins approve sellers, settle escalated dispute
 8. **Return flow**, plus **disputes** that become returns once the fault is confirmed
 9. **Post-purchase review modal**
 10. **Persona-aware UI** with a buyer/seller switcher
+11. **Branded seller storefronts**: each store gets its own site at `{store}.cartopia.ng` (or a custom domain on the premium plan), styled with the seller's logo, colours and font, and built from sections they arrange
 
 ---
 
@@ -134,6 +135,15 @@ shipments                    (free-text carrier + tracking, shipped_at, delivere
 commission_rules             (global / category / seller)
 platform_settings            (early_release_pct, max_cancellation_fee_pct, SLAs, windows…)
 ledger_entries               (sale, commission, early release, payout, refund, fee, reversal)
+
+storefronts      (seller_id, draft_config JSONB, published_config JSONB, published_at,
+                  plan: free | premium)
+  config = { brand: {logo, favicon, banner, primary, accent, font, radius, mode},
+             sections: [{type, id, props}], seo: {title, description, og_image},
+             social: {whatsapp, instagram, tiktok, facebook} }
+custom_domains   (storefront_id, hostname, status: pending_dns | verifying | active | failed,
+                  verification_token, verified_at, last_checked_at)
+seller_subscriptions (seller_id, plan, status, current_period_end, paystack_subscription_code)
 
 reviews ── review_prompts
 disputes ── dispute_messages ── dispute_evidence
@@ -308,6 +318,43 @@ Chat opens with a structured AVAILABILITY_REQUEST message ──push──▶ se
 
 - **Preferences**: per-category toggles (chat, orders, promotions) per channel (push, email). Chat pushes are grouped per conversation so they don't flood the user.
 
+### 5.14 Branded seller storefronts (marketplace + "my own website")
+Every product lives in **one catalogue** and appears in two places: the Cartopia **marketplace** (all stores) and the seller's **storefront** (only their products, in their brand). Buyers use the same account, cart, chat, buyer protection and order history in both.
+
+**Where storefronts live**
+| Host | Serves | Plan |
+|---|---|---|
+| `cartopia.ng` | Marketplace | — |
+| `{slug}.cartopia.ng` | Seller storefront | Free (every verified seller) |
+| `shop.mamankechi.com` (seller's own domain) | Same storefront | Premium |
+
+- **Routing**: `proxy.ts` reads the `Host` header and rewrites storefront hosts to an internal `app/(storefront)/s/[slug]/…` route group. The marketplace and storefronts are one Next.js deployment. Custom hostnames are resolved to a slug through a cached API lookup.
+- **Custom domains** (premium): the seller adds a CNAME → `stores.cartopia.ng` plus a TXT verification record. The worker checks DNS, and certificates are issued automatically with **Caddy on-demand TLS**, whose "ask" endpoint only approves verified, active domains.
+- **Sign-in across hosts**: `*.cartopia.ng` share the session cookie (`COOKIE_DOMAIN=.cartopia.ng`). Custom domains can't share cookies, so they use a one-time-code handoff (redirect to `accounts.cartopia.ng` → back with a code → a session cookie set on the custom domain). On storefront hosts the API is reached at `/api/*` on the same domain (a rewrite), which keeps cookies first-party.
+
+**Brand kit (free)**
+- Logo, favicon, banner image, **primary + accent colours**, font (a curated list of web fonts), corner style (sharp/rounded) and light/dark preference.
+- The brand is applied by **overriding the design tokens** (§5.8) on the storefront's root element. Every component already uses tokens, so the whole store re-skins without component changes.
+- **Accessibility guard**: text colours on brand backgrounds are chosen automatically to pass WCAG AA contrast. Colours that are too light or too dark are adjusted, and the seller sees a warning.
+- The storefront's **PWA manifest is generated per host** (store name, icon, theme colour), so buyers can install a seller's store like its own app.
+
+**Section builder (premium)**
+- The storefront home page is an **ordered list of typed sections**: announcement bar, hero/banner, featured products, collection (by category or tag), all products, about us, reviews/testimonials, contact & social links (WhatsApp, Instagram, TikTok), FAQ.
+- Each section type has a validated props schema (Pydantic on the API, Zod in the editor). Sellers add, reorder, hide and edit sections with a **live preview** (desktop/mobile toggle).
+- **Draft vs published**: edits save to `draft_config`; **Publish** copies it to `published_config`. Seller-uploaded content is rendered as data, never as raw HTML.
+- Free plan: a good default layout (hero + all products + about + contact) with brand-kit styling.
+
+**Storefront pages**: home, product (same product page with brand styling), collection, search within the store, about/contact, cart, checkout. Chat buttons open the same buyer–seller conversation as in the marketplace.
+
+**Cart & checkout on a storefront**: the cart is shared across the platform but **scoped to that seller** when viewed on their storefront, and checkout there is branded with the store's name and colours. A **"Cartopia Buyer Protection"** badge at checkout and a small **"Powered by Cartopia"** footer mark always show; they're what make buyers trust a store they've never heard of.
+
+**SEO & sharing**: each store has its own metadata, sitemap, canonical URLs (the custom domain when there is one) and Open Graph images in its brand. The seller's "Share my store" link replaces their social media catalogue posts.
+
+**Plans & billing**
+- **Free**: subdomain, brand kit, default layout.
+- **Premium** (price set by admin in `platform_settings`): custom domain, section builder, more collections and featured slots.
+- Billed monthly through **Paystack Subscriptions**. When a subscription lapses, the store falls back to the free layout and the subdomain (the custom domain keeps redirecting for 30 days). Nothing is deleted.
+
 ---
 
 ## 6. API surface (v1, summary)
@@ -330,6 +377,8 @@ Chat opens with a structured AVAILABILITY_REQUEST message ──push──▶ se
 | Disputes | `POST /disputes`, `GET /disputes/{id}`, `POST /disputes/{id}/{messages\|evidence}`, `POST /disputes/{id}/{accept\|reject\|propose\|escalate}`, `POST /admin/disputes/{id}/resolve` |
 | Notifications | `GET /me/notifications`, `POST /me/notifications/read`, `POST/DELETE /me/push-subscriptions`, `GET/PATCH /me/notification-preferences` |
 | Personalization | `POST /events` (batched), `GET /recommendations?context=` |
+| Storefronts | `GET /storefronts/{slug}` (published config + store info), `GET /storefronts/resolve?host=` (custom domain → slug, cached), `GET/PUT /seller/storefront/draft`, `POST /seller/storefront/publish`, `POST /seller/storefront/assets` (logo/banner), `POST/DELETE /seller/storefront/domain`, `POST /seller/storefront/domain/verify`, `GET /internal/tls/ask?domain=` (Caddy) |
+| Plans | `GET /plans`, `POST /seller/subscription` (Paystack), `POST /seller/subscription/cancel`, `POST /payments/webhook` (subscription events) |
 | Admin | `GET /admin/sellers?status=pending`, `POST /admin/sellers/{id}/{verify\|reject}`, `GET /admin/reports` |
 | Misc | `/me/addresses`, `/me/wishlist`, `POST /uploads/presign` |
 
@@ -355,6 +404,12 @@ Chat opens with a structured AVAILABILITY_REQUEST message ──push──▶ se
 /admin                    sellers (KYC), disputes, reports (chat moderation),
                           reviews, commission, settings
 /offline                  Offline fallback page (service worker)
+
+Storefront hosts ({slug}.cartopia.ng / custom domains), rewritten by proxy.ts to app/(storefront)/s/[slug]:
+/                         Store home (sections)
+/products/[slug], /collections/[slug], /search, /about, /cart, /checkout
+/seller/storefront        (on the marketplace host) Brand kit + section builder with live preview,
+                          domain settings, plan & billing
 ```
 
 Global components: `PersonaSwitcher`, `BottomTabBar` (mobile), `InstallPrompt`, `NotificationBell`, `ReviewPromptModal`, `FacetSidebar`, `ProductCard`, `PriceTag` (with "updated" indicator), `RecommendationRail`, `ChatThread`, `ChatCard` (availability/offer/quote variants), `OfferComposer`, `InstalmentPlanPicker`, `StatusTimeline`, `DisputeThread`, `EvidenceUploader`.
@@ -365,20 +420,22 @@ Global components: `PersonaSwitcher`, `BottomTabBar` (mobile), `InstallPrompt`, 
 
 | # | Phase | Main deliverables | Done when |
 |---|---|---|---|
-| 0 | **Foundations** | Docker Compose (pg, redis, api, web, worker), config, async DB, Alembic, linting, CI, OpenAPI → TS client, **PWA manifest + service worker shell** | `docker compose up` works, the app is installable, CI is green |
-| 1 | **Auth, personas & design system** | Design tokens + base components, auth, roles, `/sell` wizard with KYC, admin seller approval, middleware guards, persona switcher, layouts, bottom tab bar | A buyer and a verified seller each see their own shell |
+| 0 | **Foundations** ✅ | Docker Compose (pg, redis, api, web, worker), config, async DB, Alembic, linting, CI, OpenAPI → TS client, **PWA manifest + service worker shell** | `docker compose up` works, the app is installable, CI is green |
+| 1 | **Auth, personas & design system** | Design tokens + base components, auth, roles, `/sell` wizard with KYC, admin seller approval, proxy guards, persona switcher, layouts, bottom tab bar | A buyer and a verified seller each see their own shell |
 | 2 | **Seller catalogue & pricing** | Categories, products, variants, images, `fulfilment_type`, negotiable / instalment flags, price quick/bulk edit + `price_history`, seed data | A seller lists in-stock and pre-order products and changes prices |
-| 3 | **Storefront, search & tracking** | Listing + facets, search + autocomplete, product page, badges, share links, **event tracking (T0)** | A buyer finds a product in ≤ 3 interactions; events are recorded |
-| 4 | **Chat & notifications** | WebSocket gateway + Redis pub/sub, conversations/messages, inbox UI, images, read receipts, Web Push, notification centre, preferences, off-platform warning | A buyer messages a seller and the seller gets a push with the app closed |
-| 5 | **Cart, checkout, escrow & orders** | Cart with price re-check, checkout split into seller orders, Paystack charge + webhooks, escrow + ledger, commission rules, payouts via Transfer, shipping/delivery statuses, auto-confirm job | A full in-stock purchase ends in payout to the seller |
-| 6 | **Availability, offers & instalments** | Availability requests → quotes, offers/counters → quotes, `min_offer_price`, sourcing statuses + early release, instalment plans, reminders, default handling, cancellation fee | A pre-order item that was negotiated and paid in 2 instalments is delivered and paid out correctly |
-| 7 | **Reviews** | Review prompts + modal, reviews, seller replies | A delivered item triggers the modal |
-| 8 | **Returns** | Return state machine, wizard, seller queue, refunds (incl. per-instalment), escrow freeze | A no-fault return is refunded correctly |
-| 9 | **Disputes** | Dispute state machine, thread/evidence, escalation, admin console with chat view, dispute → return | A dent claim → accepted → return → refund |
-| 10 | **Recommendations** | T1 rails + personalized sort → T2 pgvector → T3 collaborative filtering | "For you" differs meaningfully between users |
-| 11 | **Hardening & launch** | Rate limits, security review, perf, SEO, accessibility, observability (Sentry, logs, metrics), Lighthouse PWA audit, production deploy | Launch checklist complete |
+| 3 | **Marketplace, search & tracking** | Listing + facets, search + autocomplete, product page, badges, share links, **event tracking (T0)** | A buyer finds a product in ≤ 3 interactions; events are recorded |
+| 4 | **Branded storefronts (free tier)** | Subdomain routing in `proxy.ts`, storefront route group, brand kit editor + token theming + contrast guard, default storefront layout, per-store manifest/SEO/OG, "Powered by Cartopia" | `mamanke.cartopia.ng` shows only that seller's products in their brand, and a buyer can install it |
+| 5 | **Chat & notifications** | WebSocket gateway + Redis pub/sub, conversations/messages, inbox UI, images, read receipts, Web Push, notification centre, preferences, off-platform warning | A buyer messages a seller and the seller gets a push with the app closed |
+| 6 | **Cart, checkout, escrow & orders** | Cart with price re-check (seller-scoped on storefronts), branded storefront checkout, Paystack charge + webhooks, escrow + ledger, commission rules, payouts via Transfer, shipping/delivery statuses, auto-confirm job | A full in-stock purchase from a storefront ends in payout to the seller |
+| 7 | **Availability, offers & instalments** | Availability requests → quotes, offers/counters → quotes, `min_offer_price`, sourcing statuses + early release, instalment plans, reminders, default handling, cancellation fee | A pre-order item that was negotiated and paid in 2 instalments is delivered and paid out correctly |
+| 8 | **Reviews** | Review prompts + modal, reviews, seller replies | A delivered item triggers the modal |
+| 9 | **Returns** | Return state machine, wizard, seller queue, refunds (incl. per-instalment), escrow freeze | A no-fault return is refunded correctly |
+| 10 | **Disputes** | Dispute state machine, thread/evidence, escalation, admin console with chat view, dispute → return | A dent claim → accepted → return → refund |
+| 11 | **Recommendations** | T1 rails + personalized sort → T2 pgvector → T3 collaborative filtering | "For you" differs meaningfully between users |
+| 12 | **Premium storefronts** | Section builder with live preview + draft/publish, plans + Paystack Subscriptions, custom domains (DNS verification, Caddy on-demand TLS, cross-domain sign-in handoff), lapse handling | A premium seller's store runs on their own domain with a custom layout |
+| 13 | **Hardening & launch** | Rate limits, security review, perf, SEO, accessibility, observability (Sentry, logs, metrics), Lighthouse PWA audit, production deploy | Launch checklist complete |
 
-Phase 4 can run alongside Phases 2–3. Phase 6 needs Phases 4 and 5. Phase 10's T1 can start once Phase 3 has collected events.
+Phase 5 can run alongside Phases 2–4. Phase 7 needs Phases 5 and 6. Phase 12 needs Phase 6 (billing goes through Paystack). Phase 11's T1 can start once Phase 3 has collected events.
 
 ---
 
@@ -418,6 +475,11 @@ Phase 4 can run alongside Phases 2–3. Phase 6 needs Phases 4 and 5. Phase 10's
 | 2026-11-29 | Negotiation | Offers inside the chat (accept / counter / decline), with an optional hidden minimum price; an accepted offer becomes a price-locked quote |
 | 2026-11-29 | Pricing | Sellers can change prices at any time without changing the product; price history is kept; quotes and orders lock their price |
 | 2026-11-29 | Platform | Installable PWA with web push for chat and all key events, for buyers and sellers |
+| 2026-11-29 | Marketplace + storefronts | One catalogue shown in the marketplace and in each seller's branded storefront |
+| 2026-11-29 | Storefront address | Free `{slug}.cartopia.ng` subdomain for every verified seller; custom domain on the premium plan |
+| 2026-11-29 | Storefront customisation | Brand kit (logo, banner, colours, font) for all; section builder for premium |
+| 2026-11-29 | Cartopia branding | Subtle "Powered by Cartopia" footer and a Buyer Protection badge at checkout on every storefront |
+| 2026-11-29 | Storefront pricing | Free basics, paid premium plan (admin-set price, Paystack Subscriptions) |
 
 ---
 

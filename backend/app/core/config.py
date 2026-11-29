@@ -1,7 +1,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, PostgresDsn, RedisDsn
+from pydantic import Field, PostgresDsn, RedisDsn, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     environment: Literal["development", "test", "staging", "production"] = "development"
     debug: bool = False
     api_v1_prefix: str = "/api/v1"
+    frontend_url: str = "http://localhost:3000"
 
     database_url: PostgresDsn = Field(
         default=PostgresDsn("postgresql+asyncpg://cartopia:cartopia@localhost:5432/cartopia")
@@ -24,8 +25,36 @@ class Settings(BaseSettings):
     # Comma-separated in env: CORS_ORIGINS=http://localhost:3000,https://staging.cartopia.ng
     cors_origins: str = "http://localhost:3000"
 
-    secret_key: str = "change-me-in-production"
+    # --- Auth (plan §2: JWT access + refresh in httpOnly cookies) ---
+    secret_key: str = "dev-only-insecure-secret-key-change-me-in-prod"
+    access_token_ttl_minutes: int = 15
+    refresh_token_ttl_days: int = 30
+    password_reset_ttl_minutes: int = 30
+    # Cookies are shared by web + API. Locally both are on `localhost` (cookies ignore ports).
+    # In production serve them as cartopia.ng + api.cartopia.ng and set COOKIE_DOMAIN=.cartopia.ng
+    cookie_domain: str | None = None
+    cookie_secure: bool = False
+    login_rate_limit_per_minute: int = 10
+
+    # --- Uploads (KYC documents, later product images) ---
+    media_root: str = "media"
+    max_upload_mb: int = 5
+
+    # --- Email ---
+    email_backend: Literal["console", "smtp"] = "console"
+    smtp_host: str = "localhost"
+    smtp_port: int = 1025
+    email_from: str = "Cartopia <no-reply@cartopia.ng>"
+
     currency: str = "NGN"
+
+    @model_validator(mode="after")
+    def _require_real_secret_in_prod(self) -> "Settings":
+        if self.environment in ("staging", "production") and (
+            self.secret_key.startswith("dev-only") or len(self.secret_key) < 32
+        ):
+            raise ValueError("Set a random SECRET_KEY of at least 32 characters")
+        return self
 
     @property
     def cors_origin_list(self) -> list[str]:
