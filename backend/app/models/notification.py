@@ -15,7 +15,8 @@ from app.db.base import Base, TimestampMixin, UUIDPrimaryKeyMixin, pg_enum
 class NotificationCategory(StrEnum):
     CHAT = "chat"
     ACCOUNT = "account"  # seller verification and other account news
-    # Orders and promotions arrive with their phases.
+    ORDERS = "orders"  # purchases, fulfilment and payouts
+    # Promotions arrive with their phase.
 
 
 class Notification(UUIDPrimaryKeyMixin, TimestampMixin, Base):

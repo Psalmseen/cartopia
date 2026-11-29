@@ -34,8 +34,8 @@ const NAV: NavItem[] = [
   { href: "/seller/storefront", label: "Storefront", icon: Palette },
   { href: "/inbox", label: "Inbox", icon: Inbox },
   { href: "/seller/requests", label: "Requests & offers", icon: MessageSquareQuote, soon: true },
-  { href: "/seller/orders", label: "Orders", icon: Receipt, soon: true },
-  { href: "/seller/payouts", label: "Payouts", icon: Wallet, soon: true },
+  { href: "/seller/orders", label: "Orders", icon: Receipt },
+  { href: "/seller/payouts", label: "Payouts", icon: Wallet },
   { href: "/seller/store-settings", label: "Store settings", icon: Settings, soon: true },
 ];
 
@@ -92,8 +92,8 @@ export function SellerShell({ children }: { children: ReactNode }) {
           <Link href="/seller" className="md:hidden" aria-label="Seller dashboard">
             <Logo withText={false} />
           </Link>
-          <span className="font-semibold md:hidden">Seller</span>
-          <div className="ml-auto flex items-center gap-3">
+          <span className="hidden font-semibold min-[27rem]:inline md:hidden">Seller</span>
+          <div className="ml-auto flex items-center gap-1.5 sm:gap-3">
             <PersonaSwitcher />
             <HeaderAlerts side="selling" />
             <UserMenu />
@@ -104,6 +104,7 @@ export function SellerShell({ children }: { children: ReactNode }) {
       <BottomTabBar
         tabs={[
           { href: "/seller", label: "Dashboard", icon: LayoutDashboard, exact: true },
+          { href: "/seller/orders", label: "Orders", icon: Receipt },
           { href: "/seller/products", label: "Products", icon: Package },
           { href: "/inbox", label: "Inbox", icon: Inbox, badge: unread?.selling },
           { href: "/seller/storefront", label: "Store", icon: Palette },

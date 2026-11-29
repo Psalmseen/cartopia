@@ -10,12 +10,12 @@ import {
   MessageCircle,
   Share2,
   ShieldCheck,
-  ShoppingCart,
   Wallet,
 } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
+import { AddToCartButton } from "@/components/cart/add-button";
 import { isUpdatedToday } from "@/components/market/product-card";
 import { ProductRail } from "@/components/market/product-rail";
 import { Badge } from "@/components/ui/badge";
@@ -39,10 +39,13 @@ export function ProductDetail({
 }) {
   const { data: p } = usePublicProduct(initial.slug, initial);
   const [imageIndex, setImageIndex] = useState(0);
-  const [selected, setSelected] = useState<Record<string, string>>(() => {
-    const first = initial.variants.find((v) => v.in_stock) ?? initial.variants[0];
-    return first?.option_values ?? {};
-  });
+  const [chosen, setChosen] = useState<Record<string, string> | null>(null);
+  // Until the buyer picks, show an option that's in stock according to the latest data (the
+  // server-rendered copy can be a little old).
+  const selected = useMemo<Record<string, string>>(
+    () => chosen ?? (p.variants.find((v) => v.in_stock) ?? p.variants[0])?.option_values ?? {},
+    [chosen, p],
+  );
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -211,7 +214,7 @@ export function ProductDetail({
                       key={value}
                       type="button"
                       aria-pressed={on}
-                      onClick={() => setSelected((s) => ({ ...s, [o.name]: value }))}
+                      onClick={() => setChosen({ ...selected, [o.name]: value })}
                       className={cn(
                         "rounded-md border px-3 py-2 text-sm font-medium transition-colors",
                         on
@@ -233,18 +236,14 @@ export function ProductDetail({
           )}
 
           <div className="flex flex-col gap-2">
-            {/* Cart and checkout arrive in Phase 6, availability requests in Phase 7. */}
-            <Button size="lg" disabled title="Ordering opens soon">
-              {onRequest ? (
-                <>
-                  <Check aria-hidden /> Check availability
-                </>
-              ) : (
-                <>
-                  <ShoppingCart aria-hidden /> Add to cart
-                </>
-              )}
-            </Button>
+            {onRequest ? (
+              // Availability requests arrive in Phase 7; until then it's agreed in the chat.
+              <Button size="lg" disabled title="Chat with the seller to confirm availability">
+                <Check aria-hidden /> Check availability
+              </Button>
+            ) : (
+              <AddToCartButton productSlug={p.slug} variant={variant} storefront={storefront} />
+            )}
             {storefront ? (
               // Chat lives on the marketplace, where the buyer is signed in.
               <a href={marketplaceUrl(chatPath)} className={chatClass}>
@@ -256,7 +255,9 @@ export function ProductDetail({
               </Link>
             )}
             <p className="text-muted text-center text-xs">
-              Ordering opens soon. Chat with the seller to confirm availability.
+              {onRequest
+                ? "Chat with the seller to confirm availability."
+                : "Questions about size or delivery? Chat with the seller."}
             </p>
           </div>
 

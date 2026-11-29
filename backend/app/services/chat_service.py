@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 from uuid import UUID
 
 from sqlalchemy import and_, func, or_, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
@@ -110,8 +111,12 @@ async def start(session: AsyncSession, buyer: User, seller_slug: str) -> Convers
     existing = await session.scalar(stmt)
     if existing:
         return existing
-    session.add(Conversation(buyer_id=buyer.id, seller_id=seller.id))
-    await session.flush()
+    # Two requests can arrive together (double tap, two tabs): the second keeps the first's thread.
+    await session.execute(
+        insert(Conversation)
+        .values(buyer_id=buyer.id, seller_id=seller.id)
+        .on_conflict_do_nothing(constraint="uq_conversations_buyer_seller")
+    )
     return await session.scalar(stmt)
 
 

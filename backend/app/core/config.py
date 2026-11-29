@@ -5,6 +5,9 @@ from typing import Literal
 from pydantic import Field, PostgresDsn, RedisDsn, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+PAYSTACK_API = "https://api.paystack.co"
+FAKE_PAYSTACK_KEY = "sk_test_local_fake_gateway"  # public: only the local stand-in accepts it
+
 
 class Settings(BaseSettings):
     """App settings, loaded from environment variables (and `.env` in development)."""
@@ -54,6 +57,11 @@ class Settings(BaseSettings):
 
     currency: str = "NGN"
 
+    # --- Payments (Paystack). Use sk_test_ keys outside production. ---
+    paystack_secret_key: str = ""
+    paystack_base_url: str = ""  # override only for local testing
+    paystack_fake_url: str = "http://localhost:8027"  # used with the local test-gateway key
+
     # --- Web Push (VAPID). Generate with: python -m scripts.generate_vapid_keys ---
     vapid_public_key: str = ""
     vapid_private_key: str = ""
@@ -69,7 +77,23 @@ class Settings(BaseSettings):
             raise ValueError("Set a random SECRET_KEY of at least 32 characters")
         if self.environment in ("staging", "production") and self.push_extra_allowed_hosts:
             raise ValueError("PUSH_EXTRA_ALLOWED_HOSTS is for local testing only")
+        # Real money moves only in production, and production never talks to a stand-in.
+        if self.environment != "production" and self.paystack_secret_key.startswith("sk_live_"):
+            raise ValueError("Live Paystack keys are only allowed when ENVIRONMENT=production")
+        if self.environment in ("staging", "production") and (
+            self.paystack_secret_key == FAKE_PAYSTACK_KEY
+            or self.paystack_base_url not in ("", PAYSTACK_API)
+        ):
+            raise ValueError("The test payment gateway is for local development only")
         return self
+
+    @property
+    def paystack_url(self) -> str:
+        if self.paystack_base_url:
+            return self.paystack_base_url.rstrip("/")
+        if self.paystack_secret_key == FAKE_PAYSTACK_KEY:
+            return self.paystack_fake_url.rstrip("/")
+        return PAYSTACK_API
 
     @property
     def cors_origin_list(self) -> list[str]:

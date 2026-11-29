@@ -13,6 +13,7 @@ import { disablePush, enablePush, usePushState } from "@/lib/push";
 
 const LABELS: Record<string, { title: string; channels: Record<string, string> }> = {
   chat: { title: "Chat messages", channels: { push: "Push", email: "Email" } },
+  orders: { title: "Orders and payments", channels: { push: "Push", email: "Email" } },
   account: { title: "Account and store updates", channels: { push: "Push" } },
 };
 

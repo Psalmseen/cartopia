@@ -1,0 +1,202 @@
+"use client";
+
+import { ArrowLeft, MessageCircle, Truck } from "lucide-react";
+import Link from "next/link";
+import { use, useState } from "react";
+
+import { AddressBlock } from "@/components/orders/address-block";
+import { OrderItemList } from "@/components/orders/item-list";
+import { ReasonDialog } from "@/components/orders/reason-dialog";
+import { OrderStatusBadge, Timeline } from "@/components/orders/status";
+import { Alert } from "@/components/ui/alert";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Dialog } from "@/components/ui/dialog";
+import { PageSpinner } from "@/components/ui/spinner";
+import { messageOf } from "@/lib/api/errors";
+import { formatNaira } from "@/lib/money";
+import { payAgain, useBuyerAction, useOrder, type Order, type SellerOrder } from "@/lib/orders";
+import { dayLabel } from "@/lib/time";
+
+function Parcel({ order, parcel: s }: { order: Order; parcel: SellerOrder }) {
+  const action = useBuyerAction(order.id);
+  const [dialog, setDialog] = useState<"confirm" | "cancel" | "not_received" | null>(null);
+  const close = () => {
+    setDialog(null);
+    action.reset();
+  };
+  const run = (a: Parameters<typeof action.mutate>[0]) =>
+    action.mutate(a, { onSuccess: () => setDialog(null) });
+  const error = action.error ? messageOf(action.error) : null;
+  const can = (name: string) => s.actions.includes(name);
+
+  return (
+    <Card>
+      <CardContent className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="font-semibold">{s.store.name}</h2>
+            <p className="text-muted text-xs">{s.number}</p>
+          </div>
+          <OrderStatusBadge status={s.status} />
+        </div>
+        <Timeline order={s} paidAt={order.paid_at} />
+
+        {s.not_received_at && (
+          <Alert tone="warning" title="You reported this as not received">
+            The seller&apos;s payout is on hold while our team looks into it.
+          </Alert>
+        )}
+        {s.status === "cancelled" && order.status !== "pending_payment" && (
+          <Alert tone="info" title={s.cancel_reason ?? "Cancelled"}>
+            {s.refund_status &&
+              (s.refund_status === "processed"
+                ? `${formatNaira(s.subtotal)} was refunded to your original payment method.`
+                : `Your refund of ${formatNaira(s.subtotal)} is on its way to your original payment method.`)}
+          </Alert>
+        )}
+        {(s.carrier || s.tracking_number) && (
+          <p className="flex items-center gap-2 text-sm">
+            <Truck className="text-primary size-4" aria-hidden />
+            {[s.carrier, s.tracking_number].filter(Boolean).join(" · ")}
+          </p>
+        )}
+        {s.status === "delivered" && s.delivery_confirmed_by === "auto" && !s.not_received_at && (
+          <p className="text-muted text-sm">
+            Marked delivered automatically. Please confirm, or tell us if it didn&apos;t arrive.
+          </p>
+        )}
+
+        <OrderItemList items={s.items} />
+
+        <div className="flex flex-wrap gap-2">
+          {can("confirm_received") && (
+            <Button onClick={() => setDialog("confirm")}>I&apos;ve received it</Button>
+          )}
+          {can("report_not_received") && (
+            <Button variant="secondary" onClick={() => setDialog("not_received")}>
+              Not received
+            </Button>
+          )}
+          {can("cancel") && (
+            <Button variant="ghost" className="text-danger" onClick={() => setDialog("cancel")}>
+              Cancel and refund
+            </Button>
+          )}
+          <Link
+            href={`/inbox/new?seller=${s.store.slug}`}
+            className={buttonVariants({ variant: "ghost" })}
+          >
+            <MessageCircle aria-hidden /> Message seller
+          </Link>
+        </div>
+      </CardContent>
+
+      {(dialog === "confirm" || dialog === "cancel") && (
+        <Dialog
+          open
+          onClose={close}
+          title={dialog === "confirm" ? "Confirm you received it?" : "Cancel this order?"}
+          description={
+            dialog === "confirm"
+              ? "Only confirm once the items are in your hands. This starts the countdown to paying the seller."
+              : `${formatNaira(s.subtotal)} will be refunded to your original payment method.`
+          }
+        >
+          {error && <Alert tone="danger">{error}</Alert>}
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" onClick={close}>
+              Back
+            </Button>
+            <Button
+              variant={dialog === "cancel" ? "danger" : "primary"}
+              loading={action.isPending}
+              onClick={() => run({ type: dialog, sellerOrderId: s.id })}
+            >
+              {dialog === "confirm" ? "Yes, I have it" : "Cancel order"}
+            </Button>
+          </div>
+        </Dialog>
+      )}
+      {dialog === "not_received" && (
+        <ReasonDialog
+          title="Report a delivery problem"
+          description="We'll hold the seller's payout and look into it."
+          label="What happened?"
+          confirm="Send report"
+          loading={action.isPending}
+          error={error}
+          onClose={close}
+          onConfirm={(reason) => run({ type: "not_received", sellerOrderId: s.id, reason })}
+        />
+      )}
+    </Card>
+  );
+}
+
+export function OrderDetail({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
+  const { data: order, error } = useOrder(id);
+  const action = useBuyerAction(id);
+  const [payError, setPayError] = useState<string | null>(null);
+  const [paying, setPaying] = useState(false);
+
+  if (error) return <Alert tone="danger">{messageOf(error)}</Alert>;
+  if (!order) return <PageSpinner />;
+  const unpaid = order.status === "pending_payment";
+
+  return (
+    <div className="flex flex-col gap-4">
+      <Link href="/account/orders" className="text-muted inline-flex items-center gap-1 text-sm">
+        <ArrowLeft className="size-4" aria-hidden /> My orders
+      </Link>
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight">Order {order.reference}</h1>
+        <p className="text-muted text-sm">
+          {dayLabel(order.created_at)} · {formatNaira(order.total)}
+        </p>
+      </div>
+      {unpaid && (
+        <Alert tone="warning" title="This order isn't paid yet">
+          {(payError || action.error) && (
+            <p className="text-danger">{payError ?? messageOf(action.error)}</p>
+          )}
+          <div className="mt-1 flex flex-wrap gap-2">
+            <Button
+              size="sm"
+              loading={paying}
+              onClick={async () => {
+                setPaying(true);
+                try {
+                  window.location.assign((await payAgain(order.id)).payment_url);
+                } catch (e) {
+                  setPayError(messageOf(e));
+                  setPaying(false);
+                }
+              }}
+            >
+              Pay now
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              loading={action.isPending}
+              onClick={() => action.mutate({ type: "cancel_unpaid" })}
+            >
+              Cancel order
+            </Button>
+          </div>
+        </Alert>
+      )}
+      {order.seller_orders.map((s) => (
+        <Parcel key={s.id} order={order} parcel={s} />
+      ))}
+      <Card>
+        <CardContent>
+          <h2 className="mb-2 font-semibold">Delivering to</h2>
+          <AddressBlock address={order.shipping_address} />
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

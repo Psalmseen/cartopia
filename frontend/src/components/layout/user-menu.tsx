@@ -1,6 +1,6 @@
 "use client";
 
-import { LogOut, ShieldCheck, Store, User } from "lucide-react";
+import { LogOut, Package, ShieldCheck, Store, User } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -82,6 +82,14 @@ export function UserMenu() {
           <div className="bg-border my-1 h-px" />
           <Link role="menuitem" href="/account" className={item} onClick={() => setOpen(false)}>
             <User /> My account
+          </Link>
+          <Link
+            role="menuitem"
+            href="/account/orders"
+            className={item}
+            onClick={() => setOpen(false)}
+          >
+            <Package /> My orders
           </Link>
           {hasRole(me, "seller") ? (
             <Link

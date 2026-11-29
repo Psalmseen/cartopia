@@ -23,6 +23,7 @@ make up          # db, redis, migrate, api, worker, web
 | API docs (Swagger) | http://localhost:8000/api/v1/docs |
 | Health check | http://localhost:8000/api/v1/health/ready |
 | Dev email inbox (Mailpit) | http://localhost:8026 |
+| Test payment gateway (`fakepay`) | http://localhost:8027 (payment pages open from checkout) |
 | A seller's storefront | `http://<store>.localhost:3000`, e.g. http://mama-nkechi.localhost:3000 |
 
 Storefronts use `*.localhost`, which Chrome, Edge and Firefox resolve to your machine without any setup. In production set `STOREFRONT_ROOT_DOMAIN` / `NEXT_PUBLIC_ROOT_DOMAIN` to your domain and point a wildcard DNS record (`*.cartopia.ng`) at the web app.
@@ -48,6 +49,24 @@ docker compose exec -e SEED_PASSWORD=choose-one api python -m scripts.seed_demo
 ```
 
 Keep local dev logins in `*.local.md` files, which are gitignored.
+
+## Payments in development
+
+With no Paystack key configured, checkout, refunds and payouts go to `fakepay`, a local stand-in with a test payment page. No money moves. To use Paystack's test mode instead, add your test secret key to the gitignored `.env` and run `make up`:
+
+```
+PAYSTACK_SECRET_KEY=sk_test_...
+```
+
+- Live keys (`sk_live_...`) are refused unless `ENVIRONMENT=production`.
+- Point the Paystack dashboard's webhook at `<API URL>/api/v1/payments/webhook`. Paystack can't reach `localhost`, so use a tunnel; without one, the scheduled reconcile job still picks payments up.
+- Turn off OTP for transfers in the Paystack dashboard, or automatic payouts will stall.
+
+Scheduled jobs (payment reconciliation, order expiry, auto-confirm, order completion, payouts, refunds) run in the worker. To run them all once:
+
+```bash
+docker compose exec api python -m scripts.run_jobs
+```
 
 ## Local development without Docker for the apps
 

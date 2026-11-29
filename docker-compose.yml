@@ -12,6 +12,10 @@ x-api-env: &api-env
   VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
   PUSH_EXTRA_ALLOWED_HOSTS: ${PUSH_EXTRA_ALLOWED_HOSTS:-}
   FRONTEND_URL: http://localhost:3000
+  # Payments. With no key in ./.env, the local test gateway (`fakepay`) is used; no money moves.
+  # Add PAYSTACK_SECRET_KEY=sk_test_... to ./.env to use Paystack's test mode instead.
+  PAYSTACK_SECRET_KEY: ${PAYSTACK_SECRET_KEY:-sk_test_local_fake_gateway}
+  PAYSTACK_FAKE_URL: http://fakepay:8027
   MEDIA_ROOT: /app/media
   EMAIL_BACKEND: smtp
   SMTP_HOST: mailpit
@@ -47,6 +51,16 @@ services:
   mailpit: # catches all outgoing email in development: http://localhost:8026
     image: axllent/mailpit:latest
     ports: ["8026:8025"] # SMTP (1025) stays inside the Docker network
+
+  fakepay: # LOCAL stand-in for Paystack (payment page, transfers, refunds, signed webhooks)
+    build: ./backend
+    command: python -m scripts.fake_paystack
+    environment:
+      PAYSTACK_SECRET_KEY: sk_test_local_fake_gateway
+      PUBLIC_URL: http://localhost:8027
+      WEBHOOK_URL: http://api:8000/api/v1/payments/webhook
+    ports: ["127.0.0.1:8027:8027"]
+    volumes: [./backend:/app]
 
   migrate:
     build: ./backend

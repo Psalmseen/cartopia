@@ -14,7 +14,7 @@ from arq.connections import RedisSettings
 
 from app.core.config import settings
 from app.db.session import SessionLocal
-from app.services import notification_service
+from app.services import jobs, notification_service
 
 logger = logging.getLogger("cartopia.worker")
 
@@ -31,7 +31,36 @@ async def deliver_notification(ctx: dict[str, Any], notification_id: str) -> dic
         return await notification_service.deliver(session, UUID(notification_id))
 
 
+def _job(fn):
+    """Adapt a job to ARQ's `(ctx)` signature, keeping its name."""
+
+    async def run(ctx: dict[str, Any]) -> int:
+        return await fn()
+
+    run.__name__ = run.__qualname__ = fn.__name__
+    return run
+
+
+PERIODIC = {
+    jobs.reconcile_payments: set(range(1, 60, 5)),
+    jobs.expire_unpaid_orders: set(range(2, 60, 5)),
+    jobs.auto_confirm_deliveries: set(range(3, 60, 15)),
+    jobs.complete_orders: set(range(4, 60, 15)),
+    jobs.process_payouts: set(range(0, 60, 5)),
+    jobs.process_refunds: set(range(0, 60, 5)),
+}
+
+
 class WorkerSettings:
     redis_settings = RedisSettings.from_dsn(str(settings.redis_url))
-    functions: ClassVar[list[Any]] = [heartbeat, deliver_notification]
-    cron_jobs: ClassVar[list[Any]] = [cron(heartbeat, minute={0, 15, 30, 45})]
+    functions: ClassVar[list[Any]] = [
+        heartbeat,
+        deliver_notification,
+        # Also enqueued right after a payment or cancellation, so money moves promptly.
+        _job(jobs.process_payouts),
+        _job(jobs.process_refunds),
+    ]
+    cron_jobs: ClassVar[list[Any]] = [
+        cron(heartbeat, minute={0, 15, 30, 45}),
+        *(cron(_job(fn), minute=minutes) for fn, minutes in PERIODIC.items()),
+    ]

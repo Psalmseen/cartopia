@@ -39,7 +39,7 @@ export function PersonaSwitcher({ className }: { className?: string }) {
           aria-checked={persona === value}
           onClick={() => choose(value)}
           className={cn(
-            "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors",
+            "inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-medium transition-colors sm:px-3",
             persona === value
               ? "bg-surface text-foreground shadow-card"
               : "text-muted hover:text-foreground",

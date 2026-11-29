@@ -1,12 +1,18 @@
 from fastapi import APIRouter
 
 from app.api.v1.endpoints import (
+    addresses,
     admin,
+    admin_commerce,
     auth,
+    cart,
+    checkout,
     conversations,
     events,
     health,
     notifications,
+    orders,
+    payouts,
     products,
     seller_products,
     sellers,
@@ -28,3 +34,5 @@ api_router.include_router(storefronts.router)
 api_router.include_router(conversations.router)
 api_router.include_router(notifications.router)
 api_router.include_router(gateway.router)
+for module in (cart, addresses, checkout, orders, payouts, admin_commerce):
+    api_router.include_router(module.router)
