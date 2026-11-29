@@ -29,3 +29,10 @@ class TimestampMixin:
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
     )
+
+
+def pg_enum(enum_cls: type, name: str):
+    """Postgres ENUM stored by value (e.g. 'in_stock'), not by member name."""
+    from sqlalchemy import Enum
+
+    return Enum(enum_cls, name=name, values_callable=lambda x: [m.value for m in x])

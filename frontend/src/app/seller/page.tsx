@@ -8,17 +8,21 @@ import { Alert } from "@/components/ui/alert";
 import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageSpinner } from "@/components/ui/spinner";
+import { useSellerProducts } from "@/lib/catalog";
 import { useMySellerProfile } from "@/lib/seller";
 
 const stats = [
-  { label: "Products", icon: Package },
-  { label: "Open requests", icon: MessageSquareQuote },
-  { label: "Orders", icon: Receipt },
-  { label: "Paid out", icon: Wallet },
-];
+  { key: "products", label: "Live products", icon: Package },
+  { key: "requests", label: "Open requests", icon: MessageSquareQuote },
+  { key: "orders", label: "Orders", icon: Receipt },
+  { key: "paid", label: "Paid out", icon: Wallet },
+] as const;
 
 export default function SellerDashboard() {
   const { data: profile, isPending } = useMySellerProfile();
+  const { data: products } = useSellerProducts(null, "");
+  const counts = products?.counts;
+  const totalProducts = counts ? counts.active + counts.draft + counts.archived : 0;
   if (isPending) return <PageSpinner />;
   if (!profile) {
     return (
@@ -71,22 +75,40 @@ export default function SellerDashboard() {
         ))}
       </ul>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Next: add your first product</CardTitle>
-          <CardDescription>
-            List in-stock items or pre-order items buyers can request. Product listing arrives in
-            the next update.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <span
-            className={buttonVariants({ variant: "secondary" }) + " cursor-not-allowed opacity-60"}
-          >
-            Add product <ArrowRight aria-hidden />
-          </span>
-        </CardContent>
-      </Card>
+      {totalProducts === 0 ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>Next: add your first product</CardTitle>
+            <CardDescription>
+              List items you have in stock, or pre-order items buyers can request from you.
+              {status !== "verified" && " Drafts go live once your store is verified."}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Link href="/seller/products/new" className={buttonVariants()}>
+              Add product <ArrowRight aria-hidden />
+            </Link>
+          </CardContent>
+        </Card>
+      ) : (
+        <Card>
+          <CardHeader>
+            <CardTitle>Your catalogue</CardTitle>
+            <CardDescription>
+              {counts?.active ?? 0} live · {counts?.draft ?? 0} drafts · {counts?.archived ?? 0}{" "}
+              archived
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-wrap gap-2">
+            <Link href="/seller/products" className={buttonVariants({ variant: "secondary" })}>
+              Manage products
+            </Link>
+            <Link href="/seller/products/new" className={buttonVariants()}>
+              Add product <ArrowRight aria-hidden />
+            </Link>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

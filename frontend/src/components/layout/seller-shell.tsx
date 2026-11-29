@@ -12,19 +12,20 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 
 import { Logo } from "@/components/brand/logo";
 import { BottomTabBar } from "@/components/layout/bottom-tab-bar";
 import { PersonaSwitcher } from "@/components/layout/persona-switcher";
 import { UserMenu } from "@/components/layout/user-menu";
+import { setPersona } from "@/lib/persona";
 import { cn } from "@/lib/utils";
 
 type NavItem = { href: string; label: string; icon: LucideIcon; soon?: boolean; exact?: boolean };
 
 const NAV: NavItem[] = [
   { href: "/seller", label: "Dashboard", icon: LayoutDashboard, exact: true },
-  { href: "/seller/products", label: "Products", icon: Package, soon: true },
+  { href: "/seller/products", label: "Products", icon: Package },
   { href: "/seller/requests", label: "Requests & offers", icon: MessageSquareQuote, soon: true },
   { href: "/seller/orders", label: "Orders", icon: Receipt, soon: true },
   { href: "/seller/payouts", label: "Payouts", icon: Wallet, soon: true },
@@ -33,6 +34,9 @@ const NAV: NavItem[] = [
 
 export function SellerShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  // Entering the seller area means Selling mode, however the seller got here (e.g. a deep link).
+  // Only on mount: the Shopping switch must be able to change it while leaving this area.
+  useEffect(() => setPersona("seller"), []);
   return (
     <div className="flex min-h-dvh">
       <aside className="border-border bg-surface sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r md:flex">
