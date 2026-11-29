@@ -3,25 +3,20 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { api, type Schemas } from "@/lib/api/client";
-import { ApiError, unwrap } from "@/lib/api/errors";
+import { unwrap } from "@/lib/api/errors";
 
 export type Me = Schemas["MeOut"];
 export type Role = Me["roles"][number];
 
 export const meKey = ["me"] as const;
 
-/** Current user, or null when signed out. */
+/** Current user, or null when signed out. One request: the API renews an expired access token
+ *  itself and answers 200 either way, so signed-out visitors cause no 401s. */
 export function useMe() {
   return useQuery({
     queryKey: meKey,
-    queryFn: async (): Promise<Me | null> => {
-      try {
-        return await unwrap(api.GET("/api/v1/me"));
-      } catch (e) {
-        if (e instanceof ApiError && e.status === 401) return null;
-        throw e;
-      }
-    },
+    queryFn: async (): Promise<Me | null> =>
+      (await unwrap(api.GET("/api/v1/auth/session"))).user ?? null,
     staleTime: 60_000,
   });
 }

@@ -1,6 +1,9 @@
 import { BadgePercent, MessageCircle, ShieldCheck, Wallet } from "lucide-react";
 import Link from "next/link";
 
+import { DepartmentStrip } from "@/components/market/department-strip";
+import { HomeRails } from "@/components/market/home-rails";
+
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -29,7 +32,7 @@ const features = [
 
 export default function Home() {
   return (
-    <div className="mx-auto flex max-w-6xl flex-col gap-10 px-4 py-8 sm:py-12">
+    <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-6 sm:py-8">
       <section className="bg-primary text-primary-foreground relative overflow-hidden rounded-xl px-6 py-10 sm:px-10 sm:py-14">
         <div className="relative z-10 flex max-w-xl flex-col gap-4">
           <h1 className="text-3xl font-bold tracking-tight text-balance sm:text-4xl">
@@ -63,6 +66,9 @@ export default function Home() {
           className="bg-accent/30 absolute -right-4 -bottom-24 size-56 rounded-full"
         />
       </section>
+
+      <DepartmentStrip />
+      <HomeRails />
 
       <section aria-labelledby="why" className="flex flex-col gap-4">
         <h2 id="why" className="text-xl font-semibold">

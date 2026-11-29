@@ -47,6 +47,7 @@ services:
     build: ./backend
     command: alembic upgrade head
     environment: *api-env
+    volumes: [./backend:/app] # use the current migrations, not the ones baked into the image
     depends_on:
       db: { condition: service_healthy }
 
@@ -75,6 +76,7 @@ services:
     build: { context: ./frontend, target: dev }
     environment:
       NEXT_PUBLIC_API_URL: http://localhost:8000
+      API_INTERNAL_URL: http://api:8000 # server-side rendering talks to the API inside Docker
       WATCHPACK_POLLING: "true"
     ports: ["3000:3000"]
     volumes:

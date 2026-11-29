@@ -63,7 +63,8 @@ async def test_refresh_rotates_and_detects_reuse(client: AsyncClient) -> None:
     new_refresh = client.cookies.get(REFRESH_COOKIE)
     assert new_refresh and new_refresh != old_refresh
 
-    # Replaying the old (rotated) token revokes the whole family...
+    # Replaying the old token long after it was rotated revokes the whole family...
+    await age_revoked_tokens(seconds=120)
     client.cookies.set(REFRESH_COOKIE, old_refresh)
     assert (await client.post("/api/v1/auth/refresh")).status_code == 401
     # ...so the newest token stops working too.
@@ -71,10 +72,53 @@ async def test_refresh_rotates_and_detects_reuse(client: AsyncClient) -> None:
     assert (await client.post("/api/v1/auth/refresh")).status_code == 401
 
 
+async def age_revoked_tokens(seconds: int) -> None:
+    from datetime import timedelta
+
+    from sqlalchemy import update
+
+    from app.db.session import SessionLocal
+    from app.models import RefreshToken
+
+    async with SessionLocal() as s:
+        await s.execute(
+            update(RefreshToken)
+            .where(RefreshToken.revoked_at.is_not(None))
+            .values(revoked_at=RefreshToken.revoked_at - timedelta(seconds=seconds))
+        )
+        await s.commit()
+
+
+async def test_concurrent_refresh_within_grace_keeps_session(client: AsyncClient) -> None:
+    """Two tabs refreshing at once present the same token; that must not log the user out."""
+    await register(client)
+    shared = client.cookies.get(REFRESH_COOKIE)
+    assert (await client.post("/api/v1/auth/refresh")).status_code == 200  # tab 1
+    client.cookies.set(REFRESH_COOKIE, shared)
+    assert (await client.post("/api/v1/auth/refresh")).status_code == 200  # tab 2, same token
+    assert (await client.get("/api/v1/me")).status_code == 200
+
+
+async def test_session_endpoint(client: AsyncClient) -> None:
+    anon = await client.get("/api/v1/auth/session")
+    assert anon.status_code == 200 and anon.json() == {"user": None}
+    await register(client)
+    assert (await client.get("/api/v1/auth/session")).json()["user"]["email"] == "ada@example.com"
+    # Access token gone (expired), refresh cookie still valid: the session endpoint renews it.
+    client.cookies.delete(ACCESS_COOKIE)
+    renewed = await client.get("/api/v1/auth/session")
+    assert renewed.json()["user"]["email"] == "ada@example.com"
+    assert client.cookies.get(ACCESS_COOKIE)
+    # After logout: signed out, still 200.
+    await client.post("/api/v1/auth/logout")
+    assert (await client.get("/api/v1/auth/session")).json() == {"user": None}
+
+
 async def test_logout_revokes_refresh_token(client: AsyncClient) -> None:
     await register(client)
     refresh = client.cookies.get(REFRESH_COOKIE)
     assert (await client.post("/api/v1/auth/logout")).status_code == 204
+    # Even inside the concurrency grace window, a logged-out session can't be revived.
     client.cookies.set(REFRESH_COOKIE, refresh)
     assert (await client.post("/api/v1/auth/refresh")).status_code == 401
 

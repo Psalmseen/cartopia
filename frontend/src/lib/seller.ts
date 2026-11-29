@@ -32,14 +32,8 @@ export function useMySellerProfile(enabled = true) {
   return useQuery({
     queryKey: sellerKey,
     enabled,
-    queryFn: async (): Promise<SellerProfile | null> => {
-      try {
-        return await unwrap(api.GET("/api/v1/sellers/me"));
-      } catch (e) {
-        if (e instanceof ApiError && e.status === 404) return null;
-        throw e;
-      }
-    },
+    queryFn: async (): Promise<SellerProfile | null> =>
+      (await unwrap(api.GET("/api/v1/sellers/me"))) ?? null,
   });
 }
 

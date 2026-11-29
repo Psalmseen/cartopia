@@ -18,11 +18,13 @@ from app.models.seller_profile import (
     VerificationStatus,
 )
 from app.models.user import PasswordResetToken, RefreshToken, User, UserRole
+from app.models.user_event import EventType, UserEvent
 
 __all__ = [
     "BusinessType",
     "Category",
     "DocumentType",
+    "EventType",
     "FulfilmentType",
     "PasswordResetToken",
     "PriceHistory",
@@ -35,6 +37,7 @@ __all__ = [
     "SellerDocument",
     "SellerProfile",
     "User",
+    "UserEvent",
     "UserRole",
     "VerificationStatus",
 ]

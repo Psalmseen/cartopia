@@ -32,6 +32,7 @@ async def upload(client: AsyncClient, doc_type: str, data: bytes = JPEG, name: s
 
 async def test_become_seller_adds_role_and_reissues_token(client: AsyncClient) -> None:
     await register(client)
+    assert (await client.get("/api/v1/sellers/me")).json() is None  # not started yet
     profile = await start_seller(client)
     assert profile["slug"] == "mama-nkechi-fabrics"
     assert profile["verification_status"] == "draft"

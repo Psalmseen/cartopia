@@ -2,8 +2,9 @@ from datetime import UTC, datetime
 
 from fastapi import APIRouter, HTTPException, Request, Response, status
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel
 
-from app.api.deps import SessionDep
+from app.api.deps import OptionalUser, SessionDep
 from app.core.config import settings
 from app.core.rate_limit import enforce_rate_limit
 from app.core.security import REFRESH_COOKIE, clear_auth_cookies, hash_password, verify_password
@@ -67,6 +68,32 @@ async def refresh(request: Request, response: Response, session: SessionDep):
         return expired
     await session.commit()
     return await get_user_with_profile(session, user.id)
+
+
+class SessionOut(BaseModel):
+    user: MeOut | None
+
+
+@router.get("/session", response_model=SessionOut)
+async def current_session(
+    request: Request, response: Response, session: SessionDep, user: OptionalUser
+) -> SessionOut:
+    """Who's signed in, always 200. Renews an expired access token from the refresh cookie, so
+    the app needs one request on load and signed-out visitors don't trigger 401s."""
+    if user is not None:
+        return SessionOut(user=MeOut.model_validate(user))
+    raw = request.cookies.get(REFRESH_COOKIE)
+    if not raw:
+        return SessionOut(user=None)
+    try:
+        renewed = await auth_service.rotate_refresh_token(
+            session, response, raw, request.headers.get("user-agent")
+        )
+    except auth_service.InvalidRefreshToken:
+        clear_auth_cookies(response)
+        return SessionOut(user=None)
+    await session.commit()
+    return SessionOut(user=MeOut.model_validate(await get_user_with_profile(session, renewed.id)))
 
 
 @router.post("/logout", status_code=status.HTTP_204_NO_CONTENT)
