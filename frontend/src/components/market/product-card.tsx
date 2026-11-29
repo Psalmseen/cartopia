@@ -9,7 +9,16 @@ export function isUpdatedToday(iso: string | null | undefined) {
   return !!iso && Date.now() - new Date(iso).getTime() < 24 * 3600 * 1000;
 }
 
-export function ProductCard({ product: p, className }: { product: Card; className?: string }) {
+export function ProductCard({
+  product: p,
+  className,
+  showStore = true,
+}: {
+  product: Card;
+  className?: string;
+  /** Hidden on a storefront, where every product is from the same store. */
+  showStore?: boolean;
+}) {
   const discount =
     p.compare_at_price && p.compare_at_price > p.price_min
       ? Math.round((1 - p.price_min / p.compare_at_price) * 100)
@@ -83,12 +92,14 @@ export function ProductCard({ product: p, className }: { product: Card; classNam
             </span>
           )}
         </div>
-        <p className="text-muted flex items-center gap-1 truncate text-xs">
-          <MapPin className="size-3 shrink-0" aria-hidden />
-          <span className="truncate">
-            {p.store_name} · {p.store_state}
-          </span>
-        </p>
+        {showStore && (
+          <p className="text-muted flex items-center gap-1 truncate text-xs">
+            <MapPin className="size-3 shrink-0" aria-hidden />
+            <span className="truncate">
+              {p.store_name} · {p.store_state}
+            </span>
+          </p>
+        )}
       </div>
     </Link>
   );

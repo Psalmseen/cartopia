@@ -41,6 +41,7 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
       - run: uv run alembic upgrade head
+      - run: uv run alembic check # models and migrations agree
       - run: uv run pytest -q
 
   frontend:
@@ -59,4 +60,5 @@ jobs:
       - run: npm run lint
       - run: npm run format:check
       - run: npm run typecheck
+      - run: npm test
       - run: npm run build

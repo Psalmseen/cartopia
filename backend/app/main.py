@@ -30,7 +30,12 @@ def create_app() -> FastAPI:
         docs_url=f"{settings.api_v1_prefix}/docs",
         redoc_url=None,
     )
-    app.add_middleware(OriginCheckMiddleware, allowed_origins=settings.cors_origin_list)
+    app.add_middleware(
+        OriginCheckMiddleware,
+        allowed_origins=settings.cors_origin_list,
+        storefront_origin_pattern=settings.storefront_origin_pattern,
+        storefront_paths={f"{settings.api_v1_prefix}/events"},
+    )
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origin_list,

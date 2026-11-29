@@ -23,12 +23,20 @@ import { Button } from "@/components/ui/button";
 import type { Schemas } from "@/lib/api/client";
 import { usePublicProduct, useProductSearch } from "@/lib/marketplace";
 import { formatNaira } from "@/lib/money";
+import { marketplaceUrl, storefrontUrl } from "@/lib/storefront-host";
 import { track } from "@/lib/track";
 import { cn } from "@/lib/utils";
 
 type Product = Schemas["PublicProductOut"];
 
-export function ProductDetail({ initial }: { initial: Product }) {
+export function ProductDetail({
+  initial,
+  storefront,
+}: {
+  initial: Product;
+  /** Store slug when shown on that seller's own site: links and suggestions stay in the store. */
+  storefront?: string;
+}) {
   const { data: p } = usePublicProduct(initial.slug, initial);
   const [imageIndex, setImageIndex] = useState(0);
   const [selected, setSelected] = useState<Record<string, string>>(() => {
@@ -76,7 +84,11 @@ export function ProductDetail({ initial }: { initial: Product }) {
       setTimeout(() => setCopied(false), 2000);
     }
   };
-  const whatsapp = `https://wa.me/?text=${encodeURIComponent(`${p.title} on Cartopia: ${typeof window !== "undefined" ? window.location.href : ""}`)}`;
+  // Built from the product, not window.location, so server and browser render the same link.
+  const shareUrl = storefront
+    ? storefrontUrl(storefront, `/products/${p.slug}`)
+    : marketplaceUrl(`/products/${p.slug}`);
+  const whatsapp = `https://wa.me/?text=${encodeURIComponent(`${p.title}: ${shareUrl}`)}`;
 
   return (
     <div className="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-5">
@@ -85,7 +97,12 @@ export function ProductDetail({ initial }: { initial: Product }) {
           Home
         </Link>
         <ChevronRight className="size-3.5" aria-hidden />
-        <Link href={`/categories/${p.category.slug}`} className="hover:text-foreground">
+        <Link
+          href={
+            storefront ? `/search?category=${p.category.slug}` : `/categories/${p.category.slug}`
+          }
+          className="hover:text-foreground"
+        >
           {p.category.name}
         </Link>
       </nav>
@@ -261,12 +278,23 @@ export function ProductDetail({ initial }: { initial: Product }) {
               <p className="text-muted flex items-center gap-1 text-sm">
                 <MapPin className="size-3.5" aria-hidden /> {p.seller.city}, {p.seller.state}
               </p>
-              <Link
-                href={`/search?store=${p.seller.slug}`}
-                className="text-primary text-sm font-medium hover:underline"
-              >
-                See all products from this store
-              </Link>
+              {storefront ? (
+                <Link href="/about" className="text-primary text-sm font-medium hover:underline">
+                  About this store
+                </Link>
+              ) : (
+                <div className="flex flex-wrap gap-x-3 text-sm font-medium">
+                  <a href={storefrontUrl(p.seller.slug)} className="text-primary hover:underline">
+                    Visit store
+                  </a>
+                  <Link
+                    href={`/search?store=${p.seller.slug}`}
+                    className="text-primary hover:underline"
+                  >
+                    See all products from this store
+                  </Link>
+                </div>
+              )}
             </div>
           </div>
 
@@ -285,20 +313,33 @@ export function ProductDetail({ initial }: { initial: Product }) {
         <p className="text-sm leading-relaxed whitespace-pre-line">{p.description}</p>
       </section>
 
-      <SimilarProducts category={p.category.slug} exclude={p.id} />
+      <SimilarProducts category={p.category.slug} exclude={p.id} storefront={storefront} />
     </div>
   );
 }
 
-function SimilarProducts({ category, exclude }: { category: string; exclude: string }) {
-  const { data, isPending } = useProductSearch({ category, sort: "popular", limit: 12 });
+function SimilarProducts({
+  category,
+  exclude,
+  storefront,
+}: {
+  category: string;
+  exclude: string;
+  storefront?: string;
+}) {
+  const { data, isPending } = useProductSearch(
+    storefront
+      ? { store: storefront, sort: "popular", limit: 12 }
+      : { category, sort: "popular", limit: 12 },
+  );
   const items = data?.items.filter((i) => i.id !== exclude);
   return (
     <ProductRail
-      title="Similar items"
+      title={storefront ? "More from this store" : "Similar items"}
       products={items}
       loading={isPending}
-      href={`/categories/${category}`}
+      showStore={!storefront}
+      href={storefront ? "/search" : `/categories/${category}`}
     />
   );
 }

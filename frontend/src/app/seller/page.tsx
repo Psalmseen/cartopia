@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, MessageSquareQuote, Package, Receipt, Wallet } from "lucide-react";
+import { ArrowRight, MessageSquareQuote, Package, Palette, Receipt, Wallet } from "lucide-react";
 import Link from "next/link";
 
 import { VerificationBadge } from "@/components/seller/verification-badge";
@@ -10,6 +10,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { PageSpinner } from "@/components/ui/spinner";
 import { useSellerProducts } from "@/lib/catalog";
 import { useMySellerProfile } from "@/lib/seller";
+import { storefrontUrl } from "@/lib/storefront-host";
 
 const stats = [
   { key: "products", label: "Live products", icon: Package },
@@ -74,6 +75,31 @@ export default function SellerDashboard() {
           </li>
         ))}
       </ul>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Your store website</CardTitle>
+          <CardDescription className="break-all">
+            {storefrontUrl(profile.slug).replace(/\/$/, "")}
+            {status !== "verified" && " · goes live once you're verified"}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-wrap gap-2">
+          <Link href="/seller/storefront" className={buttonVariants()}>
+            <Palette aria-hidden /> Customise
+          </Link>
+          {status === "verified" && (
+            <a
+              href={storefrontUrl(profile.slug)}
+              target="_blank"
+              rel="noreferrer"
+              className={buttonVariants({ variant: "secondary" })}
+            >
+              Visit store
+            </a>
+          )}
+        </CardContent>
+      </Card>
 
       {totalProducts === 0 ? (
         <Card>

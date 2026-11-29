@@ -324,7 +324,8 @@ async def _facets(session: AsyncSession, p: SearchParams) -> Facets:
     )
 
 
-async def suggest(session: AsyncSession, q: str) -> list[Suggestion]:
+async def suggest(session: AsyncSession, q: str, store_slug: str | None = None) -> list[Suggestion]:
+    """Marketplace autocomplete; with `store_slug`, only that store's products."""
     q = q.strip()
     if len(q) < 2:
         return []
@@ -332,6 +333,7 @@ async def suggest(session: AsyncSession, q: str) -> list[Suggestion]:
     visible = and_(
         Product.status == ProductStatus.ACTIVE,
         SellerProfile.verification_status == VerificationStatus.VERIFIED,
+        *([SellerProfile.slug == store_slug] if store_slug else []),
     )
     sim = func.word_similarity(q, Product.title)
     products = (
@@ -356,6 +358,17 @@ async def suggest(session: AsyncSession, q: str) -> list[Suggestion]:
         if products
         else {}
     )
+    if store_slug:
+        # Inside a storefront, never suggest other stores or marketplace-wide categories.
+        return [
+            Suggestion(
+                kind="product",
+                label=r.title,
+                slug=r.slug,
+                thumb_url=public_url(covers[r.id]) if r.id in covers else None,
+            )
+            for r in products
+        ]
     categories = (
         await session.execute(
             select(Category.name, Category.slug, Category.parent_id)

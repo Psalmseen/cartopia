@@ -11,6 +11,7 @@ from sqlalchemy import (
     CheckConstraint,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     String,
     Text,
@@ -48,6 +49,16 @@ class Product(UUIDPrimaryKeyMixin, TimestampMixin, Base):
             "fulfilment_type <> 'on_request' OR lead_time_days IS NOT NULL",
             name="lead_time_for_on_request",
         ),
+        # Search and listing indexes. Declared here so autogenerate never drops them.
+        Index("ix_products_search_vector", "search_vector", postgresql_using="gin"),
+        Index(
+            "ix_products_title_trgm",
+            "title",
+            postgresql_using="gin",
+            postgresql_ops={"title": "gin_trgm_ops"},
+        ),
+        Index("ix_products_status_category", "status", "category_id"),
+        Index("ix_products_status_price_min", "status", "price_min"),
     )
 
     seller_id: Mapped[UUID] = mapped_column(
