@@ -13,12 +13,15 @@ from app.models import (
     LedgerType,
     Payout,
     PayoutAccount,
+    PayoutKind,
     PayoutStatus,
     SellerOrder,
     SellerProfile,
+    VerificationStatus,
 )
-from app.services import ledger, order_service, paystack
-from app.services.platform import Outbox, audit, naira
+from app.services import ledger, paystack
+from app.services.errors import OrderError
+from app.services.platform import Outbox, audit, get_settings, naira, notify_admins, set_status
 
 logger = logging.getLogger("cartopia.payouts")
 
@@ -29,33 +32,122 @@ def new_reference() -> str:
     return f"ctpo-{uuid4().hex}"  # Paystack: 16-50 lowercase letters, digits, - or _
 
 
-async def complete(session: AsyncSession, so: SellerOrder, outbox: Outbox) -> Payout:
-    """The return window closed with nothing open: the held money becomes a payout."""
-    if so.status != FulfilmentStatus.DELIVERED or so.not_received_at:
-        raise order_service.OrderError("This order isn't ready to be completed")
-    order_service.set_status(session, so, FulfilmentStatus.COMPLETED, None)
-    so.completed_at = datetime.now(UTC)
-    amount = await ledger.balance(session, so.id)
+async def _recover_debt(session: AsyncSession, so: SellerOrder, amount: int, reference: str) -> int:
+    """Repay what the seller owes from other orders (a refund after an early release) out of
+    this payout. Returns how much was kept back."""
+    debts = sorted(
+        (value, order_id)
+        for order_id, value in (await ledger.positions(session, so.seller_id)).items()
+        if value < 0 and order_id != so.id
+    )
+    kept = 0
+    for value, order_id in debts:
+        take = min(-value, amount - kept)
+        if take <= 0:
+            break
+        debtor = await session.get(SellerOrder, order_id)
+        await ledger.record(
+            session, so, LedgerType.DEBT_RECOVERY, -take, f"{reference}:{debtor.number}"
+        )
+        await ledger.record(session, debtor, LedgerType.DEBT_RECOVERY, take, reference)
+        kept += take
+    return kept
+
+
+async def create(
+    session: AsyncSession, so: SellerOrder, kind: PayoutKind, amount: int, outbox: Outbox
+) -> Payout:
+    """Turn held money into a payout, first recovering anything the seller owes."""
+    # One payout at a time per seller, so a debt is never recovered twice. NO KEY: ledger rows
+    # that merely reference the seller aren't blocked.
+    await session.execute(
+        select(SellerProfile.id)
+        .where(SellerProfile.id == so.seller_id)
+        .with_for_update(key_share=True)
+    )
+    reference = new_reference()
+    amount = max(0, amount)
+    kept = await _recover_debt(session, so, amount, reference) if amount else 0
+    amount -= kept
     account = await session.get(PayoutAccount, so.seller_id)
+    if amount == 0:  # nothing to send
+        status = PayoutStatus.SUCCESS
+    else:
+        status = PayoutStatus.PENDING if account else PayoutStatus.AWAITING_ACCOUNT
     payout = Payout(
         seller_order_id=so.id,
         seller_id=so.seller_id,
-        amount=max(0, amount),
-        reference=new_reference(),
-        status=PayoutStatus.PENDING if account else PayoutStatus.AWAITING_ACCOUNT,
+        kind=kind,
+        amount=amount,
+        reference=reference,
+        status=status,
+        paid_at=datetime.now(UTC) if amount == 0 else None,
     )
     session.add(payout)
-    if not account:
+    await session.flush()
+    if kept:
+        await outbox.add(
+            session,
+            so.seller.user_id,
+            "debt_recovered",
+            f"{naira(kept)} kept from a payout",
+            f"It repays money you owed from an earlier order. From {so.number}.",
+            "/seller/payouts",
+            group_key=f"debt:{payout.id}",
+        )
+    if status == PayoutStatus.AWAITING_ACCOUNT:
         await outbox.add(
             session,
             so.seller.user_id,
             "payout_account",
             "Add your bank account to get paid",
-            f"{naira(payout.amount)} from {so.number} is waiting for you.",
+            f"{naira(amount)} from {so.number} is waiting for you.",
             "/seller/payouts",
             group_key="payout-account",
         )
     return payout
+
+
+async def complete(session: AsyncSession, so: SellerOrder, outbox: Outbox) -> Payout:
+    """The return window closed with nothing open: the held money becomes a payout."""
+    if so.status != FulfilmentStatus.DELIVERED or so.not_received_at:
+        raise OrderError("This order isn't ready to be completed")
+    set_status(session, so, FulfilmentStatus.COMPLETED, None)
+    so.completed_at = datetime.now(UTC)
+    return await create(
+        session, so, PayoutKind.FINAL, await ledger.available(session, so.id), outbox
+    )
+
+
+async def release_early(session: AsyncSession, so: SellerOrder, outbox: Outbox) -> Payout | None:
+    """A verified pre-order seller has bought the item: send part of what's held so they can
+    pay their vendor (plan §5.11)."""
+    percent = (await get_settings(session))["early_release_pct"]
+    if so.seller.verification_status != VerificationStatus.VERIFIED:
+        return None
+    amount = await ledger.available(session, so.id) * percent // 100
+    if amount <= 0:
+        return None
+    return await create(session, so, PayoutKind.EARLY, amount, outbox)
+
+
+async def void_unsent(session: AsyncSession, so: SellerOrder, actor_id: UUID | None) -> None:
+    """The order is being refunded: stop payouts that haven't left yet. One already on its way
+    still arrives, and the seller then owes it back."""
+    unsent = await session.scalars(
+        select(Payout)
+        .where(
+            Payout.seller_order_id == so.id,
+            Payout.status.in_(
+                [PayoutStatus.PENDING, PayoutStatus.AWAITING_ACCOUNT, PayoutStatus.FAILED]
+            ),
+        )
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    for payout in unsent:
+        audit(session, "payout", payout.id, payout.status.value, "cancelled", actor_id)
+        payout.status = PayoutStatus.CANCELLED
 
 
 async def _lock(session: AsyncSession, **where) -> Payout | None:
@@ -93,7 +185,7 @@ async def _fail(session, payout: Payout, reason: str, outbox: Outbox) -> None:
     audit(session, "payout", payout.id, payout.status.value, "failed", None, reason)
     payout.status = PayoutStatus.FAILED
     payout.failure_reason = reason[:300]
-    await order_service._notify_admins(
+    await notify_admins(
         session,
         outbox,
         "Payout failed",
@@ -203,7 +295,7 @@ async def transfer_event(session: AsyncSession, event: str, data: dict) -> None:
                 payout.reference,
             )
             await _fail(session, payout, "The bank reversed this transfer", outbox)
-    elif payout.status != PayoutStatus.FAILED:
+    elif payout.status not in (PayoutStatus.FAILED, PayoutStatus.CANCELLED):
         await _fail(session, payout, f"The bank transfer {event.split('.')[1]}", outbox)
     await session.commit()
     await outbox.send()
@@ -214,9 +306,9 @@ async def retry(session: AsyncSession, payout_id: UUID, admin_id: UUID) -> Payou
     gets a fresh reference."""
     payout = await _lock(session, id=payout_id)
     if payout is None:
-        raise order_service.OrderError("Payout not found", 404)
+        raise OrderError("Payout not found", 404)
     if payout.status != PayoutStatus.FAILED:
-        raise order_service.OrderError("Only failed payouts can be retried")
+        raise OrderError("Only failed payouts can be retried")
     outbox = Outbox()
     found = await paystack.find_transfer(payout.reference)
     reversed_here = payout.paid_at is not None
@@ -244,7 +336,7 @@ async def save_account(
     """Verify the account with the provider, then store only what's needed to pay it."""
     banks = {b["code"]: b["name"] for b in await paystack.banks()}
     if bank_code not in banks:
-        raise order_service.OrderError("Choose a bank from the list", 422)
+        raise OrderError("Choose a bank from the list", 422)
     name = await paystack.resolve_account(account_number, bank_code)
     recipient = await paystack.create_recipient(name, account_number, bank_code)
     account = await session.get(PayoutAccount, seller.id)

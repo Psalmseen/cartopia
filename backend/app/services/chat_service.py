@@ -33,6 +33,8 @@ from app.schemas.chat import (
 )
 from app.services import notification_service, safety
 
+CARD_TYPES = (MessageType.REQUEST, MessageType.OFFER, MessageType.QUOTE)
+
 
 class ChatError(Exception):
     def __init__(self, status: int, detail: str) -> None:
@@ -120,6 +122,10 @@ async def start(session: AsyncSession, buyer: User, seller_slug: str) -> Convers
     return await session.scalar(stmt)
 
 
+async def seller_user_id(session: AsyncSession, seller_id: UUID) -> UUID:
+    return await session.scalar(select(SellerProfile.user_id).where(SellerProfile.id == seller_id))
+
+
 def buyer_display_name(user: User) -> str:
     """Sellers see a buyer's first name and initial, not their full details."""
     parts = user.full_name.split()
@@ -148,6 +154,13 @@ def preview(message: Message | None) -> str:
         return "📷 Photo"
     if message.type == MessageType.PRODUCT:
         return f"Asking about {message.payload.get('title', 'a product')}"
+    if message.type in CARD_TYPES:
+        what = {
+            MessageType.REQUEST: "Availability request",
+            MessageType.OFFER: "Offer",
+            MessageType.QUOTE: "Quote",
+        }[message.type]
+        return f"{what}: {message.payload.get('title', 'a product')}"
     return message.body[:120]
 
 
@@ -160,6 +173,7 @@ def message_out(m: Message, viewer_id: UUID | None, seller_user_id: UUID) -> Mes
         from_seller=m.sender_id == seller_user_id,
         body=m.body,
         product=m.payload if m.type == MessageType.PRODUCT else None,
+        card=m.payload if m.type in CARD_TYPES else None,
         image_url=(
             f"{settings.api_public_url}{settings.api_v1_prefix}/conversations/"
             f"{m.conversation_id}/messages/{m.id}/image"
@@ -309,6 +323,19 @@ async def find_duplicate(session: AsyncSession, user_id: UUID, client_id: UUID) 
     )
 
 
+async def publish_message(m: Message, buyer_id: UUID, seller_user_id: UUID) -> None:
+    """Show a new or updated message to both people, each from their own side."""
+    for viewer in (buyer_id, seller_user_id):
+        await realtime.publish(
+            [viewer],
+            {
+                "type": "message",
+                "conversation_id": str(m.conversation_id),
+                "message": message_out(m, viewer, seller_user_id).model_dump(mode="json"),
+            },
+        )
+
+
 async def send(
     session: AsyncSession,
     user: User,
@@ -383,15 +410,7 @@ async def send(
 
     for m in new:
         await session.refresh(m)
-        for viewer in (user.id, p.other_user_id):
-            await realtime.publish(
-                [viewer],
-                {
-                    "type": "message",
-                    "conversation_id": str(c.id),
-                    "message": message_out(m, viewer, p.seller_user_id).model_dump(mode="json"),
-                },
-            )
+        await publish_message(m, c.buyer_id, p.seller_user_id)
     await notification_service.dispatch(notification)
     return message
 

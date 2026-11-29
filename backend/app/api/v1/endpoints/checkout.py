@@ -12,6 +12,7 @@ from app.core.rate_limit import enforce_rate_limit
 from app.models import Order, OrderStatus, Payment, PaymentStatus
 from app.schemas.commerce import CheckoutIn, CheckoutOut, PaymentStatusOut
 from app.services import order_service, payment_service, payout_service, paystack
+from app.services.platform import Outbox
 
 logger = logging.getLogger("cartopia.checkout")
 router = APIRouter(tags=["checkout"])
@@ -21,30 +22,47 @@ def _unavailable(e: paystack.PaymentError) -> HTTPException:
     return HTTPException(status.HTTP_502_BAD_GATEWAY, f"Payment couldn't start. {e}")
 
 
-@router.post("/checkout", response_model=CheckoutOut, status_code=201)
-async def checkout(body: CheckoutIn, request: Request, user: CurrentUser, session: SessionDep):
-    """Create an order from the cart, hold its stock and open the payment page."""
-    await enforce_rate_limit(request, "checkout", str(user.id), 10)
+def require_payments() -> None:
     if not paystack.configured():
         raise HTTPException(
             status.HTTP_503_SERVICE_UNAVAILABLE, "Payments aren't set up on this server yet."
         )
+
+
+@router.post("/checkout", response_model=CheckoutOut, status_code=201)
+async def checkout(body: CheckoutIn, request: Request, user: CurrentUser, session: SessionDep):
+    """Create an order from the cart, hold its stock and open the payment page."""
+    await enforce_rate_limit(request, "checkout", str(user.id), 10)
+    require_payments()
+    outbox = Outbox()
     try:
         order, payment = await order_service.create_order(
-            session, user, body.address_id, body.expected_total, body.store_slug
+            session, user, body.address_id, body.expected_total, body.store_slug, outbox
         )
     except order_service.OrderError as e:
         raise HTTPException(e.status, e.detail) from None
+    return await open_payment(session, user, order, payment, outbox)
+
+
+async def open_payment(
+    session, user, order: Order, payment: Payment, outbox: Outbox
+) -> CheckoutOut:
+    """Save a new order, then open its payment page."""
     order_id, reference = order.id, order.reference
     await session.commit()
+    await outbox.send()
     try:
         url = await payment_service.start(session, payment, user, order)
     except paystack.PaymentError as e:
-        # No payment page: release the stock straight away.
+        # No payment page: release what the order was holding straight away.
         order = await order_service.load_order(session, order_id, lock=True)
+        outbox = Outbox()
         if order.status == OrderStatus.PENDING_PAYMENT:
-            await order_service.cancel_unpaid(session, order, None, "Payment couldn't start")
+            await order_service.cancel_unpaid(
+                session, order, None, "Payment couldn't start", outbox
+            )
         await session.commit()
+        await outbox.send()
         raise _unavailable(e) from None
     return CheckoutOut(order_id=order_id, reference=reference, payment_url=url)
 
@@ -60,6 +78,28 @@ async def pay_again(order_id: UUID, request: Request, user: CurrentUser, session
     if order.status != OrderStatus.PENDING_PAYMENT or order.expires_at <= order_service.now():
         raise HTTPException(status.HTTP_409_CONFLICT, "This order can no longer be paid")
     payment = order_service.new_payment(order)
+    session.add(payment)
+    await session.commit()
+    try:
+        url = await payment_service.start(session, payment, user, order)
+    except paystack.PaymentError as e:
+        raise _unavailable(e) from None
+    return CheckoutOut(order_id=order.id, reference=order.reference, payment_url=url)
+
+
+@router.post("/me/orders/{order_id}/pay-balance", response_model=CheckoutOut)
+async def pay_balance(order_id: UUID, request: Request, user: CurrentUser, session: SessionDep):
+    """The second instalment."""
+    await enforce_rate_limit(request, "checkout", str(user.id), 10)
+    require_payments()
+    owner = await session.scalar(select(Order.buyer_id).where(Order.id == order_id))
+    if owner != user.id:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Order not found")
+    order = await order_service.load_order(session, order_id, lock=True)
+    try:
+        payment = order_service.balance_payment(order)
+    except order_service.OrderError as e:
+        raise HTTPException(e.status, e.detail) from None
     session.add(payment)
     await session.commit()
     try:
@@ -98,6 +138,7 @@ async def payment_status(reference: str, request: Request, user: CurrentUser, se
         order_id=order.id,
         order_reference=order.reference,
         order_status=order.status,
+        purpose=payment.purpose,
         store_slug=order.store_slug,
     )
 

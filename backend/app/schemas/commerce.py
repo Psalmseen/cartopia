@@ -8,7 +8,10 @@ from app.models import (
     CommissionScope,
     FulfilmentStatus,
     OrderStatus,
+    PaymentPurpose,
+    PayoutKind,
     PayoutStatus,
+    PlanStatus,
     RefundStatus,
 )
 from app.utils.phone import normalize_ng_phone
@@ -128,6 +131,7 @@ class PaymentStatusOut(BaseModel):
     order_id: UUID
     order_reference: str
     order_status: OrderStatus
+    purpose: PaymentPurpose
     store_slug: str | None
 
 
@@ -151,6 +155,16 @@ class ShippingAddress(BaseModel):
     note: str | None = None
 
 
+class PlanOut(BaseModel):
+    status: PlanStatus
+    total: int
+    first_amount: int
+    balance_amount: int
+    fee_amount: int
+    fee_percent: int
+    due_at: datetime | None
+
+
 class SellerOrderOut(BaseModel):
     id: UUID
     order_id: UUID
@@ -169,6 +183,11 @@ class SellerOrderOut(BaseModel):
     cancelled_at: datetime | None
     cancel_reason: str | None
     refund_status: RefundStatus | None
+    refunded_amount: int
+    is_preorder: bool
+    source_by: datetime | None
+    sourced_at: datetime | None
+    plan: PlanOut | None
     actions: list[str]
 
 
@@ -185,6 +204,7 @@ class OrderOut(BaseModel):
 
 
 class SellerPayoutInfo(BaseModel):
+    kind: PayoutKind
     status: PayoutStatus
     amount: int
     paid_at: datetime | None
@@ -199,7 +219,7 @@ class SellerOrderDetail(SellerOrderOut):
     commission_total: int
     you_receive: int
     not_received_note: str | None
-    payout: SellerPayoutInfo | None
+    payouts: list[SellerPayoutInfo]
 
 
 class ShipIn(BaseModel):
@@ -242,13 +262,13 @@ class PayoutAccountOut(BaseModel):
 
 
 class PayoutRow(BaseModel):
-    id: UUID | None
     seller_order_id: UUID
     number: str
     gross: int
     commission: int
-    net: int
-    status: str = Field(description="held | refunded | or the payout status")
+    net: int = Field(description="Your share of the sale (0 if refunded without a fee)")
+    early: int = Field(description="Released early, when you bought the item")
+    status: str = Field(description="held | refunded | or the latest payout's status")
     paid_at: datetime | None
 
 
@@ -257,6 +277,7 @@ class PayoutSummary(BaseModel):
     held: int = Field(description="Your share still held until orders complete")
     on_the_way: int
     paid: int
+    owed: int = Field(description="To repay from future payouts, after refunds")
     rows: list[PayoutRow]
 
 
@@ -303,6 +324,14 @@ class SettingsIO(BaseModel):
     auto_confirm_days: int
     return_window_days: int
     payment_expiry_minutes: int
+    availability_response_hours: int
+    offer_hours: int
+    quote_hours: int
+    sourcing_grace_days: int
+    early_release_pct: int
+    max_balance_days: int
+    instalment_grace_hours: int
+    max_cancellation_fee_pct: int
 
 
 class AttentionItem(BaseModel):

@@ -63,7 +63,7 @@ export function useOrder(id: string) {
 }
 
 export type BuyerAction =
-  | { type: "confirm" | "cancel"; sellerOrderId: string }
+  | { type: "confirm" | "cancel" | "give_up" | "cancel_late"; sellerOrderId: string }
   | { type: "not_received"; sellerOrderId: string; reason: string }
   | { type: "cancel_unpaid" };
 
@@ -87,11 +87,13 @@ export function useBuyerAction(orderId: string) {
           }),
         );
       }
-      return unwrap(
-        action.type === "confirm"
-          ? api.POST("/api/v1/me/seller-orders/{seller_order_id}/confirm-received", { params })
-          : api.POST("/api/v1/me/seller-orders/{seller_order_id}/cancel", { params }),
-      );
+      const url = {
+        confirm: "/api/v1/me/seller-orders/{seller_order_id}/confirm-received",
+        cancel: "/api/v1/me/seller-orders/{seller_order_id}/cancel",
+        give_up: "/api/v1/me/seller-orders/{seller_order_id}/give-up",
+        cancel_late: "/api/v1/me/seller-orders/{seller_order_id}/cancel-late",
+      } as const;
+      return unwrap(api.POST(url[action.type], { params }));
     },
     onSuccess: (order) => {
       qc.setQueryData(["orders", "mine", orderId], order);
@@ -102,6 +104,13 @@ export function useBuyerAction(orderId: string) {
 
 export const payAgain = (orderId: string) =>
   unwrap(api.POST("/api/v1/me/orders/{order_id}/pay", { params: { path: { order_id: orderId } } }));
+
+export const payBalance = (orderId: string) =>
+  unwrap(
+    api.POST("/api/v1/me/orders/{order_id}/pay-balance", {
+      params: { path: { order_id: orderId } },
+    }),
+  );
 
 export function useSales(state: FulfilmentStatus | null) {
   return useQuery({
@@ -128,7 +137,7 @@ export function useSale(id: string) {
 }
 
 export type SaleAction =
-  | { type: "process" }
+  | { type: "process" | "sourced" }
   | { type: "ship"; carrier: string; tracking: string }
   | { type: "cancel"; reason: string };
 
@@ -156,7 +165,14 @@ export function useSaleAction(id: string) {
           }),
         );
       }
-      return unwrap(api.POST("/api/v1/seller/orders/{seller_order_id}/process", { params }));
+      return unwrap(
+        api.POST(
+          action.type === "sourced"
+            ? "/api/v1/seller/orders/{seller_order_id}/sourced"
+            : "/api/v1/seller/orders/{seller_order_id}/process",
+          { params },
+        ),
+      );
     },
     onSuccess: (sale) => {
       qc.setQueryData(["orders", "sale", id], sale);
@@ -168,6 +184,8 @@ export function useSaleAction(id: string) {
 export const STATUS_LABEL: Record<FulfilmentStatus, string> = {
   pending_payment: "Awaiting payment",
   paid: "Paid",
+  sourcing: "Getting your item",
+  sourced: "Item bought",
   processing: "Being prepared",
   shipped: "On the way",
   delivered: "Delivered",

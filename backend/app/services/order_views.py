@@ -2,22 +2,32 @@
 
 from app.core.storage import public_url
 from app.models import FulfilmentStatus as F
-from app.models import Order, SellerOrder
+from app.models import Order, RefundStatus, SellerOrder
 from app.schemas.commerce import (
     CartStore,
     OrderItemOut,
     OrderOut,
+    PlanOut,
     SellerOrderDetail,
     SellerOrderOut,
     SellerPayoutInfo,
     ShippingAddress,
 )
+from app.services import order_service
 from app.services.chat_service import buyer_display_name
 
 
 def buyer_actions(so: SellerOrder) -> list[str]:
     actions = []
-    if so.status == F.PAID:
+    owes = order_service.owes_balance(so)
+    open_plan = owes and so.status in order_service.SELLER_CANCELLABLE
+    if open_plan:
+        actions.append("pay_balance")
+    if order_service.sourcing_overdue(so):
+        actions.append("cancel_late")  # the seller's fault: everything back
+    elif open_plan:
+        actions.append("give_up")  # costs the cancellation fee
+    elif so.status == F.PAID:
         actions.append("cancel")
     if so.status == F.SHIPPED:
         actions.append("confirm_received")
@@ -31,11 +41,38 @@ def buyer_actions(so: SellerOrder) -> list[str]:
 
 
 def seller_actions(so: SellerOrder) -> list[str]:
-    if so.status == F.PAID:
-        return ["process", "ship", "cancel"]
+    ship = [] if order_service.owes_balance(so) else ["ship"]
+    if so.status == F.SOURCING:
+        return ["sourced", "cancel"]
+    if so.status in (F.PAID, F.SOURCED):
+        return ["process", *ship, "cancel"]
     if so.status == F.PROCESSING:
-        return ["ship", "cancel"]
+        return [*ship, "cancel"]
     return []
+
+
+def _refund_status(so: SellerOrder) -> RefundStatus | None:
+    """One answer for an order whose money went back through more than one charge."""
+    states = {r.status for r in so.refunds}
+    for state in (RefundStatus.FAILED, RefundStatus.QUEUED, RefundStatus.PROCESSING):
+        if state in states:
+            return state
+    return RefundStatus.PROCESSED if states else None
+
+
+def _plan(so: SellerOrder) -> PlanOut | None:
+    plan = so.plan
+    if plan is None:
+        return None
+    return PlanOut(
+        status=plan.status,
+        total=plan.total,
+        first_amount=plan.first_amount,
+        balance_amount=plan.balance_amount,
+        fee_amount=plan.fee_amount,
+        fee_percent=plan.fee_percent,
+        due_at=plan.due_at,
+    )
 
 
 def _items(so: SellerOrder, with_fees: bool) -> list[OrderItemOut]:
@@ -72,7 +109,12 @@ def _fields(so: SellerOrder, actions: list[str], with_fees: bool = False) -> dic
         "completed_at": so.completed_at,
         "cancelled_at": so.cancelled_at,
         "cancel_reason": so.cancel_reason,
-        "refund_status": so.refund.status if so.refund else None,
+        "refund_status": _refund_status(so),
+        "refunded_amount": sum(r.amount for r in so.refunds),
+        "is_preorder": so.is_preorder,
+        "source_by": so.source_by,
+        "sourced_at": so.sourced_at,
+        "plan": _plan(so),
         "actions": actions,
     }
 
@@ -94,7 +136,6 @@ def order_out(order: Order) -> OrderOut:
 
 
 def seller_order_detail(order: Order, so: SellerOrder) -> SellerOrderDetail:
-    payout = so.payout
     return SellerOrderDetail(
         **_fields(so, seller_actions(so), with_fees=True),
         created_at=order.paid_at or order.created_at,
@@ -104,12 +145,14 @@ def seller_order_detail(order: Order, so: SellerOrder) -> SellerOrderDetail:
         commission_total=so.commission_total,
         you_receive=so.subtotal - so.commission_total,
         not_received_note=so.not_received_note,
-        payout=SellerPayoutInfo(
-            status=payout.status,
-            amount=payout.amount,
-            paid_at=payout.paid_at,
-            failure_reason=payout.failure_reason,
-        )
-        if payout
-        else None,
+        payouts=[
+            SellerPayoutInfo(
+                kind=p.kind,
+                status=p.status,
+                amount=p.amount,
+                paid_at=p.paid_at,
+                failure_reason=p.failure_reason,
+            )
+            for p in so.payouts
+        ],
     )

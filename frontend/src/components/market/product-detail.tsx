@@ -2,7 +2,6 @@
 
 import {
   BadgeCheck,
-  Check,
   ChevronRight,
   Clock,
   HandCoins,
@@ -13,9 +12,10 @@ import {
   Wallet,
 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 
 import { AddToCartButton } from "@/components/cart/add-button";
+import { ProductDeals } from "@/components/offers/product-deals";
 import { isUpdatedToday } from "@/components/market/product-card";
 import { ProductRail } from "@/components/market/product-rail";
 import { Badge } from "@/components/ui/badge";
@@ -236,14 +236,12 @@ export function ProductDetail({
           )}
 
           <div className="flex flex-col gap-2">
-            {onRequest ? (
-              // Availability requests arrive in Phase 7; until then it's agreed in the chat.
-              <Button size="lg" disabled title="Chat with the seller to confirm availability">
-                <Check aria-hidden /> Check availability
-              </Button>
-            ) : (
+            {!onRequest && (
               <AddToCartButton productSlug={p.slug} variant={variant} storefront={storefront} />
             )}
+            <Suspense>
+              <ProductDeals product={p} variant={variant} storefront={storefront} />
+            </Suspense>
             {storefront ? (
               // Chat lives on the marketplace, where the buyer is signed in.
               <a href={marketplaceUrl(chatPath)} className={chatClass}>
@@ -255,9 +253,7 @@ export function ProductDetail({
               </Link>
             )}
             <p className="text-muted text-center text-xs">
-              {onRequest
-                ? "Chat with the seller to confirm availability."
-                : "Questions about size or delivery? Chat with the seller."}
+              Questions about size or delivery? Chat with the seller.
             </p>
           </div>
 

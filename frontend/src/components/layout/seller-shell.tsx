@@ -33,10 +33,10 @@ const NAV: NavItem[] = [
   { href: "/seller/products", label: "Products", icon: Package },
   { href: "/seller/storefront", label: "Storefront", icon: Palette },
   { href: "/inbox", label: "Inbox", icon: Inbox },
-  { href: "/seller/requests", label: "Requests & offers", icon: MessageSquareQuote, soon: true },
+  { href: "/seller/requests", label: "Requests & offers", icon: MessageSquareQuote },
   { href: "/seller/orders", label: "Orders", icon: Receipt },
   { href: "/seller/payouts", label: "Payouts", icon: Wallet },
-  { href: "/seller/store-settings", label: "Store settings", icon: Settings, soon: true },
+  { href: "/seller/store-settings", label: "Store settings", icon: Settings },
 ];
 
 export function SellerShell({ children }: { children: ReactNode }) {

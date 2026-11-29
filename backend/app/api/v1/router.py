@@ -5,15 +5,18 @@ from app.api.v1.endpoints import (
     admin,
     admin_commerce,
     auth,
+    availability,
     cart,
     checkout,
     conversations,
     events,
     health,
     notifications,
+    offers,
     orders,
     payouts,
     products,
+    quotes,
     seller_products,
     sellers,
     storefronts,
@@ -34,5 +37,15 @@ api_router.include_router(storefronts.router)
 api_router.include_router(conversations.router)
 api_router.include_router(notifications.router)
 api_router.include_router(gateway.router)
-for module in (cart, addresses, checkout, orders, payouts, admin_commerce):
+for module in (
+    cart,
+    addresses,
+    checkout,
+    orders,
+    payouts,
+    admin_commerce,
+    availability,
+    offers,
+    quotes,
+):
     api_router.include_router(module.router)

@@ -45,7 +45,9 @@ export default function SellerDashboard() {
   const values: Record<(typeof stats)[number]["key"], string | number> = {
     products: counts?.active ?? 0,
     messages: unread?.selling ?? 0,
-    orders: sales?.filter((o) => o.status === "paid" || o.status === "processing").length ?? 0,
+    orders:
+      sales?.filter((o) => ["paid", "sourcing", "sourced", "processing"].includes(o.status))
+        .length ?? 0,
     paid: formatNaira(payouts?.paid ?? 0),
   };
 

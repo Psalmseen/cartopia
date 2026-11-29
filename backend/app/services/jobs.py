@@ -5,20 +5,39 @@ from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import select
 
+from app.core import queue
 from app.db.session import SessionLocal
 from app.models import (
     FulfilmentStatus,
+    Offer,
+    OfferStatus,
     Order,
     OrderStatus,
     Payment,
+    PaymentPlan,
     PaymentStatus,
     Payout,
     PayoutStatus,
+    PlanStatus,
+    PurchaseRequest,
+    Quote,
+    QuoteStatus,
     Refund,
     RefundStatus,
+    RequestStatus,
     SellerOrder,
 )
-from app.services import order_service, payment_service, payout_service, paystack
+from app.services import (
+    availability_service,
+    instalment_service,
+    offer_service,
+    order_service,
+    payment_service,
+    payout_service,
+    paystack,
+    quote_service,
+)
+from app.services.errors import OrderError
 from app.services.platform import Outbox, get_settings
 
 logger = logging.getLogger("cartopia.jobs")
@@ -72,10 +91,14 @@ async def expire_unpaid_orders() -> int:
             except paystack.PaymentError:
                 continue  # try again on the next run
             order = await order_service.load_order(session, order_id, lock=True)
+            outbox = Outbox()
             if order.status == OrderStatus.PENDING_PAYMENT:
-                await order_service.cancel_unpaid(session, order, None, "Payment not received")
+                await order_service.cancel_unpaid(
+                    session, order, None, "Payment not received", outbox
+                )
                 expired += 1
             await session.commit()
+            await outbox.send()
     return expired
 
 
@@ -116,13 +139,134 @@ async def _each_seller_order(ids: list, action) -> int:
             outbox = Outbox()
             so = await order_service.lock_seller_order(session, seller_order_id)
             try:  # re-checked under the lock: the buyer may have acted meanwhile
-                await action(session, so, outbox)
-            except order_service.OrderError:
+                if await action(session, so, outbox) is False:  # nothing was due
+                    await session.rollback()
+                    continue
+            except OrderError:
                 await session.rollback()
                 continue
             await session.commit()
             await outbox.send()
             done += 1
+    return done
+
+
+# ---------- requests, offers and quotes ----------
+
+
+async def _each_row(model, where: list, action) -> int:
+    """Apply `action` to each matching row, locked, in its own transaction."""
+    done = 0
+    for row_id in await _ids(select(model.id).where(*where)):
+        async with SessionLocal() as session:
+            outbox = Outbox()
+            row = await session.get(model, row_id, with_for_update=True)
+            if row is None or not await action(session, outbox, row):
+                await session.rollback()
+                continue
+            await session.commit()
+            await outbox.send()
+            done += 1
+    return done
+
+
+async def remind_requests() -> int:
+    return await _each_row(
+        PurchaseRequest,
+        [
+            PurchaseRequest.status == RequestStatus.PENDING,
+            PurchaseRequest.reminded_at.is_(None),
+        ],
+        availability_service.remind,
+    )
+
+
+async def expire_requests() -> int:
+    return await _each_row(
+        PurchaseRequest,
+        [
+            PurchaseRequest.status == RequestStatus.PENDING,
+            PurchaseRequest.respond_by <= datetime.now(UTC),
+        ],
+        availability_service.expire,
+    )
+
+
+async def expire_offers() -> int:
+    return await _each_row(
+        Offer,
+        [Offer.status == OfferStatus.OPEN, Offer.expires_at <= datetime.now(UTC)],
+        offer_service.expire,
+    )
+
+
+async def expire_quotes() -> int:
+    async def expire(session, outbox, quote) -> bool:
+        if quote.status != QuoteStatus.ACTIVE or quote.expires_at > datetime.now(UTC):
+            return False
+        await quote_service.release(session, outbox, quote, QuoteStatus.EXPIRED)
+        await outbox.chat(
+            session,
+            quote.buyer_id,
+            quote.conversation_id,
+            "Your quote expired",
+            "Ask the seller for a new one if you still want it.",
+        )
+        return True
+
+    return await _each_row(
+        Quote,
+        [Quote.status == QuoteStatus.ACTIVE, Quote.expires_at <= datetime.now(UTC)],
+        expire,
+    )
+
+
+# ---------- instalments ----------
+
+
+def _owing(*where):
+    return (
+        select(PaymentPlan.seller_order_id)
+        .join(SellerOrder, SellerOrder.id == PaymentPlan.seller_order_id)
+        .where(PaymentPlan.status == PlanStatus.PARTIALLY_PAID, *where)
+    )
+
+
+async def instalment_reminders() -> int:
+    soon = datetime.now(UTC) + timedelta(days=max(instalment_service.REMINDERS))
+    return await _each_seller_order(
+        await _ids(_owing(PaymentPlan.due_at <= soon)), instalment_service.remind
+    )
+
+
+async def default_instalments() -> int:
+    async with SessionLocal() as session:
+        grace = (await get_settings(session))["instalment_grace_hours"]
+    late = datetime.now(UTC) - timedelta(hours=grace)
+    overdue = []
+    for seller_order_id in await _ids(_owing(PaymentPlan.due_at <= late)):
+        async with SessionLocal() as session:
+            references = await session.scalars(
+                select(Payment.reference)
+                .join(SellerOrder, SellerOrder.order_id == Payment.order_id)
+                .where(
+                    SellerOrder.id == seller_order_id,
+                    Payment.status == PaymentStatus.PENDING,
+                    Payment.authorization_url.is_not(None),
+                )
+            )
+            try:  # last look: don't default a balance that was in fact paid
+                for reference in list(references):
+                    await payment_service.confirm(session, reference)
+            except paystack.PaymentError:
+                continue
+        overdue.append(seller_order_id)
+    done = await _each_seller_order(
+        overdue, lambda s, so, out: instalment_service.default(s, so, out, grace)
+    )
+    if done:
+        await queue.enqueue("process_refunds")
+        await queue.enqueue("process_payouts")
     return done
 
 
@@ -151,6 +295,12 @@ async def run_all() -> dict[str, int]:
     return {
         "payments": await reconcile_payments(),
         "expired": await expire_unpaid_orders(),
+        "request_reminders": await remind_requests(),
+        "requests_expired": await expire_requests(),
+        "offers_expired": await expire_offers(),
+        "quotes_expired": await expire_quotes(),
+        "instalment_reminders": await instalment_reminders(),
+        "instalments_defaulted": await default_instalments(),
         "auto_delivered": await auto_confirm_deliveries(),
         "completed": await complete_orders(),
         "payouts": await process_payouts(),

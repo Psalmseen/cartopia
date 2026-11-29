@@ -69,7 +69,11 @@ async def own_holds(session: AsyncSession, buyer_id: UUID | None) -> dict[UUID, 
         select(OrderItem.variant_id, func.sum(OrderItem.quantity))
         .join(SellerOrder, SellerOrder.id == OrderItem.seller_order_id)
         .join(Order, Order.id == SellerOrder.order_id)
-        .where(Order.buyer_id == buyer_id, Order.status == OrderStatus.PENDING_PAYMENT)
+        .where(
+            Order.buyer_id == buyer_id,
+            Order.status == OrderStatus.PENDING_PAYMENT,
+            Order.quote_id.is_(None),  # those units belong to a quote, not the cart
+        )
         .group_by(OrderItem.variant_id)
     )
     return {variant_id: int(n) for variant_id, n in rows if variant_id}

@@ -18,15 +18,17 @@ import { PageSpinner } from "@/components/ui/spinner";
 import { messageOf } from "@/lib/api/errors";
 import { formatNaira } from "@/lib/money";
 import { useSale, useSaleAction } from "@/lib/orders";
-import { shortWhen } from "@/lib/time";
+import { dayOf, shortWhen } from "@/lib/time";
 
 const PAYOUT_TEXT: Record<string, string> = {
-  awaiting_account: "Waiting for your bank account",
-  pending: "Queued",
-  processing: "On its way to your bank",
-  success: "Paid",
-  failed: "Failed: our team has been told",
+  awaiting_account: "waiting for your bank account",
+  pending: "queued",
+  processing: "on its way to your bank",
+  success: "paid",
+  failed: "failed: our team has been told",
+  cancelled: "not sent",
 };
+const PAYOUT_KIND = { early: "Early release", final: "Payout", fee: "Cancellation fee" };
 
 export function SaleDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -62,11 +64,29 @@ export function SaleDetail({ params }: { params: Promise<{ id: string }> }) {
       )}
       {o.status === "cancelled" && <Alert tone="info">{o.cancel_reason}</Alert>}
       {failure && !dialog && <Alert tone="danger">{failure}</Alert>}
+      {o.plan?.status === "partially_paid" && (
+        <Alert tone="warning" title="Waiting for the balance">
+          {formatNaira(o.plan.first_amount)} paid; {formatNaira(o.plan.balance_amount)} due by{" "}
+          {dayOf(o.plan.due_at)}. Don&apos;t ship until it arrives. If it doesn&apos;t, you keep the{" "}
+          {formatNaira(o.plan.fee_amount)} cancellation fee, less Cartopia&apos;s commission on it.
+        </Alert>
+      )}
+      {o.status === "sourcing" && (
+        <Alert tone="info" title={`Get this item by ${dayOf(o.source_by)}`}>
+          Mark it bought once your supplier has been paid. After that date the buyer can cancel for
+          a full refund.
+        </Alert>
+      )}
 
       <Card>
         <CardContent className="flex flex-col gap-4">
           <Timeline order={o} paidAt={o.paid_at} />
           <div className="flex flex-wrap gap-2">
+            {can("sourced") && (
+              <Button loading={action.isPending} onClick={() => action.mutate({ type: "sourced" })}>
+                I&apos;ve bought the item
+              </Button>
+            )}
             {can("process") && (
               <Button loading={action.isPending} onClick={() => action.mutate({ type: "process" })}>
                 Start preparing
@@ -123,12 +143,22 @@ export function SaleDetail({ params }: { params: Promise<{ id: string }> }) {
                 <dd className="tabular-nums">{formatNaira(o.you_receive)}</dd>
               </div>
             </dl>
+            {o.payouts.map((p) => (
+              <p key={p.kind} className="mt-2 flex justify-between gap-2 text-sm">
+                <span>
+                  {PAYOUT_KIND[p.kind]}: {PAYOUT_TEXT[p.status]}
+                </span>
+                <span className="tabular-nums">{formatNaira(p.amount)}</span>
+              </p>
+            ))}
             <p className="text-muted mt-2 text-xs">
               {o.status === "cancelled"
-                ? "Refunded to the buyer: nothing is paid out."
-                : o.payout
-                  ? `Payout: ${PAYOUT_TEXT[o.payout.status]}`
-                  : "Held by Cartopia until the return window closes after delivery."}
+                ? "Refunded to the buyer."
+                : o.status === "completed"
+                  ? ""
+                  : o.is_preorder
+                    ? "Part is released when you mark the item bought; the rest after delivery and the return window."
+                    : "Held by Cartopia until the return window closes after delivery."}
             </p>
           </CardContent>
         </Card>
@@ -169,7 +199,7 @@ export function SaleDetail({ params }: { params: Promise<{ id: string }> }) {
       {dialog === "cancel" && (
         <ReasonDialog
           title="Cancel this order?"
-          description={`The buyer gets ${formatNaira(o.subtotal)} back. This can't be undone.`}
+          description={`The buyer gets everything they've paid back. Anything already released to you is taken from your next payout. This can't be undone.`}
           label="Reason (the buyer sees it)"
           confirm="Cancel and refund"
           danger

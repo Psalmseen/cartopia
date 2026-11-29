@@ -26,6 +26,9 @@ export const chatKeys = {
 };
 export const unreadKey = ["unread"] as const;
 
+/** Card statuses still waiting for someone, so the card can change after it was loaded. */
+export const LIVE_STATUSES = new Set(["pending", "open", "active", "checkout"]);
+
 const path = (conversationId: string) => ({ path: { conversation_id: conversationId } });
 
 export function useConversations(side: Side, q: string) {
@@ -58,12 +61,21 @@ export function addMessage(qc: QueryClient, conversationId: string, message: Mes
   );
 }
 
-const fetchMessages = (id: string, query: { before?: number; after?: number }) =>
+const fetchMessages = (id: string, query: { before?: number; after?: number; limit?: number }) =>
   unwrap(
     api.GET("/api/v1/conversations/{conversation_id}/messages", {
       params: { ...path(id), query },
     }),
   );
+
+/** Where a catch-up fetch starts: after the newest message, or earlier if a card that can still
+ *  change (a request, offer or quote) may have been updated while we weren't listening. */
+export function catchUpFrom(items: Message[]): number {
+  const open = items.find((m) => m.card && LIVE_STATUSES.has(m.card.status));
+  return open ? open.id - 1 : items[items.length - 1].id;
+}
+
+const PAGE = 100;
 
 /** The newest page first; later refetches only ask for what was missed (e.g. after a
  *  reconnect), so earlier history that was loaded stays. */
@@ -74,11 +86,17 @@ export function useMessages(id: string) {
     refetchOnMount: "always",
     queryFn: async (): Promise<MessagePage> => {
       const cached = qc.getQueryData<MessagePage>(chatKeys.messages(id));
-      const last = cached?.items.at(-1);
-      if (!cached || !last) return fetchMessages(id, {});
-      const missed = await fetchMessages(id, { after: last.id });
+      if (!cached?.items.length) return fetchMessages(id, {});
+      const missed: Message[] = [];
+      let after = catchUpFrom(cached.items);
+      for (;;) {
+        const page = await fetchMessages(id, { after, limit: PAGE });
+        missed.push(...page.items);
+        if (page.items.length < PAGE) break;
+        after = page.items[PAGE - 1].id;
+      }
       const latest = qc.getQueryData<MessagePage>(chatKeys.messages(id)) ?? cached;
-      return { ...latest, items: mergeMessages(latest.items, missed.items) };
+      return { ...latest, items: mergeMessages(latest.items, missed) };
     },
   });
   const older = useMutation({

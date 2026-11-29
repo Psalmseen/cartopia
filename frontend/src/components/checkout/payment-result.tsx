@@ -26,7 +26,9 @@ export function PaymentResult() {
     enabled: !!reference,
     // Keep checking while the provider hasn't settled it.
     refetchInterval: (q) =>
-      q.state.data?.order_status === "pending_payment" && q.state.dataUpdateCount < 10
+      q.state.data?.status === "pending" &&
+      q.state.data.order_status !== "cancelled" &&
+      q.state.dataUpdateCount < 10
         ? 3000
         : false,
     queryFn: () =>
@@ -46,7 +48,9 @@ export function PaymentResult() {
   }
   if (!data) return <PageSpinner />;
 
-  const paid = data.order_status === "paid";
+  const balance = data.purpose === "balance";
+  // A balance belongs to an order that's already paid in part, so look at the payment itself.
+  const paid = data.order_status === "paid" && (!balance || data.status === "success");
   const failed = data.status === "failed";
   const cancelled = data.order_status === "cancelled";
   const Icon = paid ? CheckCircle2 : failed || cancelled ? XCircle : Clock;
@@ -68,10 +72,16 @@ export function PaymentResult() {
       </h1>
       <p className="text-muted text-sm">
         {paid
-          ? `Order ${data.order_reference} is confirmed. We hold your money until you receive it.`
+          ? balance
+            ? `Order ${data.order_reference} is now fully paid.`
+            : data.purpose === "first"
+              ? `Order ${data.order_reference} is confirmed. Pay the balance from your order page.`
+              : `Order ${data.order_reference} is confirmed. We hold your money until you receive it.`
           : cancelled
             ? "If you were charged, the money is being returned to your original payment method."
-            : `Order ${data.order_reference} isn't paid yet. Your items are held for a short while.`}
+            : balance
+              ? `The balance on ${data.order_reference} isn't paid yet. Try again from the order.`
+              : `Order ${data.order_reference} isn't paid yet. Your items are held for a short while.`}
       </p>
       {retryError && <Alert tone="danger">{retryError}</Alert>}
       <div className="flex flex-wrap justify-center gap-2">

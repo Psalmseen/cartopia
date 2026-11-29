@@ -1,11 +1,11 @@
 "use client";
 
-import { Lock, Plus } from "lucide-react";
+import { Lock } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
-import { AddressForm } from "@/components/orders/address-form";
+import { AddressPicker } from "@/components/checkout/address-picker";
 import { Alert } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,7 +16,6 @@ import { useMe } from "@/lib/auth";
 import { useCart } from "@/lib/cart";
 import { formatNaira } from "@/lib/money";
 import { useAddresses } from "@/lib/orders";
-import { cn } from "@/lib/utils";
 
 export function CheckoutPage() {
   const store = useSearchParams().get("store") ?? undefined;
@@ -79,49 +78,15 @@ export function CheckoutPage() {
           <CardHeader>
             <CardTitle>Delivery address</CardTitle>
           </CardHeader>
-          <CardContent className="flex flex-col gap-3">
-            {addresses.map((a) => (
-              <label
-                key={a.id}
-                className={cn(
-                  "flex cursor-pointer gap-3 rounded-md border p-3 text-sm",
-                  a.id === selected ? "border-primary bg-primary-soft" : "border-border",
-                )}
-              >
-                <input
-                  type="radio"
-                  name="address"
-                  className="mt-1 accent-[var(--primary)]"
-                  checked={a.id === selected}
-                  onChange={() => setChosen(a.id)}
-                />
-                <span>
-                  <strong>{a.full_name}</strong> · {a.phone}
-                  <span className="text-muted block">
-                    {a.street}, {a.city}, {a.state}
-                  </span>
-                </span>
-              </label>
-            ))}
-            {adding || !addresses.length ? (
-              <AddressForm
-                defaults={{ full_name: me.full_name, phone: me.phone }}
-                onSaved={(a) => {
-                  setChosen(a.id);
-                  setAdding(false);
-                }}
-                onCancel={addresses.length ? () => setAdding(false) : undefined}
-              />
-            ) : (
-              <Button
-                variant="secondary"
-                size="sm"
-                className="self-start"
-                onClick={() => setAdding(true)}
-              >
-                <Plus aria-hidden /> New address
-              </Button>
-            )}
+          <CardContent>
+            <AddressPicker
+              addresses={addresses}
+              selected={selected}
+              onSelect={setChosen}
+              adding={adding}
+              setAdding={setAdding}
+              defaults={{ full_name: me.full_name, phone: me.phone }}
+            />
           </CardContent>
         </Card>
 

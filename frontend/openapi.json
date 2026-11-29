@@ -3930,6 +3930,50 @@
         }
       }
     },
+    "/api/v1/me/orders/{order_id}/pay-balance": {
+      "post": {
+        "tags": [
+          "checkout"
+        ],
+        "summary": "Pay Balance",
+        "description": "The second instalment.",
+        "operationId": "pay_balance_api_v1_me_orders__order_id__pay_balance_post",
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/payments/{reference}": {
       "get": {
         "tags": [
@@ -4223,6 +4267,94 @@
         }
       }
     },
+    "/api/v1/me/seller-orders/{seller_order_id}/give-up": {
+      "post": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "Give Up",
+        "description": "Stop an instalment order: the first payment comes back, less the agreed fee.",
+        "operationId": "give_up_api_v1_me_seller_orders__seller_order_id__give_up_post",
+        "parameters": [
+          {
+            "name": "seller_order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Seller Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/seller-orders/{seller_order_id}/cancel-late": {
+      "post": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "Cancel Late",
+        "description": "The pre-order is overdue: cancel for a full refund.",
+        "operationId": "cancel_late_api_v1_me_seller_orders__seller_order_id__cancel_late_post",
+        "parameters": [
+          {
+            "name": "seller_order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Seller Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/seller/orders": {
       "get": {
         "tags": [
@@ -4327,6 +4459,50 @@
         ],
         "summary": "Process",
         "operationId": "process_api_v1_seller_orders__seller_order_id__process_post",
+        "parameters": [
+          {
+            "name": "seller_order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Seller Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerOrderDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller/orders/{seller_order_id}/sourced": {
+      "post": {
+        "tags": [
+          "orders"
+        ],
+        "summary": "Sourced",
+        "description": "You've bought the pre-order item. Part of the money is released to you.",
+        "operationId": "sourced_api_v1_seller_orders__seller_order_id__sourced_post",
         "parameters": [
           {
             "name": "seller_order_id",
@@ -5051,10 +5227,687 @@
           }
         }
       }
+    },
+    "/api/v1/availability-requests": {
+      "post": {
+        "tags": [
+          "deals"
+        ],
+        "summary": "Ask",
+        "description": "Ask a seller whether a pre-order item is available, or to pay in two instalments.",
+        "operationId": "ask_api_v1_availability_requests_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DealResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/availability-requests/{request_id}/cancel": {
+      "post": {
+        "tags": [
+          "deals"
+        ],
+        "summary": "Cancel",
+        "operationId": "cancel_api_v1_availability_requests__request_id__cancel_post",
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DealResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller/availability-requests/{request_id}/confirm": {
+      "post": {
+        "tags": [
+          "deals"
+        ],
+        "summary": "Confirm",
+        "description": "Available: lock the price (it may differ from the listing) in a quote.",
+        "operationId": "confirm_api_v1_seller_availability_requests__request_id__confirm_post",
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfirmIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DealResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller/availability-requests/{request_id}/decline": {
+      "post": {
+        "tags": [
+          "deals"
+        ],
+        "summary": "Decline",
+        "operationId": "decline_api_v1_seller_availability_requests__request_id__decline_post",
+        "parameters": [
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeclineIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DealResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller/requests": {
+      "get": {
+        "tags": [
+          "deals"
+        ],
+        "summary": "Waiting",
+        "description": "Requests and buyer offers waiting for this seller's answer, oldest first.",
+        "operationId": "waiting_api_v1_seller_requests_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SellerRequestItem"
+                  },
+                  "type": "array",
+                  "title": "Response Waiting Api V1 Seller Requests Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller/policies": {
+      "get": {
+        "tags": [
+          "deals"
+        ],
+        "summary": "Policies",
+        "operationId": "policies_api_v1_seller_policies_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoliciesOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "deals"
+        ],
+        "summary": "Save Policies",
+        "operationId": "save_policies_api_v1_seller_policies_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PoliciesIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PoliciesOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/offers": {
+      "post": {
+        "tags": [
+          "deals"
+        ],
+        "summary": "Make Offer",
+        "operationId": "make_offer_api_v1_offers_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OfferIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DealResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/offers/{offer_id}/counter": {
+      "post": {
+        "tags": [
+          "deals"
+        ],
+        "summary": "Counter",
+        "operationId": "counter_api_v1_offers__offer_id__counter_post",
+        "parameters": [
+          {
+            "name": "offer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Offer Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CounterIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DealResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/offers/{offer_id}/accept": {
+      "post": {
+        "tags": [
+          "deals"
+        ],
+        "summary": "Accept",
+        "operationId": "accept_api_v1_offers__offer_id__accept_post",
+        "parameters": [
+          {
+            "name": "offer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Offer Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DealResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/offers/{offer_id}/decline": {
+      "post": {
+        "tags": [
+          "deals"
+        ],
+        "summary": "Decline",
+        "operationId": "decline_api_v1_offers__offer_id__decline_post",
+        "parameters": [
+          {
+            "name": "offer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Offer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DealResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/offers/{offer_id}/withdraw": {
+      "post": {
+        "tags": [
+          "deals"
+        ],
+        "summary": "Withdraw",
+        "operationId": "withdraw_api_v1_offers__offer_id__withdraw_post",
+        "parameters": [
+          {
+            "name": "offer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Offer Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DealResult"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quotes/{quote_id}": {
+      "get": {
+        "tags": [
+          "deals"
+        ],
+        "summary": "Get Quote",
+        "operationId": "get_quote_api_v1_quotes__quote_id__get",
+        "parameters": [
+          {
+            "name": "quote_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Quote Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quotes/{quote_id}/checkout": {
+      "post": {
+        "tags": [
+          "deals"
+        ],
+        "summary": "Checkout",
+        "description": "Pay the quoted price, in full or as the first of two instalments.",
+        "operationId": "checkout_api_v1_quotes__quote_id__checkout_post",
+        "parameters": [
+          {
+            "name": "quote_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Quote Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuoteCheckoutIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/quotes/{quote_id}/cancel": {
+      "post": {
+        "tags": [
+          "deals"
+        ],
+        "summary": "Dismiss",
+        "description": "The buyer doesn't want it: free the held units.",
+        "operationId": "dismiss_api_v1_quotes__quote_id__cancel_post",
+        "parameters": [
+          {
+            "name": "quote_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Quote Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "AcceptIn": {
+        "properties": {
+          "instalments": {
+            "type": "boolean",
+            "title": "Instalments",
+            "description": "Seller: approve the instalment ask",
+            "default": false
+          },
+          "balance_due_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 30.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Balance Due Days"
+          }
+        },
+        "type": "object",
+        "title": "AcceptIn"
+      },
       "AccountIn": {
         "properties": {
           "bank_code": {
@@ -5678,6 +6531,35 @@
         ],
         "title": "BusinessType"
       },
+      "CardProduct": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "thumb_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thumb Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "title"
+        ],
+        "title": "CardProduct"
+      },
       "CartGroup": {
         "properties": {
           "seller": {
@@ -6263,6 +7145,53 @@
         ],
         "title": "CommissionTarget"
       },
+      "ConfirmIn": {
+        "properties": {
+          "unit_price": {
+            "type": "integer",
+            "maximum": 100000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Unit Price"
+          },
+          "lead_time_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 90.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lead Time Days"
+          },
+          "instalments": {
+            "type": "boolean",
+            "title": "Instalments",
+            "description": "Approve paying in two parts",
+            "default": false
+          },
+          "balance_due_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 30.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Balance Due Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "unit_price"
+        ],
+        "title": "ConfirmIn"
+      },
       "ContentConfig": {
         "properties": {
           "tagline": {
@@ -6450,6 +7379,39 @@
         ],
         "title": "ConversationSummary"
       },
+      "CounterIn": {
+        "properties": {
+          "amount": {
+            "type": "integer",
+            "maximum": 100000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Amount"
+          },
+          "instalments": {
+            "type": "boolean",
+            "title": "Instalments",
+            "default": false
+          },
+          "balance_due_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 30.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Balance Due Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "amount"
+        ],
+        "title": "CounterIn"
+      },
       "Counterpart": {
         "properties": {
           "name": {
@@ -6486,6 +7448,230 @@
           "slug"
         ],
         "title": "Counterpart"
+      },
+      "DealCard": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "product": {
+            "$ref": "#/components/schemas/CardProduct"
+          },
+          "variant_label": {
+            "type": "string",
+            "title": "Variant Label"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          },
+          "list_price": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "List Price",
+            "description": "Listed unit price at the time"
+          },
+          "unit_price": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unit Price",
+            "description": "Offered or quoted unit price"
+          },
+          "from_seller": {
+            "type": "boolean",
+            "title": "From Seller",
+            "default": false
+          },
+          "preorder": {
+            "type": "boolean",
+            "title": "Preorder",
+            "default": false
+          },
+          "instalments": {
+            "type": "boolean",
+            "title": "Instalments",
+            "description": "Asked for (request, buyer offer) or approved",
+            "default": false
+          },
+          "balance_due_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Balance Due Days"
+          },
+          "lead_time_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lead Time Days"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "alternative": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CardProduct"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "round": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Round"
+          },
+          "order_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "title",
+          "product",
+          "variant_label",
+          "quantity"
+        ],
+        "title": "DealCard",
+        "description": "What a request, offer or quote card shows in a chat. `status` tracks the deal."
+      },
+      "DealResult": {
+        "properties": {
+          "conversation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Conversation Id"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "quote_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quote Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "conversation_id",
+          "id",
+          "status"
+        ],
+        "title": "DealResult"
+      },
+      "DeclineIn": {
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "alternative_slug": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alternative Slug"
+          }
+        },
+        "type": "object",
+        "title": "DeclineIn"
       },
       "DocumentType": {
         "type": "string",
@@ -6733,6 +7919,8 @@
         "enum": [
           "pending_payment",
           "paid",
+          "sourcing",
+          "sourced",
           "processing",
           "shipped",
           "delivered",
@@ -6831,6 +8019,45 @@
           "position"
         ],
         "title": "ImageOut"
+      },
+      "InstalmentTerms": {
+        "properties": {
+          "min_percent": {
+            "type": "integer",
+            "title": "Min Percent"
+          },
+          "max_percent": {
+            "type": "integer",
+            "title": "Max Percent"
+          },
+          "balance_due_days": {
+            "type": "integer",
+            "title": "Balance Due Days"
+          },
+          "fee_percent": {
+            "type": "integer",
+            "title": "Fee Percent"
+          },
+          "fee_amount": {
+            "type": "integer",
+            "title": "Fee Amount",
+            "description": "Kept back if the balance isn't paid"
+          },
+          "grace_hours": {
+            "type": "integer",
+            "title": "Grace Hours"
+          }
+        },
+        "type": "object",
+        "required": [
+          "min_percent",
+          "max_percent",
+          "balance_due_days",
+          "fee_percent",
+          "fee_amount",
+          "grace_hours"
+        ],
+        "title": "InstalmentTerms"
       },
       "LiveResponse": {
         "properties": {
@@ -7055,6 +8282,17 @@
             ],
             "title": "Product"
           },
+          "card": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DealCard"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "An availability request, offer or quote and its current state"
+          },
           "image_url": {
             "anyOf": [
               {
@@ -7130,7 +8368,10 @@
           "text",
           "image",
           "product",
-          "system"
+          "system",
+          "request",
+          "offer",
+          "quote"
         ],
         "title": "MessageType"
       },
@@ -7217,6 +8458,40 @@
           "unread"
         ],
         "title": "NotificationPage"
+      },
+      "OfferIn": {
+        "properties": {
+          "variant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Variant Id"
+          },
+          "quantity": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Quantity"
+          },
+          "amount": {
+            "type": "integer",
+            "maximum": 100000000000.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Amount",
+            "description": "Per unit, in kobo"
+          },
+          "instalments": {
+            "type": "boolean",
+            "title": "Instalments",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "variant_id",
+          "quantity",
+          "amount"
+        ],
+        "title": "OfferIn"
       },
       "OptionDef": {
         "properties": {
@@ -7380,6 +8655,15 @@
         ],
         "title": "OrderStatus"
       },
+      "PaymentPurpose": {
+        "type": "string",
+        "enum": [
+          "full",
+          "first",
+          "balance"
+        ],
+        "title": "PaymentPurpose"
+      },
       "PaymentStatusOut": {
         "properties": {
           "reference": {
@@ -7402,6 +8686,9 @@
           "order_status": {
             "$ref": "#/components/schemas/OrderStatus"
           },
+          "purpose": {
+            "$ref": "#/components/schemas/PaymentPurpose"
+          },
           "store_slug": {
             "anyOf": [
               {
@@ -7421,6 +8708,7 @@
           "order_id",
           "order_reference",
           "order_status",
+          "purpose",
           "store_slug"
         ],
         "title": "PaymentStatusOut"
@@ -7454,20 +8742,17 @@
         ],
         "title": "PayoutAccountOut"
       },
+      "PayoutKind": {
+        "type": "string",
+        "enum": [
+          "final",
+          "early",
+          "fee"
+        ],
+        "title": "PayoutKind"
+      },
       "PayoutRow": {
         "properties": {
-          "id": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Id"
-          },
           "seller_order_id": {
             "type": "string",
             "format": "uuid",
@@ -7487,12 +8772,18 @@
           },
           "net": {
             "type": "integer",
-            "title": "Net"
+            "title": "Net",
+            "description": "Your share of the sale (0 if refunded without a fee)"
+          },
+          "early": {
+            "type": "integer",
+            "title": "Early",
+            "description": "Released early, when you bought the item"
           },
           "status": {
             "type": "string",
             "title": "Status",
-            "description": "held | refunded | or the payout status"
+            "description": "held | refunded | or the latest payout's status"
           },
           "paid_at": {
             "anyOf": [
@@ -7509,12 +8800,12 @@
         },
         "type": "object",
         "required": [
-          "id",
           "seller_order_id",
           "number",
           "gross",
           "commission",
           "net",
+          "early",
           "status",
           "paid_at"
         ],
@@ -7527,7 +8818,8 @@
           "pending",
           "processing",
           "success",
-          "failed"
+          "failed",
+          "cancelled"
         ],
         "title": "PayoutStatus"
       },
@@ -7556,6 +8848,11 @@
             "type": "integer",
             "title": "Paid"
           },
+          "owed": {
+            "type": "integer",
+            "title": "Owed",
+            "description": "To repay from future payouts, after refunds"
+          },
           "rows": {
             "items": {
               "$ref": "#/components/schemas/PayoutRow"
@@ -7570,9 +8867,110 @@
           "held",
           "on_the_way",
           "paid",
+          "owed",
           "rows"
         ],
         "title": "PayoutSummary"
+      },
+      "PlanOut": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/PlanStatus"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "first_amount": {
+            "type": "integer",
+            "title": "First Amount"
+          },
+          "balance_amount": {
+            "type": "integer",
+            "title": "Balance Amount"
+          },
+          "fee_amount": {
+            "type": "integer",
+            "title": "Fee Amount"
+          },
+          "fee_percent": {
+            "type": "integer",
+            "title": "Fee Percent"
+          },
+          "due_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "total",
+          "first_amount",
+          "balance_amount",
+          "fee_amount",
+          "fee_percent",
+          "due_at"
+        ],
+        "title": "PlanOut"
+      },
+      "PlanStatus": {
+        "type": "string",
+        "enum": [
+          "awaiting_first",
+          "partially_paid",
+          "paid",
+          "defaulted",
+          "cancelled"
+        ],
+        "title": "PlanStatus"
+      },
+      "PoliciesIn": {
+        "properties": {
+          "cancellation_fee_pct": {
+            "type": "integer",
+            "maximum": 20.0,
+            "minimum": 0.0,
+            "title": "Cancellation Fee Pct"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cancellation_fee_pct"
+        ],
+        "title": "PoliciesIn"
+      },
+      "PoliciesOut": {
+        "properties": {
+          "cancellation_fee_pct": {
+            "type": "integer",
+            "title": "Cancellation Fee Pct"
+          },
+          "max_cancellation_fee_pct": {
+            "type": "integer",
+            "title": "Max Cancellation Fee Pct"
+          },
+          "applied_fee_pct": {
+            "type": "integer",
+            "title": "Applied Fee Pct",
+            "description": "Yours, or the platform's cap if lower"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cancellation_fee_pct",
+          "max_cancellation_fee_pct",
+          "applied_fee_pct"
+        ],
+        "title": "PoliciesOut"
       },
       "Preferences": {
         "properties": {
@@ -8525,6 +9923,181 @@
         ],
         "title": "PushUnsubscribeIn"
       },
+      "QuoteCheckoutIn": {
+        "properties": {
+          "address_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Address Id"
+          },
+          "expected_total": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Expected Total"
+          },
+          "first_percent": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 90.0,
+                "minimum": 60.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Percent",
+            "description": "Set to pay in two parts"
+          },
+          "expected_fee": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Fee",
+            "description": "The cancellation fee the buyer agreed to"
+          }
+        },
+        "type": "object",
+        "required": [
+          "address_id",
+          "expected_total"
+        ],
+        "title": "QuoteCheckoutIn"
+      },
+      "QuoteOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "conversation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Conversation Id"
+          },
+          "status": {
+            "$ref": "#/components/schemas/QuoteStatus"
+          },
+          "source": {
+            "$ref": "#/components/schemas/QuoteSource"
+          },
+          "store_slug": {
+            "type": "string",
+            "title": "Store Slug"
+          },
+          "store_name": {
+            "type": "string",
+            "title": "Store Name"
+          },
+          "product": {
+            "$ref": "#/components/schemas/CardProduct"
+          },
+          "variant_label": {
+            "type": "string",
+            "title": "Variant Label"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          },
+          "unit_price": {
+            "type": "integer",
+            "title": "Unit Price"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "preorder": {
+            "type": "boolean",
+            "title": "Preorder"
+          },
+          "lead_time_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lead Time Days"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "instalments": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InstalmentTerms"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "order_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "conversation_id",
+          "status",
+          "source",
+          "store_slug",
+          "store_name",
+          "product",
+          "variant_label",
+          "quantity",
+          "unit_price",
+          "total",
+          "preorder",
+          "lead_time_days",
+          "expires_at",
+          "instalments",
+          "order_id"
+        ],
+        "title": "QuoteOut"
+      },
+      "QuoteSource": {
+        "type": "string",
+        "enum": [
+          "availability",
+          "offer"
+        ],
+        "title": "QuoteSource"
+      },
+      "QuoteStatus": {
+        "type": "string",
+        "enum": [
+          "active",
+          "checkout",
+          "used",
+          "expired",
+          "cancelled"
+        ],
+        "title": "QuoteStatus"
+      },
       "ReadIn": {
         "properties": {
           "last_message_id": {
@@ -8798,6 +10371,44 @@
         ],
         "title": "ReportSummary"
       },
+      "RequestIn": {
+        "properties": {
+          "variant_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Variant Id"
+          },
+          "quantity": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Quantity"
+          },
+          "instalments": {
+            "type": "boolean",
+            "title": "Instalments",
+            "default": false
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "variant_id",
+          "quantity"
+        ],
+        "title": "RequestIn"
+      },
       "ResetPasswordIn": {
         "properties": {
           "token": {
@@ -9064,6 +10675,48 @@
               }
             ]
           },
+          "refunded_amount": {
+            "type": "integer",
+            "title": "Refunded Amount"
+          },
+          "is_preorder": {
+            "type": "boolean",
+            "title": "Is Preorder"
+          },
+          "source_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source By"
+          },
+          "sourced_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sourced At"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "actions": {
             "items": {
               "type": "string"
@@ -9114,15 +10767,12 @@
             ],
             "title": "Not Received Note"
           },
-          "payout": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/SellerPayoutInfo"
-              },
-              {
-                "type": "null"
-              }
-            ]
+          "payouts": {
+            "items": {
+              "$ref": "#/components/schemas/SellerPayoutInfo"
+            },
+            "type": "array",
+            "title": "Payouts"
           }
         },
         "type": "object",
@@ -9144,6 +10794,11 @@
           "cancelled_at",
           "cancel_reason",
           "refund_status",
+          "refunded_amount",
+          "is_preorder",
+          "source_by",
+          "sourced_at",
+          "plan",
           "actions",
           "created_at",
           "buyer_name",
@@ -9152,7 +10807,7 @@
           "commission_total",
           "you_receive",
           "not_received_note",
-          "payout"
+          "payouts"
         ],
         "title": "SellerOrderDetail"
       },
@@ -9303,6 +10958,48 @@
               }
             ]
           },
+          "refunded_amount": {
+            "type": "integer",
+            "title": "Refunded Amount"
+          },
+          "is_preorder": {
+            "type": "boolean",
+            "title": "Is Preorder"
+          },
+          "source_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source By"
+          },
+          "sourced_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sourced At"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "actions": {
             "items": {
               "type": "string"
@@ -9330,12 +11027,20 @@
           "cancelled_at",
           "cancel_reason",
           "refund_status",
+          "refunded_amount",
+          "is_preorder",
+          "source_by",
+          "sourced_at",
+          "plan",
           "actions"
         ],
         "title": "SellerOrderOut"
       },
       "SellerPayoutInfo": {
         "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/PayoutKind"
+          },
           "status": {
             "$ref": "#/components/schemas/PayoutStatus"
           },
@@ -9369,6 +11074,7 @@
         },
         "type": "object",
         "required": [
+          "kind",
           "status",
           "amount",
           "paid_at",
@@ -9587,6 +11293,41 @@
         ],
         "title": "SellerProfileOut"
       },
+      "SellerRequestItem": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "description": "request | offer"
+          },
+          "buyer_name": {
+            "type": "string",
+            "title": "Buyer Name"
+          },
+          "conversation_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Conversation Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "card": {
+            "$ref": "#/components/schemas/DealCard"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "buyer_name",
+          "conversation_id",
+          "created_at",
+          "card"
+        ],
+        "title": "SellerRequestItem"
+      },
       "SellerStorefront": {
         "properties": {
           "slug": {
@@ -9703,13 +11444,53 @@
           "payment_expiry_minutes": {
             "type": "integer",
             "title": "Payment Expiry Minutes"
+          },
+          "availability_response_hours": {
+            "type": "integer",
+            "title": "Availability Response Hours"
+          },
+          "offer_hours": {
+            "type": "integer",
+            "title": "Offer Hours"
+          },
+          "quote_hours": {
+            "type": "integer",
+            "title": "Quote Hours"
+          },
+          "sourcing_grace_days": {
+            "type": "integer",
+            "title": "Sourcing Grace Days"
+          },
+          "early_release_pct": {
+            "type": "integer",
+            "title": "Early Release Pct"
+          },
+          "max_balance_days": {
+            "type": "integer",
+            "title": "Max Balance Days"
+          },
+          "instalment_grace_hours": {
+            "type": "integer",
+            "title": "Instalment Grace Hours"
+          },
+          "max_cancellation_fee_pct": {
+            "type": "integer",
+            "title": "Max Cancellation Fee Pct"
           }
         },
         "type": "object",
         "required": [
           "auto_confirm_days",
           "return_window_days",
-          "payment_expiry_minutes"
+          "payment_expiry_minutes",
+          "availability_response_hours",
+          "offer_hours",
+          "quote_hours",
+          "sourcing_grace_days",
+          "early_release_pct",
+          "max_balance_days",
+          "instalment_grace_hours",
+          "max_cancellation_fee_pct"
         ],
         "title": "SettingsIO"
       },

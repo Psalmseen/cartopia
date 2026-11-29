@@ -9,9 +9,20 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import queue
 from app.core.config import settings
-from app.models import Order, OrderStatus, Payment, PaymentStatus, Refund, RefundStatus, User
-from app.services import order_service, paystack
-from app.services.platform import Outbox, audit, naira
+from app.models import (
+    Order,
+    OrderStatus,
+    Payment,
+    PaymentPurpose,
+    PaymentStatus,
+    QuoteStatus,
+    Refund,
+    RefundStatus,
+    User,
+)
+from app.services import order_service, paystack, quote_service, stock
+from app.services.errors import OrderError
+from app.services.platform import Outbox, audit, naira, notify_admins
 
 logger = logging.getLogger("cartopia.payments")
 
@@ -60,7 +71,7 @@ async def confirm(session: AsyncSession, reference: str) -> Payment | None:
         payment.status = PaymentStatus.MISMATCH
         audit(session, "payment", payment.id, "pending", "mismatch", None,
               f"{data.get('amount')} {data.get('currency')}")  # fmt: skip
-        await order_service._notify_admins(
+        await notify_admins(
             session,
             outbox,
             "Payment amount mismatch",
@@ -71,7 +82,15 @@ async def confirm(session: AsyncSession, reference: str) -> Payment | None:
         payment.status = PaymentStatus.SUCCESS
         payment.paid_at = datetime.now(UTC)
         audit(session, "payment", payment.id, "pending", "success")
-        if order.status == OrderStatus.PENDING_PAYMENT:
+        if payment.purpose == PaymentPurpose.BALANCE:
+            so = order.seller_orders[0]
+            if order.status == OrderStatus.PAID and order_service.owes_balance(so):
+                await order_service.mark_balance_paid(session, order, payment, outbox)
+            else:
+                await _refund_whole(
+                    session, order, payment, "This balance was no longer due", outbox
+                )
+        elif order.status == OrderStatus.PENDING_PAYMENT:
             await order_service.mark_paid(session, order, payment, outbox)
         elif order.status == OrderStatus.CANCELLED:
             await _late_payment(session, order, payment, outbox)
@@ -84,13 +103,23 @@ async def confirm(session: AsyncSession, reference: str) -> Payment | None:
 
 
 async def _late_payment(session, order: Order, payment: Payment, outbox: Outbox) -> None:
-    """Money arrived after the order expired: honour it if the stock is still there."""
+    """Money arrived after the order expired: honour it if the goods are still there."""
+    if order.quote_id is not None:
+        quote = await quote_service.lock(session, order.quote_id)
+        if quote.status == QuoteStatus.ACTIVE:  # the quote is still holding the units
+            await order_service.mark_paid(session, order, payment, outbox)
+            return
+        # A pre-order price that lapsed, or a quote now being paid another way, is over.
+        lapsed = quote.status in (QuoteStatus.EXPIRED, QuoteStatus.CANCELLED)
+        if quote.preorder or not lapsed:
+            await _refund_whole(session, order, payment, "Paid after the quote ended", outbox)
+            return
     lines = [(i.variant_id, i.quantity, i.title) for so in order.seller_orders for i in so.items]
     if all(variant_id for variant_id, _, _ in lines):
         savepoint = await session.begin_nested()
         try:
-            await order_service.reserve_stock(session, lines)
-        except order_service.OrderError:
+            await stock.reserve(session, lines)
+        except OrderError:
             await savepoint.rollback()
         else:
             await savepoint.commit()
