@@ -12,6 +12,7 @@ revision:      ## New migration: make revision m="add users"
 	cd backend && uv run alembic revision --autogenerate -m "$(m)"
 test:
 	cd backend && uv run pytest -q
+	cd frontend && npm test
 lint:
 	cd backend && uv run ruff check . && uv run ruff format --check .
 	cd frontend && npm run lint && npm run format:check && npm run typecheck

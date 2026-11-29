@@ -13,6 +13,7 @@ type Props = {
   onChange: (next: SearchFilters) => void;
   hideCategory?: boolean;
   categoryLinks?: { label: string; value: string; count: number }[];
+  hideLocation?: boolean;
 };
 
 function Group({ title, children }: { title: string; children: React.ReactNode }) {
@@ -52,7 +53,7 @@ function Check({
 const toggle = <T,>(list: T[] | undefined, v: T, on: boolean) =>
   on ? [...(list ?? []), v] : (list ?? []).filter((x) => x !== v);
 
-export function Filters({ filters: f, facets, onChange, categoryLinks }: Props) {
+export function Filters({ filters: f, facets, onChange, categoryLinks, hideLocation }: Props) {
   const [min, setMin] = useState<number | null>(f.min_price ?? null);
   const [max, setMax] = useState<number | null>(f.max_price ?? null);
   const set = (patch: Partial<SearchFilters>) => onChange({ ...f, ...patch, page: undefined });
@@ -140,7 +141,7 @@ export function Filters({ filters: f, facets, onChange, categoryLinks }: Props) 
         </Group>
       )}
 
-      {(facets?.states.length ?? 0) > 0 && (
+      {!hideLocation && (facets?.states.length ?? 0) > 0 && (
         <Group title="Seller location">
           {facets!.states.map((v) => (
             <Check

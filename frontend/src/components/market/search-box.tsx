@@ -16,7 +16,7 @@ const hrefFor = (s: Suggestion) =>
       : `/search?store=${s.slug}`;
 
 /** Header search with typo-tolerant suggestions (products, categories, stores). ARIA combobox. */
-export function SearchBox() {
+export function SearchBox({ store }: { store?: string }) {
   const router = useRouter();
   const params = useSearchParams();
   const [value, setValue] = useState(params.get("q") ?? "");
@@ -25,7 +25,7 @@ export function SearchBox() {
   const [debounced, setDebounced] = useState(value);
   const listId = useId();
   const wrapper = useRef<HTMLDivElement>(null);
-  const { data: suggestions = [] } = useSuggestions(debounced);
+  const { data: suggestions = [] } = useSuggestions(debounced, store);
 
   useEffect(() => {
     const t = setTimeout(() => setDebounced(value), 150);
@@ -75,8 +75,8 @@ export function SearchBox() {
           aria-controls={listId}
           aria-autocomplete="list"
           aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
-          aria-label="Search products and stores"
-          placeholder="Search products and stores"
+          aria-label={store ? "Search this store" : "Search products and stores"}
+          placeholder={store ? "Search this store" : "Search products and stores"}
           value={value}
           onChange={(e) => {
             setValue(e.target.value);

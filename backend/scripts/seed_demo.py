@@ -29,12 +29,15 @@ from app.models import (
     ProductStatus,
     ProductVariant,
     SellerProfile,
+    Storefront,
     User,
     UserRole,
     VerificationStatus,
 )
+from app.schemas.storefront import StorefrontConfigIn
 from app.services.catalog_service import unique_product_slug
 from app.services.image_service import process_product_image
+from app.services.storefront_service import publish
 
 N = 100  # kobo per naira
 
@@ -100,6 +103,42 @@ PRODUCTS = [
      "in_stock", None, False, [("Colour", ["Indigo", "Terracotta"])], 15_000, 0,
      "Pair of 45cm cushions in handwoven aso-oke from Iseyin."),
 ]  # fmt: skip
+
+# seller slug -> storefront brand and content
+STOREFRONTS = {
+    "mama-nkechi": ({"primary": "#8b1e5b", "accent": "#f2a900", "font": "playfair", "corners": "pill"},
+                    "Fabrics that turn heads at every owambe", "New Ankara prints just landed"),
+    "tunde-gadgets": ({"primary": "#1d4ed8", "accent": "#22d3ee", "font": "space-grotesk", "corners": "sharp", "mode": "dark"},
+                      "Clean UK-used and brand new gadgets", "3-month warranty on every used phone"),
+    "amina-beauty": ({"primary": "#9d174d", "accent": "#f9a8d4", "font": "poppins", "corners": "rounded", "mode": "light"},
+                     "Original beauty products, no stories", ""),
+    "chidi-home": ({"primary": "#7c4a1e", "accent": "#84cc16", "font": "lora", "corners": "rounded"},
+                   "Make your house feel like home", "Delivery across the South-East"),
+}  # fmt: skip
+
+
+async def seed_storefronts(session) -> None:
+    """Give each demo store its own published brand (skips stores that already have one)."""
+    for slug, (brand, tagline, announcement) in STOREFRONTS.items():
+        seller = await session.scalar(select(SellerProfile).where(SellerProfile.slug == slug))
+        if seller is None or await session.scalar(
+            select(Storefront.id).where(Storefront.seller_id == seller.id)
+        ):
+            continue
+        config = StorefrontConfigIn(
+            brand=brand,
+            content={
+                "tagline": tagline,
+                "announcement": announcement,
+                "about": seller.description or "",
+            },
+            social={"instagram": slug.replace("-", "."), "whatsapp": "08030000000"},
+        ).model_dump()
+        storefront = Storefront(seller_id=seller.id, draft_config=config)
+        publish(storefront)
+        session.add(storefront)
+        print(f"storefront {slug}")
+
 
 PALETTE = [(13, 110, 79), (180, 83, 9), (29, 78, 216), (157, 23, 77), (71, 85, 105), (124, 58, 237)]
 
@@ -226,6 +265,7 @@ async def main() -> None:
                     )
                 )  # fmt: skip
             print(f"  + {title} ({len(combos)} variant{'s' if len(combos) > 1 else ''})")
+        await seed_storefronts(session)
         await session.commit()
     await engine.dispose()
 

@@ -23,6 +23,9 @@ make up          # db, redis, migrate, api, worker, web
 | API docs (Swagger) | http://localhost:8000/api/v1/docs |
 | Health check | http://localhost:8000/api/v1/health/ready |
 | Dev email inbox (Mailpit) | http://localhost:8026 |
+| A seller's storefront | `http://<store>.localhost:3000`, e.g. http://mama-nkechi.localhost:3000 |
+
+Storefronts use `*.localhost`, which Chrome, Edge and Firefox resolve to your machine without any setup. In production set `STOREFRONT_ROOT_DOMAIN` / `NEXT_PUBLIC_ROOT_DOMAIN` to your domain and point a wildcard DNS record (`*.cartopia.ng`) at the web app.
 
 Create an admin (needed to approve sellers). The password is prompted for, never passed as an argument:
 
@@ -55,6 +58,7 @@ cd frontend && cp .env.example .env.local && npm install && npm run dev
 | Command | What it does |
 |---|---|
 | `make test` | Backend tests (needs db + redis running) |
+| `cd frontend && npm test` | Frontend unit tests (theme contrast, store hostnames) |
 | `make lint` / `make format` | Ruff, ESLint, Prettier, TypeScript |
 | `make revision m="add users"` | New Alembic migration (autogenerate) |
 | `make migrate` | Apply migrations |

@@ -15,6 +15,9 @@ RUN npm ci
 COPY . .
 ARG NEXT_PUBLIC_API_URL
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
+# Stores are served at {slug}.<root domain>; inlined at build time, e.g. cartopia.ng
+ARG NEXT_PUBLIC_ROOT_DOMAIN
+ENV NEXT_PUBLIC_ROOT_DOMAIN=$NEXT_PUBLIC_ROOT_DOMAIN
 RUN npm run build
 
 # ---- prod: minimal standalone server ----

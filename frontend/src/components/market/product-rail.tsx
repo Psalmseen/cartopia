@@ -14,12 +14,14 @@ export function ProductRail({
   href,
   products,
   loading,
+  showStore,
 }: {
   title: string;
   subtitle?: ReactNode;
   href?: string;
   products: Card[] | undefined;
   loading?: boolean;
+  showStore?: boolean;
 }) {
   if (!loading && !products?.length) return null;
   return (
@@ -47,7 +49,7 @@ export function ProductRail({
             ))
           : products!.map((p) => (
               <div key={p.id} className="w-40 shrink-0 snap-start sm:w-48">
-                <ProductCard product={p} className="h-full" />
+                <ProductCard product={p} className="h-full" showStore={showStore} />
               </div>
             ))}
       </div>

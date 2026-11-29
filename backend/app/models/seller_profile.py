@@ -4,7 +4,16 @@ from datetime import datetime
 from enum import StrEnum
 from uuid import UUID
 
-from sqlalchemy import DateTime, Enum, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import (
+    DateTime,
+    Enum,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.dialects.postgresql import CITEXT
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -37,6 +46,14 @@ def _enum(e: type[StrEnum], name: str) -> Enum:
 
 class SellerProfile(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "seller_profiles"
+    __table_args__ = (
+        Index(
+            "ix_seller_profiles_store_name_trgm",
+            "store_name",
+            postgresql_using="gin",
+            postgresql_ops={"store_name": "gin_trgm_ops"},
+        ),
+    )
 
     user_id: Mapped[UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), unique=True)
     store_name: Mapped[str] = mapped_column(String(80))

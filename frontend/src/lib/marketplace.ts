@@ -97,14 +97,15 @@ export function useProductSearch(filters: SearchFilters, enabled = true) {
   });
 }
 
-export function useSuggestions(q: string) {
+export function useSuggestions(q: string, store?: string) {
   const term = q.trim();
   return useQuery({
-    queryKey: ["market", "suggest", term],
+    queryKey: ["market", "suggest", term, store],
     enabled: term.length >= 2,
     staleTime: 60_000,
     placeholderData: keepPreviousData,
-    queryFn: () => unwrap(api.GET("/api/v1/search/suggest", { params: { query: { q: term } } })),
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/search/suggest", { params: { query: { q: term, store } } })),
   });
 }
 

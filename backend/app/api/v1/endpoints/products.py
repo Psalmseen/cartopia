@@ -142,10 +142,10 @@ async def list_products(
 
 @router.get("/search/suggest", response_model=list[Suggestion])
 async def suggest(
-    session: SessionDep, q: Annotated[str, Query(max_length=100)]
+    session: SessionDep, q: Annotated[str, Query(max_length=100)], store: str | None = None
 ) -> list[Suggestion]:
     """Autocomplete: products (typo-tolerant), categories and stores."""
-    return await search_service.suggest(session, q)
+    return await search_service.suggest(session, q, store)
 
 
 @router.get("/products/{slug}", response_model=PublicProductOut)

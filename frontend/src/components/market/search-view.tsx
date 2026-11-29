@@ -28,18 +28,23 @@ export function SearchView({
   title,
   fixedCategory,
   categoryLinks,
+  fixedStore,
 }: {
   title?: string;
   fixedCategory?: string;
   categoryLinks?: { label: string; value: string }[];
+  /** Set on a storefront: results are limited to this store. */
+  fixedStore?: string;
 }) {
   const router = useRouter();
   const pathname = usePathname();
   const sp = useSearchParams();
   const filters = useMemo(() => {
     const f = filtersFromParams(new URLSearchParams(sp.toString()));
-    return fixedCategory && !f.category ? { ...f, category: fixedCategory } : f;
-  }, [sp, fixedCategory]);
+    if (fixedCategory && !f.category) f.category = fixedCategory;
+    if (fixedStore) f.store = fixedStore;
+    return f;
+  }, [sp, fixedCategory, fixedStore]);
   const { data, isPending, isFetching, error } = useProductSearch(filters);
   const { data: tree } = useCategories();
   const categoryNames = useMemo(() => {
@@ -55,6 +60,7 @@ export function SearchView({
   const apply = (next: SearchFilters) => {
     const params = paramsFromFilters(next);
     if (fixedCategory && next.category === fixedCategory) params.delete("category");
+    if (fixedStore) params.delete("store"); // implied by the store's own address
     const qs = params.toString();
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
     setSheetOpen(false);
@@ -68,8 +74,14 @@ export function SearchView({
   }, [q, total]);
 
   const counts = new Map((data?.facets.categories ?? []).map((c) => [c.value, c.count]));
-  const links = categoryLinks?.map((c) => ({ ...c, count: counts.get(c.value) ?? 0 }));
-  const chips = activeChips(filters, fixedCategory, categoryNames);
+  const links = fixedStore
+    ? data?.facets.categories
+    : categoryLinks?.map((c) => ({ ...c, count: counts.get(c.value) ?? 0 }));
+  const chips = activeChips(
+    fixedStore ? { ...filters, store: undefined } : filters,
+    fixedCategory,
+    categoryNames,
+  );
   const sortOptions = (Object.keys(SORT_LABELS) as SortOption[]).filter(
     (s) => s !== "relevance" || q,
   );
@@ -81,6 +93,7 @@ export function SearchView({
       facets={data?.facets}
       onChange={apply}
       categoryLinks={links}
+      hideLocation={!!fixedStore}
     />
   );
 
@@ -91,7 +104,7 @@ export function SearchView({
           <h1 className="text-2xl font-bold tracking-tight">
             {q ? (
               <>Results for &ldquo;{q}&rdquo;</>
-            ) : filters.store && data?.items[0]?.store_slug === filters.store ? (
+            ) : !fixedStore && filters.store && data?.items[0]?.store_slug === filters.store ? (
               data.items[0].store_name
             ) : (
               (title ?? "All products")
@@ -193,7 +206,7 @@ export function SearchView({
             <div className={isFetching ? "opacity-60 transition-opacity" : undefined}>
               <ProductGrid>
                 {data?.items.map((p) => (
-                  <ProductCard key={p.id} product={p} />
+                  <ProductCard key={p.id} product={p} showStore={!fixedStore} />
                 ))}
               </ProductGrid>
             </div>

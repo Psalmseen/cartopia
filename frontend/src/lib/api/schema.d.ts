@@ -720,6 +720,131 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/storefronts/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Public Storefront
+         * @description What `{slug}.cartopia.ng` renders: published branding only, for verified stores only.
+         */
+        get: operations["public_storefront_api_v1_storefronts__slug__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storefronts/{slug}/icon/{size}.png": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Storefront Icon */
+        get: operations["storefront_icon_api_v1_storefronts__slug__icon__size__png_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seller/storefront": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Storefront */
+        get: operations["my_storefront_api_v1_seller_storefront_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seller/storefront/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Save Draft */
+        put: operations["save_draft_api_v1_seller_storefront_draft_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seller/storefront/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish
+         * @description Make the draft live. Unverified sellers can publish; the store appears once verified.
+         */
+        post: operations["publish_api_v1_seller_storefront_publish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seller/storefront/assets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload Asset */
+        post: operations["upload_asset_api_v1_seller_storefront_assets_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seller/storefront/assets/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Asset */
+        delete: operations["remove_asset_api_v1_seller_storefront_assets__kind__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -788,6 +913,16 @@ export interface components {
             /** Submitted At */
             submitted_at: string | null;
         };
+        /** Body_upload_asset_api_v1_seller_storefront_assets_post */
+        Body_upload_asset_api_v1_seller_storefront_assets_post: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "logo" | "banner";
+            /** File */
+            file: string;
+        };
         /** Body_upload_document_api_v1_sellers_me_documents_post */
         Body_upload_document_api_v1_sellers_me_documents_post: {
             doc_type: components["schemas"]["DocumentType"];
@@ -800,6 +935,37 @@ export interface components {
             file: string;
             /** Alt */
             alt?: string | null;
+        };
+        /** BrandConfig */
+        BrandConfig: {
+            /**
+             * Primary
+             * @default #0d6e4f
+             */
+            primary: string;
+            /**
+             * Accent
+             * @default #f59e0b
+             */
+            accent: string;
+            /**
+             * Font
+             * @default geist
+             * @enum {string}
+             */
+            font: "geist" | "inter" | "poppins" | "lora" | "playfair" | "space-grotesk" | "nunito";
+            /**
+             * Corners
+             * @default rounded
+             * @enum {string}
+             */
+            corners: "sharp" | "rounded" | "pill";
+            /**
+             * Mode
+             * @default auto
+             * @enum {string}
+             */
+            mode: "auto" | "light" | "dark";
         };
         /** BulkPriceIn */
         BulkPriceIn: {
@@ -878,6 +1044,24 @@ export interface components {
             name: string;
             /** Slug */
             slug: string;
+        };
+        /** ContentConfig */
+        ContentConfig: {
+            /**
+             * Tagline
+             * @default
+             */
+            tagline: string;
+            /**
+             * Announcement
+             * @default
+             */
+            announcement: string;
+            /**
+             * About
+             * @default
+             */
+            about: string;
         };
         /**
          * DocumentType
@@ -1308,6 +1492,24 @@ export interface components {
             /** City */
             city: string;
         };
+        /** PublicStorefront */
+        PublicStorefront: {
+            /** Slug */
+            slug: string;
+            /** Store Name */
+            store_name: string;
+            /** City */
+            city: string;
+            /** State */
+            state: string;
+            config: components["schemas"]["StorefrontConfigOut"];
+            /** Categories */
+            categories: components["schemas"]["StoreCategory"][];
+            /** Product Count */
+            product_count: number;
+            /** Updated At */
+            updated_at: string | null;
+        };
         /** PublicVariant */
         PublicVariant: {
             /**
@@ -1447,6 +1649,21 @@ export interface components {
             /** Required Documents */
             required_documents: components["schemas"]["DocumentType"][];
         };
+        /** SellerStorefront */
+        SellerStorefront: {
+            /** Slug */
+            slug: string;
+            /** Store Name */
+            store_name: string;
+            /** Verified */
+            verified: boolean;
+            draft: components["schemas"]["StorefrontConfigOut"];
+            published: components["schemas"]["StorefrontConfigOut"] | null;
+            /** Published At */
+            published_at: string | null;
+            /** Has Unpublished Changes */
+            has_unpublished_changes: boolean;
+        };
         /** SellerSummary */
         SellerSummary: {
             /**
@@ -1471,10 +1688,49 @@ export interface components {
             /** Available */
             available: boolean;
         };
+        /** SocialConfig */
+        SocialConfig: {
+            /** Whatsapp */
+            whatsapp?: string | null;
+            /** Instagram */
+            instagram?: string | null;
+            /** Tiktok */
+            tiktok?: string | null;
+            /** Facebook */
+            facebook?: string | null;
+        };
         /** StockUpdateIn */
         StockUpdateIn: {
             /** Stock Quantity */
             stock_quantity: number;
+        };
+        /** StoreCategory */
+        StoreCategory: {
+            /** Slug */
+            slug: string;
+            /** Name */
+            name: string;
+            /** Count */
+            count: number;
+        };
+        /**
+         * StorefrontConfigIn
+         * @description What the seller edits. Logo and banner are managed by the upload endpoints.
+         */
+        StorefrontConfigIn: {
+            brand?: components["schemas"]["BrandConfig"];
+            content?: components["schemas"]["ContentConfig"];
+            social?: components["schemas"]["SocialConfig"];
+        };
+        /** StorefrontConfigOut */
+        StorefrontConfigOut: {
+            brand?: components["schemas"]["BrandConfig"];
+            content?: components["schemas"]["ContentConfig"];
+            social?: components["schemas"]["SocialConfig"];
+            /** Logo Url */
+            logo_url?: string | null;
+            /** Banner Url */
+            banner_url?: string | null;
         };
         /** Suggestion */
         Suggestion: {
@@ -2845,6 +3101,7 @@ export interface operations {
         parameters: {
             query: {
                 q: string;
+                store?: string | null;
             };
             header?: never;
             path?: never;
@@ -2953,6 +3210,204 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProductCard"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    public_storefront_api_v1_storefronts__slug__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicStorefront"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    storefront_icon_api_v1_storefronts__slug__icon__size__png_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                size: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_storefront_api_v1_seller_storefront_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SellerStorefront"];
+                };
+            };
+        };
+    };
+    save_draft_api_v1_seller_storefront_draft_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StorefrontConfigIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SellerStorefront"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    publish_api_v1_seller_storefront_publish_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SellerStorefront"];
+                };
+            };
+        };
+    };
+    upload_asset_api_v1_seller_storefront_assets_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_asset_api_v1_seller_storefront_assets_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SellerStorefront"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_asset_api_v1_seller_storefront_assets__kind__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "logo" | "banner";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SellerStorefront"];
                 };
             };
             /** @description Validation Error */

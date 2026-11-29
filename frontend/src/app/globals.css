@@ -4,7 +4,8 @@
    Plan §5.8. To rebrand, change the values here; components only use tokens.
    Light theme by default, dark via prefers-color-scheme or [data-theme="dark"]. */
 
-:root {
+:root,
+[data-theme="light"] {
   /* Brand: Cartopia green */
   --brand-50: #ecfdf5;
   --brand-100: #d1fae5;
@@ -87,6 +88,37 @@
     --info-soft: #101c38;
     --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 16px rgb(0 0 0 / 0.25);
   }
+}
+
+/* Forced dark, e.g. a storefront set to dark mode (same values as above). */
+[data-theme="dark"] {
+  --background: #0b100e;
+  --surface: #121a16;
+  --surface-muted: #18221d;
+  --foreground: #e8eeea;
+  --muted-foreground: #9aa8a0;
+  --border: #24302a;
+  --input: #33423a;
+  --ring: var(--brand-400);
+
+  --primary: var(--brand-500);
+  --primary-hover: var(--brand-400);
+  --primary-foreground: #04140d;
+  --primary-soft: #0f2a20;
+  --primary-soft-foreground: var(--brand-300);
+
+  --accent-soft: #2b1f05;
+  --accent-soft-foreground: var(--accent-400);
+
+  --success: #4ade80;
+  --success-soft: #0f2a18;
+  --warning: #fbbf24;
+  --warning-soft: #2b1f05;
+  --danger: #f87171;
+  --danger-soft: #2d1010;
+  --info: #93b4ff;
+  --info-soft: #101c38;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 16px rgb(0 0 0 / 0.25);
 }
 
 @theme inline {

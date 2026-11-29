@@ -1946,6 +1946,22 @@
               "maxLength": 100,
               "title": "Q"
             }
+          },
+          {
+            "name": "store",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Store"
+            }
           }
         ],
         "responses": {
@@ -2101,6 +2117,264 @@
                     "$ref": "#/components/schemas/ProductCard"
                   },
                   "title": "Response Recently Viewed Api V1 Recently Viewed Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/storefronts/{slug}": {
+      "get": {
+        "tags": [
+          "storefronts"
+        ],
+        "summary": "Public Storefront",
+        "description": "What `{slug}.cartopia.ng` renders: published branding only, for verified stores only.",
+        "operationId": "public_storefront_api_v1_storefronts__slug__get",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicStorefront"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/storefronts/{slug}/icon/{size}.png": {
+      "get": {
+        "tags": [
+          "storefronts"
+        ],
+        "summary": "Storefront Icon",
+        "operationId": "storefront_icon_api_v1_storefronts__slug__icon__size__png_get",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "size",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Size"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller/storefront": {
+      "get": {
+        "tags": [
+          "storefronts"
+        ],
+        "summary": "My Storefront",
+        "operationId": "my_storefront_api_v1_seller_storefront_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerStorefront"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller/storefront/draft": {
+      "put": {
+        "tags": [
+          "storefronts"
+        ],
+        "summary": "Save Draft",
+        "operationId": "save_draft_api_v1_seller_storefront_draft_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StorefrontConfigIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerStorefront"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller/storefront/publish": {
+      "post": {
+        "tags": [
+          "storefronts"
+        ],
+        "summary": "Publish",
+        "description": "Make the draft live. Unverified sellers can publish; the store appears once verified.",
+        "operationId": "publish_api_v1_seller_storefront_publish_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerStorefront"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller/storefront/assets": {
+      "post": {
+        "tags": [
+          "storefronts"
+        ],
+        "summary": "Upload Asset",
+        "operationId": "upload_asset_api_v1_seller_storefront_assets_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_asset_api_v1_seller_storefront_assets_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerStorefront"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller/storefront/assets/{kind}": {
+      "delete": {
+        "tags": [
+          "storefronts"
+        ],
+        "summary": "Remove Asset",
+        "operationId": "remove_asset_api_v1_seller_storefront_assets__kind__delete",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "logo",
+                "banner"
+              ],
+              "type": "string",
+              "title": "Kind"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerStorefront"
                 }
               }
             }
@@ -2333,6 +2607,29 @@
         ],
         "title": "AdminSellerListItem"
       },
+      "Body_upload_asset_api_v1_seller_storefront_assets_post": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "logo",
+              "banner"
+            ],
+            "title": "Kind"
+          },
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "file"
+        ],
+        "title": "Body_upload_asset_api_v1_seller_storefront_assets_post"
+      },
       "Body_upload_document_api_v1_sellers_me_documents_post": {
         "properties": {
           "doc_type": {
@@ -2376,6 +2673,58 @@
           "file"
         ],
         "title": "Body_upload_image_api_v1_seller_products__product_id__images_post"
+      },
+      "BrandConfig": {
+        "properties": {
+          "primary": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Primary",
+            "default": "#0d6e4f"
+          },
+          "accent": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$",
+            "title": "Accent",
+            "default": "#f59e0b"
+          },
+          "font": {
+            "type": "string",
+            "enum": [
+              "geist",
+              "inter",
+              "poppins",
+              "lora",
+              "playfair",
+              "space-grotesk",
+              "nunito"
+            ],
+            "title": "Font",
+            "default": "geist"
+          },
+          "corners": {
+            "type": "string",
+            "enum": [
+              "sharp",
+              "rounded",
+              "pill"
+            ],
+            "title": "Corners",
+            "default": "rounded"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "light",
+              "dark"
+            ],
+            "title": "Mode",
+            "default": "auto"
+          }
+        },
+        "type": "object",
+        "title": "BrandConfig"
       },
       "BulkPriceIn": {
         "properties": {
@@ -2573,6 +2922,30 @@
           "slug"
         ],
         "title": "CategoryRef"
+      },
+      "ContentConfig": {
+        "properties": {
+          "tagline": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Tagline",
+            "default": ""
+          },
+          "announcement": {
+            "type": "string",
+            "maxLength": 140,
+            "title": "Announcement",
+            "default": ""
+          },
+          "about": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "About",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "ContentConfig"
       },
       "DocumentType": {
         "type": "string",
@@ -3770,6 +4143,64 @@
         ],
         "title": "PublicSeller"
       },
+      "PublicStorefront": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "store_name": {
+            "type": "string",
+            "title": "Store Name"
+          },
+          "city": {
+            "type": "string",
+            "title": "City"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "config": {
+            "$ref": "#/components/schemas/StorefrontConfigOut"
+          },
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/StoreCategory"
+            },
+            "type": "array",
+            "title": "Categories"
+          },
+          "product_count": {
+            "type": "integer",
+            "title": "Product Count"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "store_name",
+          "city",
+          "state",
+          "config",
+          "categories",
+          "product_count",
+          "updated_at"
+        ],
+        "title": "PublicStorefront"
+      },
       "PublicVariant": {
         "properties": {
           "id": {
@@ -4185,6 +4616,62 @@
         ],
         "title": "SellerProfileOut"
       },
+      "SellerStorefront": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "store_name": {
+            "type": "string",
+            "title": "Store Name"
+          },
+          "verified": {
+            "type": "boolean",
+            "title": "Verified"
+          },
+          "draft": {
+            "$ref": "#/components/schemas/StorefrontConfigOut"
+          },
+          "published": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StorefrontConfigOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "has_unpublished_changes": {
+            "type": "boolean",
+            "title": "Has Unpublished Changes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "store_name",
+          "verified",
+          "draft",
+          "published",
+          "published_at",
+          "has_unpublished_changes"
+        ],
+        "title": "SellerStorefront"
+      },
       "SellerSummary": {
         "properties": {
           "id": {
@@ -4250,6 +4737,56 @@
         ],
         "title": "SlugAvailability"
       },
+      "SocialConfig": {
+        "properties": {
+          "whatsapp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Whatsapp"
+          },
+          "instagram": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instagram"
+          },
+          "tiktok": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tiktok"
+          },
+          "facebook": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Facebook"
+          }
+        },
+        "type": "object",
+        "title": "SocialConfig"
+      },
       "StockUpdateIn": {
         "properties": {
           "stock_quantity": {
@@ -4264,6 +4801,82 @@
           "stock_quantity"
         ],
         "title": "StockUpdateIn"
+      },
+      "StoreCategory": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "name",
+          "count"
+        ],
+        "title": "StoreCategory"
+      },
+      "StorefrontConfigIn": {
+        "properties": {
+          "brand": {
+            "$ref": "#/components/schemas/BrandConfig"
+          },
+          "content": {
+            "$ref": "#/components/schemas/ContentConfig"
+          },
+          "social": {
+            "$ref": "#/components/schemas/SocialConfig"
+          }
+        },
+        "type": "object",
+        "title": "StorefrontConfigIn",
+        "description": "What the seller edits. Logo and banner are managed by the upload endpoints."
+      },
+      "StorefrontConfigOut": {
+        "properties": {
+          "brand": {
+            "$ref": "#/components/schemas/BrandConfig"
+          },
+          "content": {
+            "$ref": "#/components/schemas/ContentConfig"
+          },
+          "social": {
+            "$ref": "#/components/schemas/SocialConfig"
+          },
+          "logo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Url"
+          },
+          "banner_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Banner Url"
+          }
+        },
+        "type": "object",
+        "title": "StorefrontConfigOut"
       },
       "Suggestion": {
         "properties": {

@@ -5,6 +5,7 @@ import {
   LayoutDashboard,
   MessageSquareQuote,
   Package,
+  Palette,
   Receipt,
   Settings,
   Wallet,
@@ -26,6 +27,7 @@ type NavItem = { href: string; label: string; icon: LucideIcon; soon?: boolean; 
 const NAV: NavItem[] = [
   { href: "/seller", label: "Dashboard", icon: LayoutDashboard, exact: true },
   { href: "/seller/products", label: "Products", icon: Package },
+  { href: "/seller/storefront", label: "Storefront", icon: Palette },
   { href: "/seller/requests", label: "Requests & offers", icon: MessageSquareQuote, soon: true },
   { href: "/seller/orders", label: "Orders", icon: Receipt, soon: true },
   { href: "/seller/payouts", label: "Payouts", icon: Wallet, soon: true },
@@ -93,7 +95,7 @@ export function SellerShell({ children }: { children: ReactNode }) {
           { href: "/seller", label: "Dashboard", icon: LayoutDashboard, exact: true },
           { href: "/seller/products", label: "Products", icon: Package },
           { href: "/inbox", label: "Inbox", icon: Inbox },
-          { href: "/seller/orders", label: "Orders", icon: Receipt },
+          { href: "/seller/storefront", label: "Store", icon: Palette },
         ]}
       />
     </div>

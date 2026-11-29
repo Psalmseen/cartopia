@@ -17,6 +17,7 @@ from app.models.seller_profile import (
     SellerProfile,
     VerificationStatus,
 )
+from app.models.storefront import Storefront, StorefrontPlan
 from app.models.user import PasswordResetToken, RefreshToken, User, UserRole
 from app.models.user_event import EventType, UserEvent
 
@@ -36,6 +37,8 @@ __all__ = [
     "RefreshToken",
     "SellerDocument",
     "SellerProfile",
+    "Storefront",
+    "StorefrontPlan",
     "User",
     "UserEvent",
     "UserRole",

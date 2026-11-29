@@ -1,3 +1,4 @@
+import re
 from functools import lru_cache
 from typing import Literal
 
@@ -23,6 +24,9 @@ class Settings(BaseSettings):
     )
     database_echo: bool = False
     redis_url: RedisDsn = Field(default=RedisDsn("redis://localhost:6379/0"))
+
+    # Storefronts live at {slug}.<root domain> (plan §5.14). Production: cartopia.ng
+    storefront_root_domain: str = "localhost:3000"
 
     # Comma-separated in env: CORS_ORIGINS=http://localhost:3000,https://staging.cartopia.ng
     cors_origins: str = "http://localhost:3000"
@@ -61,6 +65,13 @@ class Settings(BaseSettings):
     @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+    @property
+    def storefront_origin_pattern(self) -> str:
+        """Matches exactly one store subdomain of the root domain; HTTPS only outside dev."""
+        scheme = "https" if self.environment in ("staging", "production") else "https?"
+        label = r"[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])"
+        return rf"{scheme}://{label}\.{re.escape(self.storefront_root_domain)}"
 
     @property
     def is_production(self) -> bool:
