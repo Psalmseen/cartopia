@@ -74,9 +74,11 @@ async def become_seller(
     return profile_out(fresh.seller_profile)
 
 
-@router.get("/me", response_model=SellerProfileOut)
-async def read_my_profile(user: CurrentUser) -> SellerProfileOut:
-    return profile_out(_my_profile(user))
+@router.get("/me", response_model=SellerProfileOut | None)
+async def read_my_profile(user: CurrentUser) -> SellerProfileOut | None:
+    """The current user's seller profile, or null if they haven't started one (a normal state,
+    so it's not reported as an error)."""
+    return profile_out(user.seller_profile) if user.seller_profile else None
 
 
 @router.patch("/me", response_model=SellerProfileOut)

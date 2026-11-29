@@ -16,8 +16,8 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
 )
-from sqlalchemy.dialects.postgresql import ARRAY, CITEXT, JSONB
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.dialects.postgresql import ARRAY, CITEXT, JSONB, TSVECTOR
+from sqlalchemy.orm import Mapped, deferred, mapped_column, relationship
 
 from app.db.base import Base, TimestampMixin, UUIDPrimaryKeyMixin, pg_enum
 from app.models.category import Category
@@ -78,6 +78,13 @@ class Product(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         pg_enum(ProductStatus, "product_status"), default=ProductStatus.DRAFT, index=True
     )
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    # ---- Listing/search fields, maintained by DB triggers (migration "marketplace search") ----
+    search_vector: Mapped[str | None] = deferred(mapped_column(TSVECTOR))
+    price_min: Mapped[int | None] = mapped_column(BigInteger)  # cheapest active variant
+    price_max: Mapped[int | None] = mapped_column(BigInteger)
+    in_stock: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    view_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
 
     seller: Mapped[SellerProfile] = relationship()
     category: Mapped[Category] = relationship()

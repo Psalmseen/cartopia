@@ -21,6 +21,11 @@ class InvalidRefreshToken(Exception):
     pass
 
 
+# Two tabs refreshing at the same moment both present the same token; the second one arrives
+# just after it was rotated. Within this window that's treated as a race, not token theft.
+REUSE_GRACE = timedelta(seconds=30)
+
+
 def _now() -> datetime:
     return datetime.now(UTC)
 
@@ -61,17 +66,30 @@ async def rotate_refresh_token(
     if token is None or token.expires_at <= _now():
         raise InvalidRefreshToken
     if token.revoked_at is not None:
-        # A rotated token was replayed: assume theft and kill the whole family.
-        await revoke_family(session, token.family_id)
-        await session.commit()
-        raise InvalidRefreshToken
+        if _now() - token.revoked_at > REUSE_GRACE:
+            # A long-rotated token was replayed: assume theft and kill the whole family.
+            await revoke_family(session, token.family_id)
+            await session.commit()
+            raise InvalidRefreshToken
+        if await _family_revoked(session, token.family_id):
+            raise InvalidRefreshToken  # e.g. the user logged out in the meantime
 
     user = await session.get(User, token.user_id)
     if user is None or not user.is_active:
         raise InvalidRefreshToken
-    token.revoked_at = _now()
+    token.revoked_at = token.revoked_at or _now()
     await start_session(session, response, user, user_agent, family_id=token.family_id)
     return user
+
+
+async def _family_revoked(session: AsyncSession, family_id: UUID) -> bool:
+    """True when no live token remains in the family (logout or theft response)."""
+    live = await session.scalar(
+        select(RefreshToken.id)
+        .where(RefreshToken.family_id == family_id, RefreshToken.revoked_at.is_(None))
+        .limit(1)
+    )
+    return live is None
 
 
 async def revoke_family(session: AsyncSession, family_id: UUID) -> None:

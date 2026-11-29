@@ -1,11 +1,22 @@
-"""Public catalogue reads. The full marketplace listing/search arrives in Phase 3."""
+"""Public marketplace: categories, listing/search with facets, autocomplete, product page."""
 
-from fastapi import APIRouter, HTTPException, status
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import APIRouter, Header, HTTPException, Query, status
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
-from app.api.deps import SessionDep
-from app.models import Category, FulfilmentType, Product, ProductStatus, VerificationStatus
+from app.api.deps import OptionalUser, SessionDep
+from app.models import (
+    Category,
+    FulfilmentType,
+    Product,
+    ProductCondition,
+    ProductStatus,
+    VerificationStatus,
+)
+from app.schemas.marketplace import ProductSearchResult, SortOption, Suggestion
 from app.schemas.product import (
     CategoryNode,
     CategoryRef,
@@ -14,6 +25,7 @@ from app.schemas.product import (
     PublicVariant,
 )
 from app.services import catalog_service as svc
+from app.services import search_service
 
 router = APIRouter(tags=["catalogue"])
 
@@ -40,6 +52,100 @@ async def category_tree(session: SessionDep) -> list[CategoryNode]:
         )
         for d in departments
     ]
+
+
+class CategoryPage(CategoryNode):
+    parent: CategoryRef | None = None
+
+
+@router.get("/categories/{slug}", response_model=CategoryPage)
+async def category_detail(slug: str, session: SessionDep) -> CategoryPage:
+    cat = await session.scalar(
+        select(Category)
+        .where(Category.slug == slug, Category.is_active)
+        .options(selectinload(Category.children), selectinload(Category.parent))
+    )
+    if cat is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Category not found")
+    siblings = (
+        cat.children
+        if cat.parent_id is None
+        else (
+            await session.scalars(
+                select(Category)
+                .where(Category.parent_id == cat.parent_id, Category.is_active)
+                .order_by(Category.sort_order)
+            )
+        ).all()
+    )
+    return CategoryPage(
+        id=cat.id,
+        name=cat.name,
+        slug=cat.slug,
+        icon=cat.icon,
+        parent=CategoryRef.model_validate(cat.parent) if cat.parent else None,
+        children=[
+            CategoryNode(id=c.id, name=c.name, slug=c.slug, icon=c.icon)
+            for c in siblings
+            if c.is_active
+        ],
+    )
+
+
+@router.get("/products", response_model=ProductSearchResult)
+async def list_products(
+    session: SessionDep,
+    user: OptionalUser,
+    q: Annotated[str | None, Query(max_length=100)] = None,
+    category: Annotated[str | None, Query(description="Department or category slug")] = None,
+    min_price: Annotated[int | None, Query(ge=0, description="kobo")] = None,
+    max_price: Annotated[int | None, Query(ge=0, description="kobo")] = None,
+    condition: Annotated[list[ProductCondition] | None, Query()] = None,
+    fulfilment: FulfilmentType | None = None,
+    negotiable: bool = False,
+    instalments: bool = False,
+    state: Annotated[list[str] | None, Query()] = None,
+    store: str | None = None,
+    in_stock: bool = False,
+    sort: SortOption | None = None,
+    page: Annotated[int, Query(ge=1, le=500)] = 1,
+    limit: Annotated[int, Query(ge=1, le=60)] = 24,
+    x_session_id: Annotated[UUID | None, Header()] = None,
+) -> ProductSearchResult:
+    """Marketplace listing and search. Default order is personalised ("recommended") when the
+    visitor has browsing history, otherwise by popularity; with `q` it's by relevance."""
+    category_ids: list[UUID] = []
+    if category:
+        found, category_ids = await search_service.category_ids_for_slug(session, category)
+        if found is None:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Category not found")
+    params = search_service.SearchParams(
+        q=(q or "").strip() or None,
+        category_ids=category_ids,
+        min_price=min_price,
+        max_price=max_price,
+        conditions=condition or [],
+        fulfilment=fulfilment,
+        negotiable=negotiable,
+        instalments=instalments,
+        states=state or [],
+        store_slug=store,
+        in_stock_only=in_stock,
+        sort=sort,
+        page=page,
+        limit=limit,
+    )
+    return await search_service.search_products(
+        session, params, user.id if user else None, x_session_id
+    )
+
+
+@router.get("/search/suggest", response_model=list[Suggestion])
+async def suggest(
+    session: SessionDep, q: Annotated[str, Query(max_length=100)]
+) -> list[Suggestion]:
+    """Autocomplete: products (typo-tolerant), categories and stores."""
+    return await search_service.suggest(session, q)
 
 
 @router.get("/products/{slug}", response_model=PublicProductOut)

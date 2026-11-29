@@ -1,15 +1,15 @@
-import { Search } from "lucide-react";
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
-import { ComingSoon } from "@/components/layout/coming-soon";
+import { SearchView } from "@/components/market/search-view";
+import { PageSpinner } from "@/components/ui/spinner";
 
-export const metadata: Metadata = { title: "Search" };
+export const metadata: Metadata = { title: "Shop" };
 
 export default function SearchPage() {
   return (
-    <ComingSoon icon={Search} title="Search is on its way">
-      Soon you&apos;ll be able to search every store on Cartopia and filter by price, location and
-      more.
-    </ComingSoon>
+    <Suspense fallback={<PageSpinner />}>
+      <SearchView />
+    </Suspense>
   );
 }
