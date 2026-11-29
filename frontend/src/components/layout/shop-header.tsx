@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { Logo } from "@/components/brand/logo";
+import { CartLink } from "@/components/cart/cart-link";
 import { PersonaSwitcher } from "@/components/layout/persona-switcher";
 import { SearchBox } from "@/components/market/search-box";
 import { HeaderAlerts } from "@/components/notifications/bell";
@@ -19,6 +20,7 @@ export function ShopHeader() {
           <SearchBox />
         </Suspense>
         <PersonaSwitcher className="hidden md:inline-flex" />
+        <CartLink />
         <HeaderAlerts side="buying" />
         <UserMenu />
       </div>

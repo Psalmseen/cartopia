@@ -30,6 +30,7 @@ logger = logging.getLogger("cartopia.notifications")
 DEFAULT_PREFERENCES: dict[str, dict[str, bool]] = {
     "chat": {"push": True, "email": False},
     "account": {"push": True},  # account emails are essential and always sent
+    "orders": {"push": True, "email": True},
 }
 # Delay chat pushes briefly: if the recipient has the thread open it's read before we send.
 CHAT_PUSH_DELAY = 3
@@ -234,8 +235,11 @@ async def deliver(session: AsyncSession, notification_id: UUID) -> dict:
         result["pushed"] = await _push_all(session, n)
     if prefs.get("email"):
         # At most one email per conversation every 15 minutes.
+        # Chat is chatty: one email per thread per 15 minutes. Order updates always send.
         key = f"mail:{n.user_id}:{n.group_key or n.id}"
-        if await redis_client.set(key, "1", ex=CHAT_EMAIL_COOLDOWN, nx=True):
+        if n.category != NotificationCategory.CHAT or await redis_client.set(
+            key, "1", ex=CHAT_EMAIL_COOLDOWN, nx=True
+        ):
             user = await session.get(User, n.user_id)
             await send_email(
                 user.email,

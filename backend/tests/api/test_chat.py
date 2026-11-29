@@ -1,3 +1,4 @@
+import asyncio
 from uuid import uuid4
 
 from httpx import AsyncClient
@@ -88,6 +89,16 @@ async def test_pagination_catch_up_and_idempotent_send(chat: dict) -> None:
         f"/api/v1/conversations/{cid}/messages", json={"body": "   ", "client_id": str(uuid4())}
     )
     assert blank.status_code == 422
+
+
+async def test_simultaneous_starts_share_one_thread(chat: dict, make_client: ClientFactory) -> None:
+    buyer = await make_client()
+    await register(buyer, email="double@example.com")
+    results = await asyncio.gather(
+        *(buyer.post("/api/v1/conversations", json={"seller_slug": STORE}) for _ in range(5))
+    )
+    assert [r.status_code for r in results] == [200] * 5, [r.text for r in results]
+    assert len({r.json()["id"] for r in results}) == 1
 
 
 async def test_outsiders_and_invalid_starts(chat: dict, make_client: ClientFactory) -> None:

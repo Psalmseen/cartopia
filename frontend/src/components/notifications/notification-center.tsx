@@ -1,6 +1,6 @@
 "use client";
 
-import { BadgeCheck, Bell, MessageCircle } from "lucide-react";
+import { BadgeCheck, Bell, MessageCircle, Package } from "lucide-react";
 import Link from "next/link";
 
 import { NotificationSettings } from "@/components/notifications/settings";
@@ -44,7 +44,12 @@ export function NotificationCenter() {
         <Card className="divide-border divide-y overflow-hidden">
           <ul aria-label="Notifications" className="divide-border divide-y">
             {data.items.map((n) => {
-              const Icon = n.category === "chat" ? MessageCircle : BadgeCheck;
+              const Icon =
+                n.category === "chat"
+                  ? MessageCircle
+                  : n.category === "orders"
+                    ? Package
+                    : BadgeCheck;
               return (
                 <li key={n.id}>
                   <Link

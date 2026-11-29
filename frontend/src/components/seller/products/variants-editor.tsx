@@ -4,6 +4,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { Controller, useFormContext, useWatch } from "react-hook-form";
 
 import { ChipsInput } from "@/components/seller/products/chips-input";
+import { FeeHint } from "@/components/seller/products/fee-hint";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -77,6 +78,8 @@ export function VariantsEditor() {
           </Button>
         )}
       </div>
+
+      <FeeHint />
 
       {/* Variant rows */}
       <div className="border-border overflow-x-auto rounded-md border">

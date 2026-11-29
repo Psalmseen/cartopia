@@ -13,10 +13,10 @@ export function AdminArea({ children }: { children: React.ReactNode }) {
       {() => (
         <div className="flex min-h-dvh flex-col">
           <header className="border-border bg-surface sticky top-0 z-30 border-b">
-            <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4">
+            <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 px-4 md:h-16">
               <Link
                 href="/admin/sellers"
-                className="flex items-center gap-2"
+                className="flex h-14 items-center gap-2 md:h-auto"
                 aria-label="Admin home"
               >
                 <Logo withText={false} />
@@ -24,7 +24,10 @@ export function AdminArea({ children }: { children: React.ReactNode }) {
                   <ShieldCheck className="text-primary size-4" aria-hidden /> Admin
                 </span>
               </Link>
-              <nav aria-label="Admin" className="flex gap-1 text-sm">
+              <nav
+                aria-label="Admin"
+                className="order-last -mx-2 flex w-[calc(100%+1rem)] gap-1 overflow-x-auto pb-2 text-sm whitespace-nowrap md:order-none md:mx-0 md:w-auto md:pb-0"
+              >
                 <Link
                   href="/admin/sellers"
                   className="hover:bg-surface-muted rounded-md px-3 py-1.5 font-medium"
@@ -37,8 +40,26 @@ export function AdminArea({ children }: { children: React.ReactNode }) {
                 >
                   Reports
                 </Link>
+                <Link
+                  href="/admin/orders"
+                  className="hover:bg-surface-muted rounded-md px-3 py-1.5 font-medium"
+                >
+                  Orders
+                </Link>
+                <Link
+                  href="/admin/commission"
+                  className="hover:bg-surface-muted rounded-md px-3 py-1.5 font-medium"
+                >
+                  Commission
+                </Link>
+                <Link
+                  href="/admin/settings"
+                  className="hover:bg-surface-muted rounded-md px-3 py-1.5 font-medium"
+                >
+                  Settings
+                </Link>
               </nav>
-              <div className="ml-auto">
+              <div className="ml-auto shrink-0">
                 <UserMenu />
               </div>
             </div>

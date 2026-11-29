@@ -9,19 +9,26 @@ import { buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageSpinner } from "@/components/ui/spinner";
 import { useSellerProducts } from "@/lib/catalog";
+import { useUnread } from "@/lib/chat";
+import { formatNaira } from "@/lib/money";
+import { useSales } from "@/lib/orders";
+import { usePayouts } from "@/lib/payouts";
 import { useMySellerProfile } from "@/lib/seller";
 import { storefrontUrl } from "@/lib/storefront-host";
 
 const stats = [
   { key: "products", label: "Live products", icon: Package },
-  { key: "requests", label: "Open requests", icon: MessageSquareQuote },
-  { key: "orders", label: "Orders", icon: Receipt },
+  { key: "messages", label: "Unread messages", icon: MessageSquareQuote },
+  { key: "orders", label: "Orders to fulfil", icon: Receipt },
   { key: "paid", label: "Paid out", icon: Wallet },
 ] as const;
 
 export default function SellerDashboard() {
   const { data: profile, isPending } = useMySellerProfile();
   const { data: products } = useSellerProducts(null, "");
+  const { data: sales } = useSales(null);
+  const { data: payouts } = usePayouts();
+  const { data: unread } = useUnread(true);
   const counts = products?.counts;
   const totalProducts = counts ? counts.active + counts.draft + counts.archived : 0;
   if (isPending) return <PageSpinner />;
@@ -35,6 +42,12 @@ export default function SellerDashboard() {
     );
   }
   const status = profile.verification_status;
+  const values: Record<(typeof stats)[number]["key"], string | number> = {
+    products: counts?.active ?? 0,
+    messages: unread?.selling ?? 0,
+    orders: sales?.filter((o) => o.status === "paid" || o.status === "processing").length ?? 0,
+    paid: formatNaira(payouts?.paid ?? 0),
+  };
 
   return (
     <div className="mx-auto flex max-w-5xl flex-col gap-6">
@@ -67,10 +80,10 @@ export default function SellerDashboard() {
       )}
 
       <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {stats.map(({ label, icon: Icon }) => (
+        {stats.map(({ key, label, icon: Icon }) => (
           <li key={label} className="border-border bg-surface shadow-card rounded-lg border p-4">
             <Icon className="text-muted size-5" aria-hidden />
-            <p className="mt-3 text-2xl font-semibold">0</p>
+            <p className="mt-3 text-2xl font-semibold tabular-nums">{values[key]}</p>
             <p className="text-muted text-sm">{label}</p>
           </li>
         ))}

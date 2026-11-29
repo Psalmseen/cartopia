@@ -29,7 +29,7 @@ function rolesFromAccessToken(token: string | undefined): string[] | null {
 }
 
 // Account, selling and admin pages only exist on the marketplace host.
-const MARKETPLACE_ONLY = [...SIGNED_IN_ONLY, ...GUEST_ONLY, "/sell"];
+const MARKETPLACE_ONLY = [...SIGNED_IN_ONLY, ...GUEST_ONLY, "/sell", "/cart"];
 const API_URL =
   process.env.API_INTERNAL_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 

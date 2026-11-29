@@ -1,6 +1,6 @@
 "use client";
 
-import { Store } from "lucide-react";
+import { MapPin, Package, Store } from "lucide-react";
 import Link from "next/link";
 
 import { ProfileForm } from "@/components/account/profile-form";
@@ -16,6 +16,20 @@ export default function AccountPage() {
   return (
     <div className="flex flex-col gap-6">
       <h1 className="text-2xl font-bold tracking-tight">My account</h1>
+      <div className="grid grid-cols-2 gap-3">
+        {(
+          [
+            ["/account/orders", "My orders", Package],
+            ["/account/addresses", "Addresses", MapPin],
+          ] as const
+        ).map(([href, label, Icon]) => (
+          <Link key={href} href={href}>
+            <Card className="hover:bg-surface-muted flex items-center gap-3 p-4 font-medium">
+              <Icon className="text-primary size-5" aria-hidden /> {label}
+            </Card>
+          </Link>
+        ))}
+      </div>
       <Card>
         <CardHeader>
           <CardTitle>Profile</CardTitle>
