@@ -54,12 +54,21 @@ class Settings(BaseSettings):
 
     currency: str = "NGN"
 
+    # --- Web Push (VAPID). Generate with: python -m scripts.generate_vapid_keys ---
+    vapid_public_key: str = ""
+    vapid_private_key: str = ""
+    vapid_subject: str = "mailto:support@cartopia.ng"
+    # Extra push endpoint hosts (host:port) for local testing. Not allowed outside dev/test.
+    push_extra_allowed_hosts: str = ""
+
     @model_validator(mode="after")
     def _require_real_secret_in_prod(self) -> "Settings":
         if self.environment in ("staging", "production") and (
             self.secret_key.startswith("dev-only") or len(self.secret_key) < 32
         ):
             raise ValueError("Set a random SECRET_KEY of at least 32 characters")
+        if self.environment in ("staging", "production") and self.push_extra_allowed_hosts:
+            raise ValueError("PUSH_EXTRA_ALLOWED_HOSTS is for local testing only")
         return self
 
     @property

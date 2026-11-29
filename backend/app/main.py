@@ -8,6 +8,7 @@ from fastapi.staticfiles import StaticFiles
 from app.api.v1.router import api_router
 from app.core.config import settings
 from app.core.csrf import OriginCheckMiddleware
+from app.core.queue import close_queue
 from app.core.redis import redis_client
 from app.core.storage import public_storage
 from app.db.session import engine
@@ -16,6 +17,7 @@ from app.db.session import engine
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     yield
+    await close_queue()
     await redis_client.aclose()
     await engine.dispose()
 

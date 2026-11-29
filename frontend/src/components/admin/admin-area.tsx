@@ -31,6 +31,12 @@ export function AdminArea({ children }: { children: React.ReactNode }) {
                 >
                   Seller verification
                 </Link>
+                <Link
+                  href="/admin/reports"
+                  className="hover:bg-surface-muted rounded-md px-3 py-1.5 font-medium"
+                >
+                  Reports
+                </Link>
               </nav>
               <div className="ml-auto">
                 <UserMenu />

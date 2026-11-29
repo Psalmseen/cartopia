@@ -19,7 +19,7 @@ import { useEffect, useMemo, useState } from "react";
 import { isUpdatedToday } from "@/components/market/product-card";
 import { ProductRail } from "@/components/market/product-rail";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import type { Schemas } from "@/lib/api/client";
 import { usePublicProduct, useProductSearch } from "@/lib/marketplace";
 import { formatNaira } from "@/lib/money";
@@ -88,6 +88,8 @@ export function ProductDetail({
   const shareUrl = storefront
     ? storefrontUrl(storefront, `/products/${p.slug}`)
     : marketplaceUrl(`/products/${p.slug}`);
+  const chatPath = `/inbox/new?seller=${p.seller.slug}&product=${p.slug}`;
+  const chatClass = buttonVariants({ size: "lg", variant: "secondary" });
   const whatsapp = `https://wa.me/?text=${encodeURIComponent(`${p.title}: ${shareUrl}`)}`;
 
   return (
@@ -231,7 +233,7 @@ export function ProductDetail({
           )}
 
           <div className="flex flex-col gap-2">
-            {/* Cart and checkout arrive in Phase 6, availability requests in Phase 7, chat in Phase 5. */}
+            {/* Cart and checkout arrive in Phase 6, availability requests in Phase 7. */}
             <Button size="lg" disabled title="Ordering opens soon">
               {onRequest ? (
                 <>
@@ -243,10 +245,19 @@ export function ProductDetail({
                 </>
               )}
             </Button>
-            <Button size="lg" variant="secondary" disabled title="Chat opens soon">
-              <MessageCircle aria-hidden /> Chat with seller
-            </Button>
-            <p className="text-muted text-center text-xs">Ordering and chat open soon.</p>
+            {storefront ? (
+              // Chat lives on the marketplace, where the buyer is signed in.
+              <a href={marketplaceUrl(chatPath)} className={chatClass}>
+                <MessageCircle aria-hidden /> Chat with seller
+              </a>
+            ) : (
+              <Link href={chatPath} className={chatClass}>
+                <MessageCircle aria-hidden /> Chat with seller
+              </Link>
+            )}
+            <p className="text-muted text-center text-xs">
+              Ordering opens soon. Chat with the seller to confirm availability.
+            </p>
           </div>
 
           <div className="flex items-center gap-2">

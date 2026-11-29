@@ -6,7 +6,7 @@ from uuid import uuid4
 
 from PIL import Image, ImageOps, UnidentifiedImageError
 
-from app.core.storage import UploadRejected, public_storage, validate_upload
+from app.core.storage import UploadRejected, public_storage, storage, validate_upload
 
 FULL_MAX = 1600
 THUMB_MAX = 480
@@ -58,3 +58,21 @@ def process_product_image(data: bytes, prefix: str) -> StoredImage:
 def delete_product_image(key_full: str, key_thumb: str) -> None:
     public_storage.delete(key_full)
     public_storage.delete(key_thumb)
+
+
+def process_chat_image(data: bytes, prefix: str) -> str:
+    """Validate and re-encode a chat photo (which also strips EXIF data such as GPS location).
+    Stored privately; returns the storage key."""
+    content_type, _ = validate_upload(data)
+    if content_type == "application/pdf":
+        raise UploadRejected("Send a JPG, PNG or WEBP photo.")
+    try:
+        img = Image.open(io.BytesIO(data))
+        img.load()
+    except (UnidentifiedImageError, OSError, Image.DecompressionBombError):
+        raise UploadRejected("We couldn't read that image. Try another file.") from None
+    img = ImageOps.exif_transpose(img)
+    if img.mode not in ("RGB", "RGBA"):
+        img = img.convert("RGBA" if "A" in img.getbands() else "RGB")
+    encoded, _ = _webp(img, FULL_MAX, 80)
+    return storage.save(prefix, encoded, "webp")

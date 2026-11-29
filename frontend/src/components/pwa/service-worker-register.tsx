@@ -2,6 +2,8 @@
 
 import { useEffect } from "react";
 
+import "@/lib/install"; // listen for the install prompt from the first page load
+
 /** Registers /sw.js. Skipped in development (unless opted in) so it doesn't cache dev builds. */
 export function ServiceWorkerRegister() {
   useEffect(() => {
