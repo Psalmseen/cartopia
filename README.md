@@ -27,6 +27,14 @@ make up          # db, redis, migrate, api, worker, web
 
 Storefronts use `*.localhost`, which Chrome, Edge and Firefox resolve to your machine without any setup. In production set `STOREFRONT_ROOT_DOMAIN` / `NEXT_PUBLIC_ROOT_DOMAIN` to your domain and point a wildcard DNS record (`*.cartopia.ng`) at the web app.
 
+Turn on push notifications (optional) by generating a key pair into the gitignored `.env`, then restart:
+
+```bash
+(cd backend && uv run python -m scripts.generate_vapid_keys) >> .env && make up
+```
+
+Push needs a service worker and either `localhost` or HTTPS; on iPhones the app must first be added to the home screen. The worker only sends to the browsers' own push services (Google, Apple, Mozilla, Microsoft).
+
 Create an admin (needed to approve sellers). The password is prompted for, never passed as an argument:
 
 ```bash

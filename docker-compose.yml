@@ -7,6 +7,10 @@ x-api-env: &api-env
   REDIS_URL: redis://redis:6379/0
   CORS_ORIGINS: http://localhost:3000
   STOREFRONT_ROOT_DOMAIN: localhost:3000
+  # Web Push keys come from the gitignored ./.env (see README). Push is off without them.
+  VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+  VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+  PUSH_EXTRA_ALLOWED_HOSTS: ${PUSH_EXTRA_ALLOWED_HOSTS:-}
   FRONTEND_URL: http://localhost:3000
   MEDIA_ROOT: /app/media
   EMAIL_BACKEND: smtp
@@ -80,6 +84,7 @@ services:
       NEXT_PUBLIC_ROOT_DOMAIN: localhost:3000 # stores are served at {slug}.localhost:3000
       API_INTERNAL_URL: http://api:8000 # server-side rendering talks to the API inside Docker
       WATCHPACK_POLLING: "true"
+      NEXT_PUBLIC_ENABLE_SW: "true" # service worker in dev, needed for push notifications
     ports: ["3000:3000"]
     volumes:
       - ./frontend:/app

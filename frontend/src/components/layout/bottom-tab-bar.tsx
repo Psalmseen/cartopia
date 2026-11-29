@@ -4,9 +4,16 @@ import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { CountBadge } from "@/components/ui/count-badge";
 import { cn } from "@/lib/utils";
 
-export type Tab = { href: string; label: string; icon: LucideIcon; exact?: boolean };
+export type Tab = {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  exact?: boolean;
+  badge?: number;
+};
 
 /** Mobile-only bottom navigation for the installed PWA feel. */
 export function BottomTabBar({ tabs }: { tabs: Tab[] }) {
@@ -20,7 +27,7 @@ export function BottomTabBar({ tabs }: { tabs: Tab[] }) {
         className="grid"
         style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}
       >
-        {tabs.map(({ href, label, icon: Icon, exact }) => {
+        {tabs.map(({ href, label, icon: Icon, exact, badge }) => {
           const active = exact
             ? pathname === href
             : pathname === href || pathname.startsWith(`${href}/`);
@@ -34,7 +41,10 @@ export function BottomTabBar({ tabs }: { tabs: Tab[] }) {
                   active ? "text-primary" : "text-muted",
                 )}
               >
-                <Icon className="size-5" aria-hidden />
+                <span className="relative">
+                  <Icon className="size-5" aria-hidden />
+                  <CountBadge count={badge ?? 0} className="absolute -top-2 -right-3" />
+                </span>
                 {label}
               </Link>
             </li>

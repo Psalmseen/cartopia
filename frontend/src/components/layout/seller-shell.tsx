@@ -19,6 +19,10 @@ import { Logo } from "@/components/brand/logo";
 import { BottomTabBar } from "@/components/layout/bottom-tab-bar";
 import { PersonaSwitcher } from "@/components/layout/persona-switcher";
 import { UserMenu } from "@/components/layout/user-menu";
+import { HeaderAlerts } from "@/components/notifications/bell";
+import { CountBadge } from "@/components/ui/count-badge";
+import { useMe } from "@/lib/auth";
+import { useUnread } from "@/lib/chat";
 import { setPersona } from "@/lib/persona";
 import { cn } from "@/lib/utils";
 
@@ -28,6 +32,7 @@ const NAV: NavItem[] = [
   { href: "/seller", label: "Dashboard", icon: LayoutDashboard, exact: true },
   { href: "/seller/products", label: "Products", icon: Package },
   { href: "/seller/storefront", label: "Storefront", icon: Palette },
+  { href: "/inbox", label: "Inbox", icon: Inbox },
   { href: "/seller/requests", label: "Requests & offers", icon: MessageSquareQuote, soon: true },
   { href: "/seller/orders", label: "Orders", icon: Receipt, soon: true },
   { href: "/seller/payouts", label: "Payouts", icon: Wallet, soon: true },
@@ -36,6 +41,8 @@ const NAV: NavItem[] = [
 
 export function SellerShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const { data: me } = useMe();
+  const { data: unread } = useUnread(!!me);
   // Entering the seller area means Selling mode, however the seller got here (e.g. a deep link).
   // Only on mount: the Shopping switch must be able to change it while leaving this area.
   useEffect(() => setPersona("seller"), []);
@@ -58,6 +65,9 @@ export function SellerShell({ children }: { children: ReactNode }) {
                 <Icon className="size-4" aria-hidden />
                 {label}
                 {soon && <span className="ml-auto text-[10px] font-semibold uppercase">Soon</span>}
+                {href === "/inbox" && (
+                  <CountBadge count={unread?.selling ?? 0} className="ml-auto" />
+                )}
               </>
             );
             return soon ? (
@@ -85,6 +95,7 @@ export function SellerShell({ children }: { children: ReactNode }) {
           <span className="font-semibold md:hidden">Seller</span>
           <div className="ml-auto flex items-center gap-3">
             <PersonaSwitcher />
+            <HeaderAlerts side="selling" />
             <UserMenu />
           </div>
         </header>
@@ -94,7 +105,7 @@ export function SellerShell({ children }: { children: ReactNode }) {
         tabs={[
           { href: "/seller", label: "Dashboard", icon: LayoutDashboard, exact: true },
           { href: "/seller/products", label: "Products", icon: Package },
-          { href: "/inbox", label: "Inbox", icon: Inbox },
+          { href: "/inbox", label: "Inbox", icon: Inbox, badge: unread?.selling },
           { href: "/seller/storefront", label: "Store", icon: Palette },
         ]}
       />

@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { Logo } from "@/components/brand/logo";
 import { PersonaSwitcher } from "@/components/layout/persona-switcher";
 import { SearchBox } from "@/components/market/search-box";
+import { HeaderAlerts } from "@/components/notifications/bell";
 import { UserMenu } from "@/components/layout/user-menu";
 
 export function ShopHeader() {
@@ -18,6 +19,7 @@ export function ShopHeader() {
           <SearchBox />
         </Suspense>
         <PersonaSwitcher className="hidden md:inline-flex" />
+        <HeaderAlerts side="buying" />
         <UserMenu />
       </div>
     </header>
