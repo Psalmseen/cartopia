@@ -1,0 +1,97 @@
+"use client";
+
+import {
+  Inbox,
+  LayoutDashboard,
+  MessageSquareQuote,
+  Package,
+  Receipt,
+  Settings,
+  Wallet,
+  type LucideIcon,
+} from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import type { ReactNode } from "react";
+
+import { Logo } from "@/components/brand/logo";
+import { BottomTabBar } from "@/components/layout/bottom-tab-bar";
+import { PersonaSwitcher } from "@/components/layout/persona-switcher";
+import { UserMenu } from "@/components/layout/user-menu";
+import { cn } from "@/lib/utils";
+
+type NavItem = { href: string; label: string; icon: LucideIcon; soon?: boolean; exact?: boolean };
+
+const NAV: NavItem[] = [
+  { href: "/seller", label: "Dashboard", icon: LayoutDashboard, exact: true },
+  { href: "/seller/products", label: "Products", icon: Package, soon: true },
+  { href: "/seller/requests", label: "Requests & offers", icon: MessageSquareQuote, soon: true },
+  { href: "/seller/orders", label: "Orders", icon: Receipt, soon: true },
+  { href: "/seller/payouts", label: "Payouts", icon: Wallet, soon: true },
+  { href: "/seller/store-settings", label: "Store settings", icon: Settings, soon: true },
+];
+
+export function SellerShell({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  return (
+    <div className="flex min-h-dvh">
+      <aside className="border-border bg-surface sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r md:flex">
+        <Link href="/seller" className="flex h-16 items-center px-5" aria-label="Seller dashboard">
+          <Logo />
+        </Link>
+        <nav aria-label="Seller" className="flex flex-1 flex-col gap-1 px-3 py-2">
+          {NAV.map(({ href, label, icon: Icon, soon, exact }) => {
+            const active = exact ? pathname === href : pathname.startsWith(href);
+            const cls = cn(
+              "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium",
+              active ? "bg-primary-soft text-primary-soft-foreground" : "text-muted",
+              soon ? "cursor-default opacity-60" : "hover:bg-surface-muted hover:text-foreground",
+            );
+            const inner = (
+              <>
+                <Icon className="size-4" aria-hidden />
+                {label}
+                {soon && <span className="ml-auto text-[10px] font-semibold uppercase">Soon</span>}
+              </>
+            );
+            return soon ? (
+              <span key={href} className={cls} aria-disabled>
+                {inner}
+              </span>
+            ) : (
+              <Link
+                key={href}
+                href={href}
+                className={cls}
+                aria-current={active ? "page" : undefined}
+              >
+                {inner}
+              </Link>
+            );
+          })}
+        </nav>
+      </aside>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="border-border bg-surface/95 sticky top-0 z-30 flex h-16 items-center gap-3 border-b px-4 backdrop-blur">
+          <Link href="/seller" className="md:hidden" aria-label="Seller dashboard">
+            <Logo withText={false} />
+          </Link>
+          <span className="font-semibold md:hidden">Seller</span>
+          <div className="ml-auto flex items-center gap-3">
+            <PersonaSwitcher />
+            <UserMenu />
+          </div>
+        </header>
+        <main className="pb-tabbar flex-1 px-4 py-6 sm:px-6">{children}</main>
+      </div>
+      <BottomTabBar
+        tabs={[
+          { href: "/seller", label: "Dashboard", icon: LayoutDashboard, exact: true },
+          { href: "/seller/products", label: "Products", icon: Package },
+          { href: "/inbox", label: "Inbox", icon: Inbox },
+          { href: "/seller/orders", label: "Orders", icon: Receipt },
+        ]}
+      />
+    </div>
+  );
+}

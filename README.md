@@ -22,6 +22,15 @@ make up          # db, redis, migrate, api, worker, web
 | Web app | http://localhost:3000 |
 | API docs (Swagger) | http://localhost:8000/api/v1/docs |
 | Health check | http://localhost:8000/api/v1/health/ready |
+| Dev email inbox (Mailpit) | http://localhost:8026 |
+
+Create an admin (needed to approve sellers). The password is prompted for, never passed as an argument:
+
+```bash
+docker compose exec api python -m scripts.create_admin --email you@cartopia.ng --name "Your Name"
+```
+
+Keep local dev logins in `*.local.md` files, which are gitignored.
 
 ## Local development without Docker for the apps
 

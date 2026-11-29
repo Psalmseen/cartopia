@@ -1,34 +1,151 @@
 @import "tailwindcss";
 
-/* Phase 0 placeholder tokens. The full design system (palette, type scale, spacing,
-   radius, light/dark) replaces these in Phase 1, per plan §5.8. */
+/* ───────────────────────── Cartopia design tokens ─────────────────────────
+   Plan §5.8. To rebrand, change the values here; components only use tokens.
+   Light theme by default, dark via prefers-color-scheme or [data-theme="dark"]. */
+
 :root {
-  --background: #ffffff;
-  --foreground: #14181f;
-  --muted: #5b6472;
-  --brand: #0d6e4f;
+  /* Brand: Cartopia green */
+  --brand-50: #ecfdf5;
+  --brand-100: #d1fae5;
+  --brand-200: #a7f3d0;
+  --brand-300: #6ee7b7;
+  --brand-400: #34d399;
+  --brand-500: #10a374;
+  --brand-600: #0d8a62;
+  --brand-700: #0d6e4f;
+  --brand-800: #0b5740;
+  --brand-900: #083d2e;
+
+  /* Accent: saffron, for offers, highlights and "deal" moments */
+  --accent-100: #fef3c7;
+  --accent-400: #fbbf24;
+  --accent-500: #f59e0b;
+  --accent-700: #b45309;
+
+  /* Semantic roles */
+  --background: #f7f8f7;
+  --surface: #ffffff;
+  --surface-muted: #f1f3f2;
+  --foreground: #121815;
+  --muted-foreground: #5b6560;
+  --border: #e2e6e4;
+  --input: #cfd6d2;
+  --ring: var(--brand-500);
+
+  --primary: var(--brand-700);
+  --primary-hover: var(--brand-800);
+  --primary-foreground: #ffffff;
+  --primary-soft: var(--brand-50);
+  --primary-soft-foreground: var(--brand-800);
+
+  --accent: var(--accent-500);
+  --accent-foreground: #1f1300;
+  --accent-soft: var(--accent-100);
+  --accent-soft-foreground: var(--accent-700);
+
+  --success: #15803d;
+  --success-soft: #dcfce7;
+  --warning: #b45309;
+  --warning-soft: #fef3c7;
+  --danger: #c62828;
+  --danger-soft: #fde8e8;
+  --info: #1d4ed8;
+  --info-soft: #e0ebff;
+
+  --radius: 0.75rem;
+  --shadow-card: 0 1px 2px rgb(16 24 20 / 0.04), 0 4px 16px rgb(16 24 20 / 0.06);
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0b0f14;
-    --foreground: #e8ecf1;
-    --muted: #9aa4b2;
-    --brand: #3ccf98;
+  :root:not([data-theme="light"]) {
+    --background: #0b100e;
+    --surface: #121a16;
+    --surface-muted: #18221d;
+    --foreground: #e8eeea;
+    --muted-foreground: #9aa8a0;
+    --border: #24302a;
+    --input: #33423a;
+    --ring: var(--brand-400);
+
+    --primary: var(--brand-500);
+    --primary-hover: var(--brand-400);
+    --primary-foreground: #04140d;
+    --primary-soft: #0f2a20;
+    --primary-soft-foreground: var(--brand-300);
+
+    --accent-soft: #2b1f05;
+    --accent-soft-foreground: var(--accent-400);
+
+    --success: #4ade80;
+    --success-soft: #0f2a18;
+    --warning: #fbbf24;
+    --warning-soft: #2b1f05;
+    --danger: #f87171;
+    --danger-soft: #2d1010;
+    --info: #93b4ff;
+    --info-soft: #101c38;
+    --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 16px rgb(0 0 0 / 0.25);
   }
 }
 
 @theme inline {
   --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
   --color-foreground: var(--foreground);
-  --color-muted: var(--muted);
-  --color-brand: var(--brand);
+  --color-muted: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-soft-foreground: var(--primary-soft-foreground);
+  --color-brand: var(--primary);
+
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-soft-foreground: var(--accent-soft-foreground);
+
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+
+  --radius-sm: calc(var(--radius) - 0.25rem);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 0.25rem);
+  --radius-xl: calc(var(--radius) + 0.5rem);
+  --shadow-card: var(--shadow-card);
+
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+/* Leave room for the mobile bottom tab bar + iOS home indicator. */
+.pb-tabbar {
+  padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
+}
+@media (min-width: 768px) {
+  .pb-tabbar {
+    padding-bottom: 0;
+  }
 }

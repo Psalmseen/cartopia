@@ -4,6 +4,11 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   output: "standalone",
+  experimental: {
+    // Only validate instant navigation where a segment opts in with `export const instant = true`
+    // (public marketplace/storefront pages). Signed-in areas wait for the session by design.
+    instantInsights: { validationLevel: "manual-warning" },
+  },
   turbopack: {
     rules: {
       "*.css": {

@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.v1.router import api_router
 from app.core.config import settings
+from app.core.csrf import OriginCheckMiddleware
 from app.core.redis import redis_client
 from app.db.session import engine
 
@@ -27,6 +28,7 @@ def create_app() -> FastAPI:
         docs_url=f"{settings.api_v1_prefix}/docs",
         redoc_url=None,
     )
+    app.add_middleware(OriginCheckMiddleware, allowed_origins=settings.cors_origin_list)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origin_list,

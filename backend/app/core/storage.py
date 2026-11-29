@@ -1,0 +1,63 @@
+"""File storage. Local disk for now; an S3/Cloudinary backend can implement the same interface.
+
+Files are private: they're only ever streamed through authorised endpoints, never by public URL.
+"""
+
+from pathlib import Path
+from uuid import uuid4
+
+from app.core.config import settings
+
+# Allowed upload types, detected from file content (magic bytes), not the client's claim.
+_SIGNATURES: list[tuple[bytes, int, str, str]] = [
+    (b"\xff\xd8\xff", 0, "image/jpeg", "jpg"),
+    (b"\x89PNG\r\n\x1a\n", 0, "image/png", "png"),
+    (b"%PDF-", 0, "application/pdf", "pdf"),
+    (b"WEBP", 8, "image/webp", "webp"),
+]
+
+
+class UploadRejected(ValueError):
+    pass
+
+
+def sniff_type(data: bytes) -> tuple[str, str]:
+    for sig, offset, mime, ext in _SIGNATURES:
+        if data[offset : offset + len(sig)] == sig:
+            return mime, ext
+    raise UploadRejected("Unsupported file type. Upload a JPG, PNG, WEBP or PDF.")
+
+
+class LocalStorage:
+    def __init__(self, root: str) -> None:
+        self.root = Path(root).resolve()
+
+    def _path(self, key: str) -> Path:
+        path = (self.root / key).resolve()
+        if not path.is_relative_to(self.root):
+            raise ValueError("Invalid storage key")
+        return path
+
+    def save(self, prefix: str, data: bytes, ext: str) -> str:
+        key = f"{prefix}/{uuid4().hex}.{ext}"
+        path = self._path(key)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+        return key
+
+    def path_for(self, key: str) -> Path:
+        return self._path(key)
+
+    def delete(self, key: str) -> None:
+        self._path(key).unlink(missing_ok=True)
+
+
+def validate_upload(data: bytes) -> tuple[str, str]:
+    if not data:
+        raise UploadRejected("The file is empty.")
+    if len(data) > settings.max_upload_mb * 1024 * 1024:
+        raise UploadRejected(f"Files must be {settings.max_upload_mb} MB or smaller.")
+    return sniff_type(data)
+
+
+storage = LocalStorage(settings.media_root)
