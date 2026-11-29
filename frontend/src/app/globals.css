@@ -1,0 +1,34 @@
+@import "tailwindcss";
+
+/* Phase 0 placeholder tokens. The full design system (palette, type scale, spacing,
+   radius, light/dark) replaces these in Phase 1, per plan §5.8. */
+:root {
+  --background: #ffffff;
+  --foreground: #14181f;
+  --muted: #5b6472;
+  --brand: #0d6e4f;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0b0f14;
+    --foreground: #e8ecf1;
+    --muted: #9aa4b2;
+    --brand: #3ccf98;
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-brand: var(--brand);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans), system-ui, sans-serif;
+}

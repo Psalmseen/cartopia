@@ -1,0 +1,56 @@
+# Cartopia 🛒
+
+A multi-vendor marketplace PWA for the Nigerian market. Buyers chat with sellers, confirm availability for pre-order items, negotiate prices and pay in full or in two instalments.
+
+| Layer    | Tech |
+|----------|------|
+| Frontend | Next.js 16 (App Router, TypeScript, Tailwind v4), installable PWA |
+| Backend  | Python 3.13, FastAPI, SQLAlchemy 2 (async), Alembic, ARQ worker |
+| Data     | PostgreSQL 17 (+ pgvector, pg_trgm), Redis 7 |
+| Payments | Paystack (NGN) |
+
+The plan, decisions log and phases are in [`docs/IMPLEMENTATION_PLAN.md`](docs/IMPLEMENTATION_PLAN.md).
+
+## Quick start (Docker)
+
+```bash
+make up          # db, redis, migrate, api, worker, web
+```
+
+| Service | URL |
+|---|---|
+| Web app | http://localhost:3000 |
+| API docs (Swagger) | http://localhost:8000/api/v1/docs |
+| Health check | http://localhost:8000/api/v1/health/ready |
+
+## Local development without Docker for the apps
+
+Run only the databases in Docker:
+
+```bash
+docker compose up -d db redis
+cd backend && cp .env.example .env && uv sync && uv run alembic upgrade head
+uv run uvicorn app.main:app --reload          # API on :8000
+uv run arq app.workers.settings.WorkerSettings # background worker
+cd frontend && cp .env.example .env.local && npm install && npm run dev
+```
+
+## Common tasks
+
+| Command | What it does |
+|---|---|
+| `make test` | Backend tests (needs db + redis running) |
+| `make lint` / `make format` | Ruff, ESLint, Prettier, TypeScript |
+| `make revision m="add users"` | New Alembic migration (autogenerate) |
+| `make migrate` | Apply migrations |
+| `make gen-api` | Regenerate the frontend's typed API client from FastAPI's OpenAPI schema |
+
+## Repository layout
+
+```
+backend/    FastAPI app (api/v1, models, schemas, crud, services, ws, workers), Alembic, tests
+frontend/   Next.js app (App Router routes per persona, components, typed API client, PWA)
+infra/      Postgres init, Nginx (later)
+docs/       Implementation plan
+.github/    CI (lint, typecheck, migrations, tests, build)
+```

@@ -1,0 +1,29 @@
+"""ARQ worker entrypoint: `arq app.workers.settings.WorkerSettings`.
+
+Background jobs (push/email, quote/offer/instalment expiry, payouts, recommendation builds)
+are registered here as the phases land.
+"""
+
+import logging
+from datetime import UTC, datetime
+from typing import Any, ClassVar
+
+from arq import cron
+from arq.connections import RedisSettings
+
+from app.core.config import settings
+
+logger = logging.getLogger("cartopia.worker")
+
+
+async def heartbeat(ctx: dict[str, Any]) -> str:
+    """Example cron job. Proves the worker is alive and scheduling works."""
+    now = datetime.now(UTC).isoformat()
+    logger.info("worker heartbeat %s", now)
+    return now
+
+
+class WorkerSettings:
+    redis_settings = RedisSettings.from_dsn(str(settings.redis_url))
+    functions: ClassVar[list[Any]] = [heartbeat]
+    cron_jobs: ClassVar[list[Any]] = [cron(heartbeat, minute={0, 15, 30, 45})]
