@@ -38,8 +38,8 @@ class LocalStorage:
             raise ValueError("Invalid storage key")
         return path
 
-    def save(self, prefix: str, data: bytes, ext: str) -> str:
-        key = f"{prefix}/{uuid4().hex}.{ext}"
+    def save(self, prefix: str, data: bytes, ext: str, name: str | None = None) -> str:
+        key = f"{prefix}/{name or uuid4().hex}.{ext}"
         path = self._path(key)
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(data)
@@ -60,4 +60,11 @@ def validate_upload(data: bytes) -> tuple[str, str]:
     return sniff_type(data)
 
 
-storage = LocalStorage(settings.media_root)
+# Private files (KYC documents): only streamed through authorised endpoints.
+storage = LocalStorage(f"{settings.media_root}/private")
+# Public files (product images): served as static files under /media.
+public_storage = LocalStorage(f"{settings.media_root}/public")
+
+
+def public_url(key: str) -> str:
+    return f"{settings.api_public_url}/media/{key}"

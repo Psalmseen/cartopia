@@ -359,6 +359,250 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/seller/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Products */
+        get: operations["list_products_api_v1_seller_products_get"];
+        put?: never;
+        /** Create Product */
+        post: operations["create_product_api_v1_seller_products_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seller/products/{product_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Product */
+        get: operations["get_product_api_v1_seller_products__product_id__get"];
+        /** Update Product */
+        put: operations["update_product_api_v1_seller_products__product_id__put"];
+        post?: never;
+        /** Delete Product */
+        delete: operations["delete_product_api_v1_seller_products__product_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seller/products/{product_id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Publish */
+        post: operations["publish_api_v1_seller_products__product_id__publish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seller/products/{product_id}/unpublish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Unpublish */
+        post: operations["unpublish_api_v1_seller_products__product_id__unpublish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seller/products/{product_id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Archive */
+        post: operations["archive_api_v1_seller_products__product_id__archive_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seller/products/{product_id}/images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Upload Image */
+        post: operations["upload_image_api_v1_seller_products__product_id__images_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seller/products/{product_id}/images/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Reorder Images */
+        put: operations["reorder_images_api_v1_seller_products__product_id__images_order_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seller/products/{product_id}/images/{image_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Image */
+        delete: operations["delete_image_api_v1_seller_products__product_id__images__image_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seller/variants/{variant_id}/price": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Price */
+        patch: operations["update_price_api_v1_seller_variants__variant_id__price_patch"];
+        trace?: never;
+    };
+    "/api/v1/seller/variants/{variant_id}/stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Stock */
+        patch: operations["update_stock_api_v1_seller_variants__variant_id__stock_patch"];
+        trace?: never;
+    };
+    "/api/v1/seller/variants/bulk-price": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bulk Price
+         * @description Change many prices at once, e.g. "+10%, rounded to the nearest ₦100" when costs rise.
+         */
+        post: operations["bulk_price_api_v1_seller_variants_bulk_price_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seller/variants/{variant_id}/price-history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Price History */
+        get: operations["price_history_api_v1_seller_variants__variant_id__price_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Category Tree */
+        get: operations["category_tree_api_v1_categories_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Public Product */
+        get: operations["public_product_api_v1_products__slug__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -433,11 +677,74 @@ export interface components {
             /** File */
             file: string;
         };
+        /** Body_upload_image_api_v1_seller_products__product_id__images_post */
+        Body_upload_image_api_v1_seller_products__product_id__images_post: {
+            /** File */
+            file: string;
+            /** Alt */
+            alt?: string | null;
+        };
+        /** BulkPriceIn */
+        BulkPriceIn: {
+            /** Variant Ids */
+            variant_ids: string[];
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "percent" | "amount" | "set";
+            /**
+             * Value
+             * @description percent: e.g. 10 or -5; amount/set: kobo
+             */
+            value: number;
+            /**
+             * Round To Naira
+             * @default 1
+             * @enum {integer}
+             */
+            round_to_naira: 1 | 10 | 50 | 100 | 500 | 1000;
+        };
+        /** BulkPriceResult */
+        BulkPriceResult: {
+            /** Updated */
+            updated: number;
+            /** Variants */
+            variants: components["schemas"]["VariantOut"][];
+        };
         /**
          * BusinessType
          * @enum {string}
          */
         BusinessType: "individual" | "registered_business";
+        /** CategoryNode */
+        CategoryNode: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string;
+            /** Icon */
+            icon: string | null;
+            /** Children */
+            children?: components["schemas"]["CategoryNode"][];
+        };
+        /** CategoryRef */
+        CategoryRef: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Slug */
+            slug: string;
+        };
         /**
          * DocumentType
          * @enum {string}
@@ -451,10 +758,40 @@ export interface components {
              */
             email: string;
         };
+        /**
+         * FulfilmentType
+         * @enum {string}
+         */
+        FulfilmentType: "in_stock" | "on_request";
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** ImageOrderIn */
+        ImageOrderIn: {
+            /** Image Ids */
+            image_ids: string[];
+        };
+        /** ImageOut */
+        ImageOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Url */
+            url: string;
+            /** Thumb Url */
+            thumb_url: string;
+            /** Width */
+            width: number;
+            /** Height */
+            height: number;
+            /** Alt */
+            alt: string | null;
+            /** Position */
+            position: number;
         };
         /** LiveResponse */
         LiveResponse: {
@@ -502,6 +839,245 @@ export interface components {
             full_name?: string | null;
             /** Phone */
             phone?: string | null;
+        };
+        /** OptionDef */
+        OptionDef: {
+            /** Name */
+            name: string;
+            /** Values */
+            values: string[];
+        };
+        /** PriceHistoryOut */
+        PriceHistoryOut: {
+            /** Old Price */
+            old_price: number;
+            /** New Price */
+            new_price: number;
+            /**
+             * Changed At
+             * Format: date-time
+             */
+            changed_at: string;
+        };
+        /** PriceUpdateIn */
+        PriceUpdateIn: {
+            /**
+             * Price
+             * @description Amount in kobo (₦1 = 100)
+             */
+            price: number;
+            /** Compare At Price */
+            compare_at_price?: number | null;
+        };
+        /**
+         * ProductCondition
+         * @enum {string}
+         */
+        ProductCondition: "new" | "used" | "refurbished";
+        /** ProductIn */
+        ProductIn: {
+            /** Title */
+            title: string;
+            /**
+             * Category Id
+             * Format: uuid
+             */
+            category_id: string;
+            /**
+             * Description
+             * @default
+             */
+            description: string;
+            /** Brand */
+            brand?: string | null;
+            /** @default new */
+            condition: components["schemas"]["ProductCondition"];
+            /** Tags */
+            tags?: string[];
+            /** @default in_stock */
+            fulfilment_type: components["schemas"]["FulfilmentType"];
+            /** Lead Time Days */
+            lead_time_days?: number | null;
+            /**
+             * Is Negotiable
+             * @default false
+             */
+            is_negotiable: boolean;
+            /**
+             * Allow Instalments
+             * @default true
+             */
+            allow_instalments: boolean;
+            /** Options */
+            options?: components["schemas"]["OptionDef"][];
+            /** Variants */
+            variants: components["schemas"]["VariantIn"][];
+        };
+        /** ProductListItem */
+        ProductListItem: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /** Slug */
+            slug: string;
+            status: components["schemas"]["ProductStatus"];
+            fulfilment_type: components["schemas"]["FulfilmentType"];
+            /** Is Negotiable */
+            is_negotiable: boolean;
+            /** Thumb Url */
+            thumb_url: string | null;
+            /** Price Min */
+            price_min: number;
+            /** Price Max */
+            price_max: number;
+            /** Total Stock */
+            total_stock: number | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Variants */
+            variants: components["schemas"]["VariantOut"][];
+        };
+        /**
+         * ProductOut
+         * @description Seller's full view of a product (includes hidden fields like min_offer_price).
+         */
+        ProductOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /** Slug */
+            slug: string;
+            /** Description */
+            description: string;
+            /** Brand */
+            brand: string | null;
+            condition: components["schemas"]["ProductCondition"];
+            /** Tags */
+            tags: string[];
+            category: components["schemas"]["CategoryRef"];
+            fulfilment_type: components["schemas"]["FulfilmentType"];
+            /** Lead Time Days */
+            lead_time_days: number | null;
+            /** Is Negotiable */
+            is_negotiable: boolean;
+            /** Allow Instalments */
+            allow_instalments: boolean;
+            /** Options */
+            options: components["schemas"]["OptionDef"][];
+            status: components["schemas"]["ProductStatus"];
+            /** Published At */
+            published_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Variants */
+            variants: components["schemas"]["VariantOut"][];
+            /** Images */
+            images: components["schemas"]["ImageOut"][];
+            /** Publish Blockers */
+            publish_blockers: string[];
+        };
+        /** ProductPage */
+        ProductPage: {
+            /** Items */
+            items: components["schemas"]["ProductListItem"][];
+            /** Total */
+            total: number;
+            /** Counts */
+            counts: {
+                [key: string]: number;
+            };
+        };
+        /**
+         * ProductStatus
+         * @enum {string}
+         */
+        ProductStatus: "draft" | "active" | "archived";
+        /**
+         * PublicProductOut
+         * @description Buyer-facing product. Never exposes min_offer_price, stock counts or SKUs.
+         */
+        PublicProductOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /** Slug */
+            slug: string;
+            /** Description */
+            description: string;
+            /** Brand */
+            brand: string | null;
+            condition: components["schemas"]["ProductCondition"];
+            category: components["schemas"]["CategoryRef"];
+            fulfilment_type: components["schemas"]["FulfilmentType"];
+            /** Lead Time Days */
+            lead_time_days: number | null;
+            /** Is Negotiable */
+            is_negotiable: boolean;
+            /** Allow Instalments */
+            allow_instalments: boolean;
+            /** Options */
+            options: components["schemas"]["OptionDef"][];
+            /** Variants */
+            variants: components["schemas"]["PublicVariant"][];
+            /** Images */
+            images: components["schemas"]["ImageOut"][];
+            seller: components["schemas"]["PublicSeller"];
+        };
+        /** PublicSeller */
+        PublicSeller: {
+            /** Store Name */
+            store_name: string;
+            /** Slug */
+            slug: string;
+            /** State */
+            state: string;
+            /** City */
+            city: string;
+        };
+        /** PublicVariant */
+        PublicVariant: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Option Values */
+            option_values: {
+                [key: string]: string;
+            };
+            /** Label */
+            label: string;
+            /** Price */
+            price: number;
+            /** Compare At Price */
+            compare_at_price: number | null;
+            /** In Stock */
+            in_stock: boolean;
+            /** Price Updated At */
+            price_updated_at: string | null;
         };
         /** ReadyResponse */
         ReadyResponse: {
@@ -640,6 +1216,11 @@ export interface components {
             /** Available */
             available: boolean;
         };
+        /** StockUpdateIn */
+        StockUpdateIn: {
+            /** Stock Quantity */
+            stock_quantity: number;
+        };
         /**
          * UserRole
          * @enum {string}
@@ -657,6 +1238,61 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** VariantIn */
+        VariantIn: {
+            /** Id */
+            id?: string | null;
+            /** Option Values */
+            option_values?: {
+                [key: string]: string;
+            };
+            /** Sku */
+            sku?: string | null;
+            /**
+             * Price
+             * @description Amount in kobo (₦1 = 100)
+             */
+            price: number;
+            /** Compare At Price */
+            compare_at_price?: number | null;
+            /** Min Offer Price */
+            min_offer_price?: number | null;
+            /** Stock Quantity */
+            stock_quantity?: number | null;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+        };
+        /** VariantOut */
+        VariantOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Option Values */
+            option_values: {
+                [key: string]: string;
+            };
+            /** Label */
+            label: string;
+            /** Sku */
+            sku: string | null;
+            /** Price */
+            price: number;
+            /** Compare At Price */
+            compare_at_price: number | null;
+            /** Min Offer Price */
+            min_offer_price: number | null;
+            /** Stock Quantity */
+            stock_quantity: number | null;
+            /** Is Active */
+            is_active: boolean;
+            /** Price Updated At */
+            price_updated_at: string | null;
         };
         /**
          * VerificationStatus
@@ -1310,6 +1946,548 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminSellerDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_products_api_v1_seller_products_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["ProductStatus"] | null;
+                q?: string | null;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_product_api_v1_seller_products_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_product_api_v1_seller_products__product_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_product_api_v1_seller_products__product_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_product_api_v1_seller_products__product_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    publish_api_v1_seller_products__product_id__publish_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unpublish_api_v1_seller_products__product_id__unpublish_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    archive_api_v1_seller_products__product_id__archive_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_image_api_v1_seller_products__product_id__images_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_image_api_v1_seller_products__product_id__images_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reorder_images_api_v1_seller_products__product_id__images_order_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImageOrderIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_image_api_v1_seller_products__product_id__images__image_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product_id: string;
+                image_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_price_api_v1_seller_variants__variant_id__price_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                variant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PriceUpdateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariantOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_stock_api_v1_seller_variants__variant_id__stock_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                variant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockUpdateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariantOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    bulk_price_api_v1_seller_variants_bulk_price_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkPriceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkPriceResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    price_history_api_v1_seller_variants__variant_id__price_history_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                variant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PriceHistoryOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    category_tree_api_v1_categories_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryNode"][];
+                };
+            };
+        };
+    };
+    public_product_api_v1_products__slug__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicProductOut"];
                 };
             };
             /** @description Validation Error */

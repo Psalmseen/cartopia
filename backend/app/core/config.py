@@ -15,6 +15,8 @@ class Settings(BaseSettings):
     debug: bool = False
     api_v1_prefix: str = "/api/v1"
     frontend_url: str = "http://localhost:3000"
+    # Public base URL of this API, used to build absolute URLs for public media (product images).
+    api_public_url: str = "http://localhost:8000"
 
     database_url: PostgresDsn = Field(
         default=PostgresDsn("postgresql+asyncpg://cartopia:cartopia@localhost:5432/cartopia")

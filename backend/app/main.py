@@ -3,11 +3,13 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from app.api.v1.router import api_router
 from app.core.config import settings
 from app.core.csrf import OriginCheckMiddleware
 from app.core.redis import redis_client
+from app.core.storage import public_storage
 from app.db.session import engine
 
 
@@ -37,6 +39,9 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
     app.include_router(api_router, prefix=settings.api_v1_prefix)
+    # Public media (product images). In production a CDN / object storage serves these instead.
+    public_storage.root.mkdir(parents=True, exist_ok=True)
+    app.mount("/media", StaticFiles(directory=public_storage.root), name="media")
     return app
 
 

@@ -30,6 +30,12 @@ Create an admin (needed to approve sellers). The password is prompted for, never
 docker compose exec api python -m scripts.create_admin --email you@cartopia.ng --name "Your Name"
 ```
 
+Load demo stores and products (4 verified sellers, 17 products with photos). Pick any password for the demo accounts (`<store>@demo.cartopia.ng`):
+
+```bash
+docker compose exec -e SEED_PASSWORD=choose-one api python -m scripts.seed_demo
+```
+
 Keep local dev logins in `*.local.md` files, which are gitignored.
 
 ## Local development without Docker for the apps
