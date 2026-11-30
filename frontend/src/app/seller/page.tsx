@@ -9,6 +9,7 @@ import {
   Wallet,
   Settings,
   Star,
+  Undo2,
 } from "lucide-react";
 import Link from "next/link";
 
@@ -34,6 +35,7 @@ const stats = [
 
 const MORE = [
   ["/seller/requests", "Requests & offers", MessageSquareQuote],
+  ["/seller/returns", "Returns", Undo2],
   ["/seller/payouts", "Payouts", Wallet],
   ["/seller/reviews", "Reviews", Star],
   ["/seller/store-settings", "Store settings", Settings],

@@ -7,17 +7,18 @@ from app.schemas.commerce import (
     CartStore,
     OrderItemOut,
     OrderOut,
+    OrderReturn,
     PlanOut,
     SellerOrderDetail,
     SellerOrderOut,
     SellerPayoutInfo,
     ShippingAddress,
 )
-from app.services import order_service
+from app.services import order_service, return_service
 from app.services.chat_service import buyer_display_name
 
 
-def buyer_actions(so: SellerOrder) -> list[str]:
+def buyer_actions(so: SellerOrder, window_days: int = 0) -> list[str]:
     actions = []
     owes = order_service.owes_balance(so)
     open_plan = owes and so.status in order_service.SELLER_CANCELLABLE
@@ -33,10 +34,12 @@ def buyer_actions(so: SellerOrder) -> list[str]:
         actions.append("confirm_received")
         if not so.not_received_at:
             actions.append("report_not_received")
-    if so.status == F.DELIVERED and so.delivery_confirmed_by == "auto":
+    if so.status == F.DELIVERED and so.delivery_confirmed_by == "auto" and not so.returns:
         actions.append("confirm_received")
         if not so.not_received_at:
             actions.append("report_not_received")
+    if window_days and return_service.problem_with(so, window_days) is None:
+        actions.append("request_return")
     return actions
 
 
@@ -92,7 +95,7 @@ def _items(so: SellerOrder, with_fees: bool) -> list[OrderItemOut]:
     ]
 
 
-def _fields(so: SellerOrder, actions: list[str], with_fees: bool = False) -> dict:
+def _fields(so: SellerOrder, actions: list[str], window_days: int, with_fees: bool = False) -> dict:
     return {
         "id": so.id,
         "order_id": so.order_id,
@@ -111,6 +114,10 @@ def _fields(so: SellerOrder, actions: list[str], with_fees: bool = False) -> dic
         "cancelled_at": so.cancelled_at,
         "cancel_reason": so.cancel_reason,
         "refund_status": _refund_status(so),
+        "return_by": return_service.return_by(so, window_days),
+        "returns": [
+            OrderReturn(id=r.id, reference=r.reference, status=r.status) for r in so.returns
+        ],
         "refunded_amount": sum(r.amount for r in so.refunds),
         "is_preorder": so.is_preorder,
         "source_by": so.source_by,
@@ -120,7 +127,7 @@ def _fields(so: SellerOrder, actions: list[str], with_fees: bool = False) -> dic
     }
 
 
-def order_out(order: Order) -> OrderOut:
+def order_out(order: Order, window_days: int) -> OrderOut:
     return OrderOut(
         id=order.id,
         reference=order.reference,
@@ -131,14 +138,15 @@ def order_out(order: Order) -> OrderOut:
         expires_at=order.expires_at,
         shipping_address=ShippingAddress(**order.shipping_address),
         seller_orders=[
-            SellerOrderOut(**_fields(so, buyer_actions(so))) for so in order.seller_orders
+            SellerOrderOut(**_fields(so, buyer_actions(so, window_days), window_days))
+            for so in order.seller_orders
         ],
     )
 
 
-def seller_order_detail(order: Order, so: SellerOrder) -> SellerOrderDetail:
+def seller_order_detail(order: Order, so: SellerOrder, window_days: int) -> SellerOrderDetail:
     return SellerOrderDetail(
-        **_fields(so, seller_actions(so), with_fees=True),
+        **_fields(so, seller_actions(so), window_days, with_fees=True),
         created_at=order.paid_at or order.created_at,
         buyer_name=buyer_display_name(order.buyer),
         paid_at=order.paid_at,

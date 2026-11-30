@@ -4,7 +4,7 @@ import secrets
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.attributes import set_committed_value
@@ -26,6 +26,7 @@ from app.models import (
     ProductVariant,
     QuoteStatus,
     Refund,
+    Return,
     SellerOrder,
     User,
     UserEvent,
@@ -77,6 +78,9 @@ def order_query():
         selectinload(Order.seller_orders).selectinload(SellerOrder.refunds),
         selectinload(Order.seller_orders).selectinload(SellerOrder.payouts),
         selectinload(Order.seller_orders).selectinload(SellerOrder.plan),
+        selectinload(Order.seller_orders)
+        .selectinload(SellerOrder.returns)
+        .selectinload(Return.items),
     )
 
 
@@ -256,6 +260,7 @@ def _new_seller_order(order: Order, number: int, seller_id: UUID, subtotal: int)
         plan=None,
         payouts=[],
         refunds=[],
+        returns=[],
     )
 
 
@@ -286,6 +291,7 @@ async def _add_item(
             commission_percent=percent,
             commission_flat=flat,
             commission_amount=fee,
+            returnable=product.is_returnable,
         )
     )
 
@@ -563,7 +569,7 @@ async def report_not_received(
 ) -> None:
     """Pauses auto-confirmation and the payout until an admin resolves it (disputes: Phase 10)."""
     auto_delivered = so.status == FulfilmentStatus.DELIVERED and so.delivery_confirmed_by == "auto"
-    if not (so.status == FulfilmentStatus.SHIPPED or auto_delivered):
+    if not (so.status == FulfilmentStatus.SHIPPED or auto_delivered) or so.returns:
         raise OrderError("You can only report an order that was shipped but hasn't arrived")
     if so.not_received_at:
         raise OrderError("You've already reported this order")
@@ -610,6 +616,10 @@ async def cancel_and_refund(
         paid = so.subtotal
     else:
         paid = sum(p.amount for p in payments)
+    # Anything already given back for returned items isn't refunded twice.
+    paid -= await session.scalar(
+        select(func.coalesce(func.sum(Refund.amount), 0)).where(Refund.seller_order_id == so.id)
+    )
     penalise = keep_fee and owes_balance(so)
     fee = min(plan.fee_amount, paid) if penalise else 0
     restock = so.status in UNSHIPPED  # shipped goods aren't back on the shelf

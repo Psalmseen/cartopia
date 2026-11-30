@@ -6486,6 +6486,603 @@
           }
         }
       }
+    },
+    "/api/v1/me/seller-orders/{seller_order_id}/return-options": {
+      "get": {
+        "tags": [
+          "returns"
+        ],
+        "summary": "Options",
+        "operationId": "options_api_v1_me_seller_orders__seller_order_id__return_options_get",
+        "parameters": [
+          {
+            "name": "seller_order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Seller Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReturnOptions"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/returns": {
+      "post": {
+        "tags": [
+          "returns"
+        ],
+        "summary": "Start",
+        "operationId": "start_api_v1_returns_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReturnIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReturnOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/returns": {
+      "get": {
+        "tags": [
+          "returns"
+        ],
+        "summary": "Mine",
+        "operationId": "mine_api_v1_me_returns_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ReturnSummary"
+                  },
+                  "type": "array",
+                  "title": "Response Mine Api V1 Me Returns Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/returns/{return_id}": {
+      "get": {
+        "tags": [
+          "returns"
+        ],
+        "summary": "Detail",
+        "operationId": "detail_api_v1_returns__return_id__get",
+        "parameters": [
+          {
+            "name": "return_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Return Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReturnOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/returns/{return_id}/cancel": {
+      "post": {
+        "tags": [
+          "returns"
+        ],
+        "summary": "Cancel",
+        "operationId": "cancel_api_v1_me_returns__return_id__cancel_post",
+        "parameters": [
+          {
+            "name": "return_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Return Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReturnOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/returns/{return_id}/sent": {
+      "post": {
+        "tags": [
+          "returns"
+        ],
+        "summary": "Sent",
+        "operationId": "sent_api_v1_me_returns__return_id__sent_post",
+        "parameters": [
+          {
+            "name": "return_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Return Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SentIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReturnOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/returns/{return_id}/appeal": {
+      "post": {
+        "tags": [
+          "returns"
+        ],
+        "summary": "Appeal",
+        "operationId": "appeal_api_v1_me_returns__return_id__appeal_post",
+        "parameters": [
+          {
+            "name": "return_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Return Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReturnOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller/returns": {
+      "get": {
+        "tags": [
+          "returns"
+        ],
+        "summary": "Seller Queue",
+        "operationId": "seller_queue_api_v1_seller_returns_get",
+        "parameters": [
+          {
+            "name": "open",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Open"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ReturnSummary"
+                  },
+                  "title": "Response Seller Queue Api V1 Seller Returns Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller/returns/{return_id}/approve": {
+      "post": {
+        "tags": [
+          "returns"
+        ],
+        "summary": "Approve",
+        "operationId": "approve_api_v1_seller_returns__return_id__approve_post",
+        "parameters": [
+          {
+            "name": "return_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Return Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApproveIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReturnOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller/returns/{return_id}/reject": {
+      "post": {
+        "tags": [
+          "returns"
+        ],
+        "summary": "Reject",
+        "operationId": "reject_api_v1_seller_returns__return_id__reject_post",
+        "parameters": [
+          {
+            "name": "return_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Return Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReturnOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller/returns/{return_id}/receive": {
+      "post": {
+        "tags": [
+          "returns"
+        ],
+        "summary": "Receive",
+        "operationId": "receive_api_v1_seller_returns__return_id__receive_post",
+        "parameters": [
+          {
+            "name": "return_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Return Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReturnOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller/returns/{return_id}/inspect": {
+      "post": {
+        "tags": [
+          "returns"
+        ],
+        "summary": "Inspect",
+        "description": "Passed: the buyer is refunded. Failed: say why; the buyer may ask Cartopia to look.",
+        "operationId": "inspect_api_v1_seller_returns__return_id__inspect_post",
+        "parameters": [
+          {
+            "name": "return_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Return Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InspectIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReturnOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/returns/{return_id}/resolve": {
+      "post": {
+        "tags": [
+          "returns"
+        ],
+        "summary": "Resolve",
+        "operationId": "resolve_api_v1_admin_returns__return_id__resolve_post",
+        "parameters": [
+          {
+            "name": "return_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Return Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveReturnIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -7000,12 +7597,30 @@
         ],
         "title": "AdminSellerListItem"
       },
+      "ApproveIn": {
+        "properties": {
+          "instructions": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instructions"
+          }
+        },
+        "type": "object",
+        "title": "ApproveIn"
+      },
       "AttentionItem": {
         "properties": {
           "kind": {
             "type": "string",
             "title": "Kind",
-            "description": "not_received | payout | refund | payment"
+            "description": "not_received | return | payout | refund | payment"
           },
           "id": {
             "type": "string",
@@ -8800,6 +9415,31 @@
         ],
         "title": "ImageOut"
       },
+      "InspectIn": {
+        "properties": {
+          "passed": {
+            "type": "boolean",
+            "title": "Passed"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "passed"
+        ],
+        "title": "InspectIn"
+      },
       "InstalmentTerms": {
         "properties": {
           "min_percent": {
@@ -9292,6 +9932,21 @@
         ],
         "title": "MyReviews"
       },
+      "NoteIn": {
+        "properties": {
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 5,
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "note"
+        ],
+        "title": "NoteIn"
+      },
       "NotificationCategory": {
         "type": "string",
         "enum": [
@@ -9568,6 +10223,29 @@
           "seller_orders"
         ],
         "title": "OrderOut"
+      },
+      "OrderReturn": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ReturnStatus"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "reference",
+          "status"
+        ],
+        "title": "OrderReturn"
       },
       "OrderStatus": {
         "type": "string",
@@ -10187,6 +10865,11 @@
             "title": "Allow Instalments",
             "default": true
           },
+          "is_returnable": {
+            "type": "boolean",
+            "title": "Is Returnable",
+            "default": true
+          },
           "options": {
             "items": {
               "$ref": "#/components/schemas/OptionDef"
@@ -10363,6 +11046,10 @@
             "type": "boolean",
             "title": "Allow Instalments"
           },
+          "is_returnable": {
+            "type": "boolean",
+            "title": "Is Returnable"
+          },
           "options": {
             "items": {
               "$ref": "#/components/schemas/OptionDef"
@@ -10431,6 +11118,7 @@
           "lead_time_days",
           "is_negotiable",
           "allow_instalments",
+          "is_returnable",
           "options",
           "status",
           "published_at",
@@ -10644,6 +11332,10 @@
             "type": "boolean",
             "title": "Allow Instalments"
           },
+          "is_returnable": {
+            "type": "boolean",
+            "title": "Is Returnable"
+          },
           "options": {
             "items": {
               "$ref": "#/components/schemas/OptionDef"
@@ -10697,6 +11389,7 @@
           "lead_time_days",
           "is_negotiable",
           "allow_instalments",
+          "is_returnable",
           "options",
           "variants",
           "images",
@@ -11503,6 +12196,26 @@
         ],
         "title": "ResolveIn"
       },
+      "ResolveReturnIn": {
+        "properties": {
+          "refund": {
+            "type": "boolean",
+            "title": "Refund"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 5,
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "refund",
+          "reason"
+        ],
+        "title": "ResolveReturnIn"
+      },
       "ResolvedAccount": {
         "properties": {
           "account_name": {
@@ -11515,6 +12228,566 @@
           "account_name"
         ],
         "title": "ResolvedAccount"
+      },
+      "ReturnEvent": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/ReturnStatus"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "at",
+          "note"
+        ],
+        "title": "ReturnEvent"
+      },
+      "ReturnIn": {
+        "properties": {
+          "seller_order_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Seller Order Id"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReturnLine"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Items"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/ReturnReason"
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
+          }
+        },
+        "type": "object",
+        "required": [
+          "seller_order_id",
+          "items",
+          "reason"
+        ],
+        "title": "ReturnIn"
+      },
+      "ReturnItemOut": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "variant_label": {
+            "type": "string",
+            "title": "Variant Label"
+          },
+          "product_slug": {
+            "type": "string",
+            "title": "Product Slug"
+          },
+          "thumb_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thumb Url"
+          },
+          "unit_price": {
+            "type": "integer",
+            "title": "Unit Price"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "variant_label",
+          "product_slug",
+          "thumb_url",
+          "unit_price",
+          "quantity"
+        ],
+        "title": "ReturnItemOut"
+      },
+      "ReturnLine": {
+        "properties": {
+          "order_item_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Order Item Id"
+          },
+          "quantity": {
+            "type": "integer",
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Quantity"
+          }
+        },
+        "type": "object",
+        "required": [
+          "order_item_id",
+          "quantity"
+        ],
+        "title": "ReturnLine"
+      },
+      "ReturnOptions": {
+        "properties": {
+          "seller_order_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Seller Order Id"
+          },
+          "order_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Order Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "store_name": {
+            "type": "string",
+            "title": "Store Name"
+          },
+          "return_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Return By"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem",
+            "description": "Why a return can't be started, if it can't"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReturnableItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "seller_order_id",
+          "order_id",
+          "number",
+          "store_name",
+          "return_by",
+          "problem",
+          "items"
+        ],
+        "title": "ReturnOptions",
+        "description": "What the return form offers for one seller order."
+      },
+      "ReturnOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ReturnStatus"
+          },
+          "seller_order_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Seller Order Id"
+          },
+          "order_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Order Id"
+          },
+          "order_number": {
+            "type": "string",
+            "title": "Order Number"
+          },
+          "store_name": {
+            "type": "string",
+            "title": "Store Name"
+          },
+          "buyer_name": {
+            "type": "string",
+            "title": "Buyer Name"
+          },
+          "refund_amount": {
+            "type": "integer",
+            "title": "Refund Amount"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "deadline_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deadline At"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReturnItemOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/ReturnReason"
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
+          },
+          "ship_to": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ShipTo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "carrier": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Carrier"
+          },
+          "tracking_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tracking Number"
+          },
+          "seller_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seller Note"
+          },
+          "appeal_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Appeal Note"
+          },
+          "admin_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admin Note"
+          },
+          "refund_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefundStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "timeline": {
+            "items": {
+              "$ref": "#/components/schemas/ReturnEvent"
+            },
+            "type": "array",
+            "title": "Timeline"
+          },
+          "actions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Actions",
+            "description": "What the person asking can do now"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "reference",
+          "status",
+          "seller_order_id",
+          "order_id",
+          "order_number",
+          "store_name",
+          "buyer_name",
+          "refund_amount",
+          "created_at",
+          "deadline_at",
+          "items",
+          "reason",
+          "comment",
+          "ship_to",
+          "carrier",
+          "tracking_number",
+          "seller_note",
+          "appeal_note",
+          "admin_note",
+          "refund_status",
+          "timeline",
+          "actions"
+        ],
+        "title": "ReturnOut"
+      },
+      "ReturnReason": {
+        "type": "string",
+        "enum": [
+          "changed_mind",
+          "wrong_size",
+          "not_needed",
+          "other"
+        ],
+        "title": "ReturnReason",
+        "description": "No-fault reasons: the buyer pays to send it back. Faults go through disputes."
+      },
+      "ReturnStatus": {
+        "type": "string",
+        "enum": [
+          "requested",
+          "approved",
+          "in_transit",
+          "received",
+          "inspection_failed",
+          "escalated",
+          "refunded",
+          "rejected",
+          "cancelled",
+          "closed"
+        ],
+        "title": "ReturnStatus"
+      },
+      "ReturnSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ReturnStatus"
+          },
+          "seller_order_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Seller Order Id"
+          },
+          "order_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Order Id"
+          },
+          "order_number": {
+            "type": "string",
+            "title": "Order Number"
+          },
+          "store_name": {
+            "type": "string",
+            "title": "Store Name"
+          },
+          "buyer_name": {
+            "type": "string",
+            "title": "Buyer Name"
+          },
+          "refund_amount": {
+            "type": "integer",
+            "title": "Refund Amount"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "deadline_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deadline At"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReturnItemOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "reference",
+          "status",
+          "seller_order_id",
+          "order_id",
+          "order_number",
+          "store_name",
+          "buyer_name",
+          "refund_amount",
+          "created_at",
+          "deadline_at",
+          "items"
+        ],
+        "title": "ReturnSummary"
+      },
+      "ReturnableItem": {
+        "properties": {
+          "order_item_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Order Item Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "variant_label": {
+            "type": "string",
+            "title": "Variant Label"
+          },
+          "thumb_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thumb Url"
+          },
+          "unit_price": {
+            "type": "integer",
+            "title": "Unit Price"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity",
+            "description": "How many can still be returned"
+          },
+          "returnable": {
+            "type": "boolean",
+            "title": "Returnable",
+            "description": "False when the seller doesn't accept returns of it"
+          }
+        },
+        "type": "object",
+        "required": [
+          "order_item_id",
+          "title",
+          "variant_label",
+          "thumb_url",
+          "unit_price",
+          "quantity",
+          "returnable"
+        ],
+        "title": "ReturnableItem"
       },
       "ReviewBody": {
         "properties": {
@@ -12035,6 +13308,26 @@
             "type": "integer",
             "title": "Refunded Amount"
           },
+          "return_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Return By",
+            "description": "The last moment a return can be started"
+          },
+          "returns": {
+            "items": {
+              "$ref": "#/components/schemas/OrderReturn"
+            },
+            "type": "array",
+            "title": "Returns"
+          },
           "is_preorder": {
             "type": "boolean",
             "title": "Is Preorder"
@@ -12151,6 +13444,8 @@
           "cancel_reason",
           "refund_status",
           "refunded_amount",
+          "return_by",
+          "returns",
           "is_preorder",
           "source_by",
           "sourced_at",
@@ -12318,6 +13613,26 @@
             "type": "integer",
             "title": "Refunded Amount"
           },
+          "return_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Return By",
+            "description": "The last moment a return can be started"
+          },
+          "returns": {
+            "items": {
+              "$ref": "#/components/schemas/OrderReturn"
+            },
+            "type": "array",
+            "title": "Returns"
+          },
           "is_preorder": {
             "type": "boolean",
             "title": "Is Preorder"
@@ -12384,6 +13699,8 @@
           "cancel_reason",
           "refund_status",
           "refunded_amount",
+          "return_by",
+          "returns",
           "is_preorder",
           "source_by",
           "sourced_at",
@@ -12869,6 +14186,36 @@
         ],
         "title": "SellerSummary"
       },
+      "SentIn": {
+        "properties": {
+          "carrier": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Carrier"
+          },
+          "tracking_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tracking Number"
+          }
+        },
+        "type": "object",
+        "title": "SentIn"
+      },
       "SessionOut": {
         "properties": {
           "user": {
@@ -12933,6 +14280,26 @@
           "max_cancellation_fee_pct": {
             "type": "integer",
             "title": "Max Cancellation Fee Pct"
+          },
+          "return_response_hours": {
+            "type": "integer",
+            "title": "Return Response Hours"
+          },
+          "return_ship_days": {
+            "type": "integer",
+            "title": "Return Ship Days"
+          },
+          "return_receive_days": {
+            "type": "integer",
+            "title": "Return Receive Days"
+          },
+          "return_inspect_days": {
+            "type": "integer",
+            "title": "Return Inspect Days"
+          },
+          "return_appeal_days": {
+            "type": "integer",
+            "title": "Return Appeal Days"
           }
         },
         "type": "object",
@@ -12947,7 +14314,12 @@
           "early_release_pct",
           "max_balance_days",
           "instalment_grace_hours",
-          "max_cancellation_fee_pct"
+          "max_cancellation_fee_pct",
+          "return_response_hours",
+          "return_ship_days",
+          "return_receive_days",
+          "return_inspect_days",
+          "return_appeal_days"
         ],
         "title": "SettingsIO"
       },
@@ -12980,6 +14352,50 @@
         },
         "type": "object",
         "title": "ShipIn"
+      },
+      "ShipTo": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "phone": {
+            "type": "string",
+            "title": "Phone"
+          },
+          "address": {
+            "type": "string",
+            "title": "Address"
+          },
+          "city": {
+            "type": "string",
+            "title": "City"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "instructions": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instructions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "phone",
+          "address",
+          "city",
+          "state"
+        ],
+        "title": "ShipTo"
       },
       "ShippingAddress": {
         "properties": {

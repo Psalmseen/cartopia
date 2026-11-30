@@ -26,6 +26,7 @@ export const productSchema = z
     lead_time_days: z.string(),
     is_negotiable: z.boolean(),
     allow_instalments: z.boolean(),
+    is_returnable: z.boolean(),
     options: z
       .array(
         z.object({
@@ -100,6 +101,7 @@ export function toFormValues(p?: Product): ProductFormValues {
       lead_time_days: "",
       is_negotiable: false,
       allow_instalments: true,
+      is_returnable: true,
       options: [],
       variants: [emptyVariant()],
     };
@@ -115,6 +117,7 @@ export function toFormValues(p?: Product): ProductFormValues {
     lead_time_days: p.lead_time_days ? String(p.lead_time_days) : "",
     is_negotiable: p.is_negotiable,
     allow_instalments: p.allow_instalments,
+    is_returnable: p.is_returnable,
     options: p.options.map((o) => ({ name: o.name, values: o.values })),
     variants: p.variants.map((v) => ({
       id: v.id,
@@ -142,6 +145,7 @@ export function toPayload(v: ProductFormValues): ProductInput {
     lead_time_days: onRequest ? Number(v.lead_time_days) : null,
     is_negotiable: v.is_negotiable,
     allow_instalments: v.allow_instalments,
+    is_returnable: v.is_returnable,
     options: v.options,
     variants: v.variants.map((row) => ({
       id: row.id,

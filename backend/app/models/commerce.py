@@ -158,6 +158,9 @@ class SellerOrder(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         back_populates="seller_order", order_by="Payout.created_at"
     )
     refunds: Mapped[list[Refund]] = relationship(back_populates="seller_order")
+    returns: Mapped[list[Return]] = relationship(  # noqa: F821
+        back_populates="seller_order", order_by="Return.created_at"
+    )
     plan: Mapped[PaymentPlan | None] = relationship(  # noqa: F821
         back_populates="seller_order", cascade="all, delete-orphan"
     )
@@ -185,6 +188,7 @@ class OrderItem(UUIDPrimaryKeyMixin, Base):
     commission_percent: Mapped[Decimal] = mapped_column(Numeric(5, 2))
     commission_flat: Mapped[int] = mapped_column(BigInteger)
     commission_amount: Mapped[int] = mapped_column(BigInteger)
+    returnable: Mapped[bool] = mapped_column(default=True, server_default="true")
 
     seller_order: Mapped[SellerOrder] = relationship(back_populates="items")
 
@@ -236,14 +240,21 @@ class Refund(UUIDPrimaryKeyMixin, TimestampMixin, Base):
 
     __tablename__ = "refunds"
     __table_args__ = (
-        # At most one refund per seller order and payment (instalment orders have two
-        # payments), and one whole-payment refund per payment.
+        # At most one cancellation refund per seller order and payment (instalment orders
+        # have two payments), one per return and payment, and one whole-payment refund.
         Index(
             "uq_refunds_order_payment",
             "seller_order_id",
             "payment_id",
             unique=True,
-            postgresql_where=text("seller_order_id IS NOT NULL"),
+            postgresql_where=text("seller_order_id IS NOT NULL AND return_id IS NULL"),
+        ),
+        Index(
+            "uq_refunds_return_payment",
+            "return_id",
+            "payment_id",
+            unique=True,
+            postgresql_where=text("return_id IS NOT NULL"),
         ),
         Index(
             "uq_refunds_whole_payment",
@@ -258,6 +269,7 @@ class Refund(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     seller_order_id: Mapped[UUID | None] = mapped_column(
         ForeignKey("seller_orders.id", ondelete="CASCADE")
     )
+    return_id: Mapped[UUID | None] = mapped_column(ForeignKey("returns.id", ondelete="CASCADE"))
     amount: Mapped[int] = mapped_column(BigInteger)
     reason: Mapped[str] = mapped_column(String(500))
     status: Mapped[RefundStatus] = mapped_column(

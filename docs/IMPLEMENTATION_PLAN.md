@@ -428,7 +428,7 @@ Global components: `PersonaSwitcher`, `BottomTabBar` (mobile), `InstallPrompt`, 
 | 5 | **Chat & notifications** ✅ | WebSocket gateway + Redis pub/sub, conversations/messages, inbox UI, images, read receipts, Web Push, notification centre, preferences, off-platform warning | A buyer messages a seller and the seller gets a push with the app closed |
 | 6 | **Cart, checkout, escrow & orders** ✅ | Cart with price re-check (seller-scoped on storefronts), branded storefront checkout, Paystack charge + webhooks, escrow + ledger, commission rules, payouts via Transfer, shipping/delivery statuses, auto-confirm job | A full in-stock purchase from a storefront ends in payout to the seller |
 | 7 | **Availability, offers & instalments** ✅ | Availability requests → quotes, offers/counters → quotes, `min_offer_price`, sourcing statuses + early release, instalment plans, reminders, default handling, cancellation fee | A pre-order item that was negotiated and paid in 2 instalments is delivered and paid out correctly |
-| 8 | **Reviews** | Review prompts + modal, reviews, seller replies | A delivered item triggers the modal |
+| 8 | **Reviews** ✅ | Review prompts + modal, reviews, seller replies | A delivered item triggers the modal |
 | 9 | **Returns** | Return state machine, wizard, seller queue, refunds (incl. per-instalment), escrow freeze | A no-fault return is refunded correctly |
 | 10 | **Disputes** | Dispute state machine, thread/evidence, escalation, admin console with chat view, dispute → return | A dent claim → accepted → return → refund |
 | 11 | **Recommendations** | T1 rails + personalized sort → T2 pgvector → T3 collaborative filtering | "For you" differs meaningfully between users |
@@ -492,6 +492,18 @@ Phase 5 can run alongside Phases 2–4. Phase 7 needs Phases 5 and 6. Phase 12 n
 | Early release | 50% by default, admin-set (0 to 80%), once, when the seller marks the item bought |
 | Refund after an early release | The seller owes the shortfall; it is taken from their next payouts |
 | Low offers | Declined automatically below the hidden minimum; three per item per day |
+
+### Choices made while building Phase 9 (open to change)
+
+| Topic | What the app does |
+|---|---|
+| Refund on a no-fault return | The price of the returned items; commission on them is given back to the seller |
+| Declined return | Final for those items (faults will go through disputes in Phase 10) |
+| Failed inspection | The buyer has 3 days to ask Cartopia to review; otherwise it closes without a refund |
+| Silence | Seller: approved after 48h. Buyer: cancelled if not sent in 5 days. Seller not confirming receipt (7 days) or not inspecting (3 days): escalated to an admin. All admin-set |
+| One at a time | One open return per seller order; the payout waits while it is open |
+| Non-returnable | Sellers switch returns off per product; the setting is fixed on each order |
+| Stock | Returned items aren't put back on sale automatically; the seller adjusts stock |
 
 ---
 

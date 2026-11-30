@@ -58,6 +58,7 @@ from app.models.product import (
     ProductVariant,
 )
 from app.models.push_subscription import PushSubscription
+from app.models.returns import OPEN_RETURN, Return, ReturnItem, ReturnReason, ReturnStatus
 from app.models.review import PromptStatus, Review, ReviewPrompt
 from app.models.seller_profile import (
     BusinessType,
@@ -71,6 +72,7 @@ from app.models.user import PasswordResetToken, RefreshToken, User, UserRole
 from app.models.user_event import EventType, UserEvent
 
 __all__ = [
+    "OPEN_RETURN",
     "Address",
     "AuditLog",
     "BusinessType",
@@ -124,6 +126,10 @@ __all__ = [
     "RefundStatus",
     "ReportStatus",
     "RequestStatus",
+    "Return",
+    "ReturnItem",
+    "ReturnReason",
+    "ReturnStatus",
     "Review",
     "ReviewPrompt",
     "SellerDocument",

@@ -2383,6 +2383,230 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/seller-orders/{seller_order_id}/return-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Options */
+        get: operations["options_api_v1_me_seller_orders__seller_order_id__return_options_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/returns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start */
+        post: operations["start_api_v1_returns_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/returns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mine */
+        get: operations["mine_api_v1_me_returns_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/returns/{return_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Detail */
+        get: operations["detail_api_v1_returns__return_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/returns/{return_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel */
+        post: operations["cancel_api_v1_me_returns__return_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/returns/{return_id}/sent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sent */
+        post: operations["sent_api_v1_me_returns__return_id__sent_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/returns/{return_id}/appeal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Appeal */
+        post: operations["appeal_api_v1_me_returns__return_id__appeal_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seller/returns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Seller Queue */
+        get: operations["seller_queue_api_v1_seller_returns_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seller/returns/{return_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve */
+        post: operations["approve_api_v1_seller_returns__return_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seller/returns/{return_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject */
+        post: operations["reject_api_v1_seller_returns__return_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seller/returns/{return_id}/receive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Receive */
+        post: operations["receive_api_v1_seller_returns__return_id__receive_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seller/returns/{return_id}/inspect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Inspect
+         * @description Passed: the buyer is refunded. Failed: say why; the buyer may ask Cartopia to look.
+         */
+        post: operations["inspect_api_v1_seller_returns__return_id__inspect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/returns/{return_id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resolve */
+        post: operations["resolve_api_v1_admin_returns__return_id__resolve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2563,11 +2787,16 @@ export interface components {
             /** Submitted At */
             submitted_at: string | null;
         };
+        /** ApproveIn */
+        ApproveIn: {
+            /** Instructions */
+            instructions?: string | null;
+        };
         /** AttentionItem */
         AttentionItem: {
             /**
              * Kind
-             * @description not_received | payout | refund | payment
+             * @description not_received | return | payout | refund | payment
              */
             kind: string;
             /**
@@ -3268,6 +3497,13 @@ export interface components {
             /** Position */
             position: number;
         };
+        /** InspectIn */
+        InspectIn: {
+            /** Passed */
+            passed: boolean;
+            /** Note */
+            note?: string | null;
+        };
         /** InstalmentTerms */
         InstalmentTerms: {
             /** Min Percent */
@@ -3454,6 +3690,11 @@ export interface components {
             /** Written */
             written: components["schemas"]["MyReview"][];
         };
+        /** NoteIn */
+        NoteIn: {
+            /** Note */
+            note: string;
+        };
         /**
          * NotificationCategory
          * @enum {string}
@@ -3570,6 +3811,17 @@ export interface components {
             shipping_address: components["schemas"]["ShippingAddress"];
             /** Seller Orders */
             seller_orders: components["schemas"]["SellerOrderOut"][];
+        };
+        /** OrderReturn */
+        OrderReturn: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reference */
+            reference: string;
+            status: components["schemas"]["ReturnStatus"];
         };
         /**
          * OrderStatus
@@ -3824,6 +4076,11 @@ export interface components {
              * @default true
              */
             allow_instalments: boolean;
+            /**
+             * Is Returnable
+             * @default true
+             */
+            is_returnable: boolean;
             /** Options */
             options?: components["schemas"]["OptionDef"][];
             /** Variants */
@@ -3889,6 +4146,8 @@ export interface components {
             is_negotiable: boolean;
             /** Allow Instalments */
             allow_instalments: boolean;
+            /** Is Returnable */
+            is_returnable: boolean;
             /** Options */
             options: components["schemas"]["OptionDef"][];
             status: components["schemas"]["ProductStatus"];
@@ -3996,6 +4255,8 @@ export interface components {
             is_negotiable: boolean;
             /** Allow Instalments */
             allow_instalments: boolean;
+            /** Is Returnable */
+            is_returnable: boolean;
             /** Options */
             options: components["schemas"]["OptionDef"][];
             /** Variants */
@@ -4310,10 +4571,230 @@ export interface components {
             /** Note */
             note: string;
         };
+        /** ResolveReturnIn */
+        ResolveReturnIn: {
+            /** Refund */
+            refund: boolean;
+            /** Reason */
+            reason: string;
+        };
         /** ResolvedAccount */
         ResolvedAccount: {
             /** Account Name */
             account_name: string;
+        };
+        /** ReturnEvent */
+        ReturnEvent: {
+            status: components["schemas"]["ReturnStatus"];
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Note */
+            note: string | null;
+        };
+        /** ReturnIn */
+        ReturnIn: {
+            /**
+             * Seller Order Id
+             * Format: uuid
+             */
+            seller_order_id: string;
+            /** Items */
+            items: components["schemas"]["ReturnLine"][];
+            reason: components["schemas"]["ReturnReason"];
+            /** Comment */
+            comment?: string | null;
+        };
+        /** ReturnItemOut */
+        ReturnItemOut: {
+            /** Title */
+            title: string;
+            /** Variant Label */
+            variant_label: string;
+            /** Product Slug */
+            product_slug: string;
+            /** Thumb Url */
+            thumb_url: string | null;
+            /** Unit Price */
+            unit_price: number;
+            /** Quantity */
+            quantity: number;
+        };
+        /** ReturnLine */
+        ReturnLine: {
+            /**
+             * Order Item Id
+             * Format: uuid
+             */
+            order_item_id: string;
+            /** Quantity */
+            quantity: number;
+        };
+        /**
+         * ReturnOptions
+         * @description What the return form offers for one seller order.
+         */
+        ReturnOptions: {
+            /**
+             * Seller Order Id
+             * Format: uuid
+             */
+            seller_order_id: string;
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            /** Number */
+            number: string;
+            /** Store Name */
+            store_name: string;
+            /** Return By */
+            return_by: string | null;
+            /**
+             * Problem
+             * @description Why a return can't be started, if it can't
+             */
+            problem: string | null;
+            /** Items */
+            items: components["schemas"]["ReturnableItem"][];
+        };
+        /** ReturnOut */
+        ReturnOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reference */
+            reference: string;
+            status: components["schemas"]["ReturnStatus"];
+            /**
+             * Seller Order Id
+             * Format: uuid
+             */
+            seller_order_id: string;
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            /** Order Number */
+            order_number: string;
+            /** Store Name */
+            store_name: string;
+            /** Buyer Name */
+            buyer_name: string;
+            /** Refund Amount */
+            refund_amount: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Deadline At */
+            deadline_at: string | null;
+            /** Items */
+            items: components["schemas"]["ReturnItemOut"][];
+            reason: components["schemas"]["ReturnReason"];
+            /** Comment */
+            comment: string | null;
+            ship_to: components["schemas"]["ShipTo"] | null;
+            /** Carrier */
+            carrier: string | null;
+            /** Tracking Number */
+            tracking_number: string | null;
+            /** Seller Note */
+            seller_note: string | null;
+            /** Appeal Note */
+            appeal_note: string | null;
+            /** Admin Note */
+            admin_note: string | null;
+            refund_status: components["schemas"]["RefundStatus"] | null;
+            /** Timeline */
+            timeline: components["schemas"]["ReturnEvent"][];
+            /**
+             * Actions
+             * @description What the person asking can do now
+             */
+            actions: string[];
+        };
+        /**
+         * ReturnReason
+         * @description No-fault reasons: the buyer pays to send it back. Faults go through disputes.
+         * @enum {string}
+         */
+        ReturnReason: "changed_mind" | "wrong_size" | "not_needed" | "other";
+        /**
+         * ReturnStatus
+         * @enum {string}
+         */
+        ReturnStatus: "requested" | "approved" | "in_transit" | "received" | "inspection_failed" | "escalated" | "refunded" | "rejected" | "cancelled" | "closed";
+        /** ReturnSummary */
+        ReturnSummary: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reference */
+            reference: string;
+            status: components["schemas"]["ReturnStatus"];
+            /**
+             * Seller Order Id
+             * Format: uuid
+             */
+            seller_order_id: string;
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            /** Order Number */
+            order_number: string;
+            /** Store Name */
+            store_name: string;
+            /** Buyer Name */
+            buyer_name: string;
+            /** Refund Amount */
+            refund_amount: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Deadline At */
+            deadline_at: string | null;
+            /** Items */
+            items: components["schemas"]["ReturnItemOut"][];
+        };
+        /** ReturnableItem */
+        ReturnableItem: {
+            /**
+             * Order Item Id
+             * Format: uuid
+             */
+            order_item_id: string;
+            /** Title */
+            title: string;
+            /** Variant Label */
+            variant_label: string;
+            /** Thumb Url */
+            thumb_url: string | null;
+            /** Unit Price */
+            unit_price: number;
+            /**
+             * Quantity
+             * @description How many can still be returned
+             */
+            quantity: number;
+            /**
+             * Returnable
+             * @description False when the seller doesn't accept returns of it
+             */
+            returnable: boolean;
         };
         /** ReviewBody */
         ReviewBody: {
@@ -4517,6 +4998,13 @@ export interface components {
             refund_status: components["schemas"]["RefundStatus"] | null;
             /** Refunded Amount */
             refunded_amount: number;
+            /**
+             * Return By
+             * @description The last moment a return can be started
+             */
+            return_by: string | null;
+            /** Returns */
+            returns: components["schemas"]["OrderReturn"][];
             /** Is Preorder */
             is_preorder: boolean;
             /** Source By */
@@ -4586,6 +5074,13 @@ export interface components {
             refund_status: components["schemas"]["RefundStatus"] | null;
             /** Refunded Amount */
             refunded_amount: number;
+            /**
+             * Return By
+             * @description The last moment a return can be started
+             */
+            return_by: string | null;
+            /** Returns */
+            returns: components["schemas"]["OrderReturn"][];
             /** Is Preorder */
             is_preorder: boolean;
             /** Source By */
@@ -4753,6 +5248,13 @@ export interface components {
             slug: string;
             verification_status: components["schemas"]["VerificationStatus"];
         };
+        /** SentIn */
+        SentIn: {
+            /** Carrier */
+            carrier?: string | null;
+            /** Tracking Number */
+            tracking_number?: string | null;
+        };
         /** SessionOut */
         SessionOut: {
             user: components["schemas"]["MeOut"] | null;
@@ -4781,6 +5283,16 @@ export interface components {
             instalment_grace_hours: number;
             /** Max Cancellation Fee Pct */
             max_cancellation_fee_pct: number;
+            /** Return Response Hours */
+            return_response_hours: number;
+            /** Return Ship Days */
+            return_ship_days: number;
+            /** Return Receive Days */
+            return_receive_days: number;
+            /** Return Inspect Days */
+            return_inspect_days: number;
+            /** Return Appeal Days */
+            return_appeal_days: number;
         };
         /** ShipIn */
         ShipIn: {
@@ -4788,6 +5300,21 @@ export interface components {
             carrier?: string | null;
             /** Tracking Number */
             tracking_number?: string | null;
+        };
+        /** ShipTo */
+        ShipTo: {
+            /** Name */
+            name: string;
+            /** Phone */
+            phone: string;
+            /** Address */
+            address: string;
+            /** City */
+            city: string;
+            /** State */
+            state: string;
+            /** Instructions */
+            instructions?: string | null;
         };
         /** ShippingAddress */
         ShippingAddress: {
@@ -9412,6 +9939,422 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    options_api_v1_me_seller_orders__seller_order_id__return_options_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                seller_order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReturnOptions"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_api_v1_returns_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReturnIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReturnOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mine_api_v1_me_returns_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReturnSummary"][];
+                };
+            };
+        };
+    };
+    detail_api_v1_returns__return_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                return_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReturnOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_api_v1_me_returns__return_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                return_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReturnOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sent_api_v1_me_returns__return_id__sent_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                return_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReturnOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    appeal_api_v1_me_returns__return_id__appeal_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                return_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReturnOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    seller_queue_api_v1_seller_returns_get: {
+        parameters: {
+            query?: {
+                open?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReturnSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_api_v1_seller_returns__return_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                return_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApproveIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReturnOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_api_v1_seller_returns__return_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                return_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReturnOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    receive_api_v1_seller_returns__return_id__receive_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                return_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReturnOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    inspect_api_v1_seller_returns__return_id__inspect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                return_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InspectIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReturnOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resolve_api_v1_admin_returns__return_id__resolve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                return_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResolveReturnIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             204: {

@@ -172,6 +172,7 @@ async def public_product(slug: str, session: SessionDep) -> PublicProductOut:
         lead_time_days=p.lead_time_days,
         is_negotiable=p.is_negotiable,
         allow_instalments=p.allow_instalments,
+        is_returnable=p.is_returnable,
         options=p.options,
         variants=[
             PublicVariant(

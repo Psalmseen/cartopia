@@ -68,6 +68,7 @@ class ProductIn(BaseModel):
     lead_time_days: int | None = Field(default=None, ge=1, le=60)
     is_negotiable: bool = False
     allow_instalments: bool = True
+    is_returnable: bool = True
     options: list[OptionDef] = Field(default_factory=list, max_length=MAX_OPTIONS)
     variants: list[VariantIn] = Field(min_length=1, max_length=MAX_VARIANTS)
 
@@ -174,6 +175,7 @@ class ProductOut(BaseModel):
     lead_time_days: int | None
     is_negotiable: bool
     allow_instalments: bool
+    is_returnable: bool
     options: list[OptionDef]
     status: ProductStatus
     published_at: datetime | None
@@ -276,6 +278,7 @@ class PublicProductOut(BaseModel):
     lead_time_days: int | None
     is_negotiable: bool
     allow_instalments: bool
+    is_returnable: bool
     options: list[OptionDef]
     variants: list[PublicVariant]
     images: list[ImageOut]

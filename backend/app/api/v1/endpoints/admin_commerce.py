@@ -19,6 +19,8 @@ from app.models import (
     PayoutStatus,
     Refund,
     RefundStatus,
+    Return,
+    ReturnStatus,
     SellerOrder,
     SellerProfile,
     VerificationStatus,
@@ -164,6 +166,20 @@ async def attention(_: AdminUser, session: SessionDep):
             created_at=so.not_received_at,
         )
         for so in rows
+    ]
+    returns = await session.scalars(
+        select(Return).where(Return.status == ReturnStatus.ESCALATED).limit(100)
+    )
+    items += [
+        AttentionItem(
+            kind="return",
+            id=r.id,
+            title=f"Return {r.reference} needs a decision",
+            detail=" · ".join(filter(None, [r.escalation, r.appeal_note or r.seller_note])),
+            amount=r.refund_amount,
+            created_at=r.updated_at,
+        )
+        for r in returns
     ]
     payouts = await session.execute(
         select(Payout, SellerOrder.number)

@@ -8,6 +8,7 @@ from sqlalchemy import select
 from app.core import queue
 from app.db.session import SessionLocal
 from app.models import (
+    OPEN_RETURN,
     FulfilmentStatus,
     Offer,
     OfferStatus,
@@ -25,6 +26,7 @@ from app.models import (
     Refund,
     RefundStatus,
     RequestStatus,
+    Return,
     SellerOrder,
 )
 from app.services import (
@@ -36,6 +38,7 @@ from app.services import (
     payout_service,
     paystack,
     quote_service,
+    return_service,
 )
 from app.services.errors import OrderError
 from app.services.platform import Outbox, get_settings
@@ -118,6 +121,27 @@ async def auto_confirm_deliveries() -> int:
     )
 
 
+async def advance_returns() -> int:
+    """Move on every return whose current step has run out of time."""
+    done = 0
+    due = await _ids(
+        select(Return.id).where(
+            Return.status.in_(OPEN_RETURN), Return.deadline_at <= datetime.now(UTC)
+        )
+    )
+    for return_id in due:
+        async with SessionLocal() as session:
+            outbox = Outbox()
+            r, _ = await return_service.load(session, return_id)
+            if not await return_service.advance(session, outbox, r):
+                await session.rollback()
+                continue
+            await session.commit()
+            await outbox.send()
+            done += 1
+    return done
+
+
 async def complete_orders() -> int:
     """Close orders whose return window has passed with nothing open, creating payouts."""
     async with SessionLocal() as session:
@@ -127,6 +151,7 @@ async def complete_orders() -> int:
             SellerOrder.status == FulfilmentStatus.DELIVERED,
             SellerOrder.delivered_at <= datetime.now(UTC) - timedelta(days=days),
             SellerOrder.not_received_at.is_(None),
+            ~SellerOrder.returns.any(Return.status.in_(OPEN_RETURN)),
         )
     )
     return await _each_seller_order(ids, payout_service.complete)
@@ -302,6 +327,7 @@ async def run_all() -> dict[str, int]:
         "instalment_reminders": await instalment_reminders(),
         "instalments_defaulted": await default_instalments(),
         "auto_delivered": await auto_confirm_deliveries(),
+        "returns": await advance_returns(),
         "completed": await complete_orders(),
         "payouts": await process_payouts(),
         "refunds": await process_refunds(),

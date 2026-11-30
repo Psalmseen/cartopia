@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.models import (
+    OPEN_RETURN,
     FulfilmentStatus,
     LedgerType,
     Payout,
@@ -112,6 +113,8 @@ async def complete(session: AsyncSession, so: SellerOrder, outbox: Outbox) -> Pa
     """The return window closed with nothing open: the held money becomes a payout."""
     if so.status != FulfilmentStatus.DELIVERED or so.not_received_at:
         raise OrderError("This order isn't ready to be completed")
+    if any(r.status in OPEN_RETURN for r in so.returns):
+        raise OrderError("A return is open: the money stays held")
     set_status(session, so, FulfilmentStatus.COMPLETED, None)
     so.completed_at = datetime.now(UTC)
     return await create(

@@ -85,6 +85,7 @@ class Product(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     lead_time_days: Mapped[int | None] = mapped_column(Integer)
     is_negotiable: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     allow_instalments: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
+    is_returnable: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
 
     # Variant option definitions, e.g. [{"name": "Size", "values": ["S", "M"]}]. Max 3.
     options: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, default=list, server_default="[]")
