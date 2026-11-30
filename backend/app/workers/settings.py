@@ -56,6 +56,7 @@ PERIODIC = {
     jobs.expire_quotes: set(range(3, 60, 5)),
     jobs.instalment_reminders: {10, 40},
     jobs.default_instalments: {20, 50},
+    jobs.refresh_embeddings: set(range(2, 60, 5)),
 }
 
 
@@ -71,4 +72,6 @@ class WorkerSettings:
     cron_jobs: ClassVar[list[Any]] = [
         cron(heartbeat, minute={0, 15, 30, 45}),
         *(cron(_job(fn), minute=minutes) for fn, minutes in PERIODIC.items()),
+        # 02:30 UTC (03:30 in Nigeria), when few people are shopping.
+        cron(_job(jobs.build_recommendations), hour={2}, minute={30}, timeout=1800),
     ]

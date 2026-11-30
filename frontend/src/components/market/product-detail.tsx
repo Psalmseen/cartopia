@@ -16,15 +16,16 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 
 import { AddToCartButton } from "@/components/cart/add-button";
 import { ProductDeals } from "@/components/offers/product-deals";
+import { RecommendationRails } from "@/components/recommendations/recommendation-rails";
 import { ProductReviews } from "@/components/reviews/product-reviews";
 import { Stars } from "@/components/reviews/stars";
 import { isUpdatedToday } from "@/components/market/product-card";
-import { ProductRail } from "@/components/market/product-rail";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import type { Schemas } from "@/lib/api/client";
-import { usePublicProduct, useProductSearch } from "@/lib/marketplace";
+import { usePublicProduct } from "@/lib/marketplace";
 import { formatNaira } from "@/lib/money";
+import { useRecommendations } from "@/lib/recommendations";
 import { marketplaceUrl, storefrontUrl } from "@/lib/storefront-host";
 import { track } from "@/lib/track";
 import { cn } from "@/lib/utils";
@@ -248,7 +249,12 @@ export function ProductDetail({
 
           <div className="flex flex-col gap-2">
             {!onRequest && (
-              <AddToCartButton productSlug={p.slug} variant={variant} storefront={storefront} />
+              <AddToCartButton
+                productId={p.id}
+                productSlug={p.slug}
+                variant={variant}
+                storefront={storefront}
+              />
             )}
             <Suspense>
               <ProductDeals product={p} variant={variant} storefront={storefront} />
@@ -336,33 +342,27 @@ export function ProductDetail({
       </section>
 
       <ProductReviews slug={p.slug} />
-      <SimilarProducts category={p.category.slug} exclude={p.id} storefront={storefront} />
+      <Suggestions product={p.id} category={p.category.slug} storefront={storefront} />
     </div>
   );
 }
 
-function SimilarProducts({
+/** "Frequently bought together" and "Similar items", or the rest of a seller's own store. */
+function Suggestions({
+  product,
   category,
-  exclude,
   storefront,
 }: {
+  product: string;
   category: string;
-  exclude: string;
   storefront?: string;
 }) {
-  const { data, isPending } = useProductSearch(
-    storefront
-      ? { store: storefront, sort: "popular", limit: 12 }
-      : { category, sort: "popular", limit: 12 },
-  );
-  const items = data?.items.filter((i) => i.id !== exclude);
+  const { data } = useRecommendations("product", { products: [product], store: storefront });
   return (
-    <ProductRail
-      title={storefront ? "More from this store" : "Similar items"}
-      products={items}
-      loading={isPending}
+    <RecommendationRails
+      rails={data?.rails}
       showStore={!storefront}
-      href={storefront ? "/search" : `/categories/${category}`}
+      hrefs={{ similar: storefront ? "/search" : `/categories/${category}` }}
     />
   );
 }

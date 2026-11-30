@@ -4,12 +4,13 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Query, Request, Response, status
-from sqlalchemy import func, or_, select, update
+from sqlalchemy import func, select, update
 
 from app.api.deps import OptionalUser, SessionDep
 from app.core.rate_limit import enforce_rate_limit
 from app.core.redis import redis_client
 from app.models import (
+    Category,
     EventType,
     Product,
     ProductStatus,
@@ -18,7 +19,8 @@ from app.models import (
     VerificationStatus,
 )
 from app.schemas.marketplace import EventBatch, ProductCard
-from app.services.search_service import _cards
+from app.services import product_cards
+from app.services import recommendation_service as recommendations
 
 router = APIRouter(tags=["events"])
 
@@ -29,6 +31,7 @@ VIEW_DEDUPE_SECONDS = 6 * 3600
 async def track(body: EventBatch, request: Request, session: SessionDep, user: OptionalUser):
     await enforce_rate_limit(request, "events", str(body.session_id), 120)
     user_id = user.id if user else None
+    remember = user is None or user.personalization_enabled
 
     product_ids = {e.product_id for e in body.events if e.product_id}
     existing = (
@@ -36,32 +39,42 @@ async def track(body: EventBatch, request: Request, session: SessionDep, user: O
         if product_ids
         else set()
     )
+    category_ids = {e.category_id for e in body.events if e.category_id}
+    categories = (
+        set(await session.scalars(select(Category.id).where(Category.id.in_(category_ids))))
+        if category_ids
+        else set()
+    )
     for e in body.events:
-        session.add(
-            UserEvent(
-                user_id=user_id,
-                session_id=body.session_id,
-                event_type=e.type,
-                product_id=e.product_id if e.product_id in existing else None,
-                category_id=e.category_id,
-                query=(e.query or "").strip()[:200] or None,
-                properties={k: v for k, v in list(e.properties.items())[:10]},
+        if remember:
+            session.add(
+                UserEvent(
+                    user_id=user_id,
+                    session_id=body.session_id,
+                    event_type=EventType(e.type),
+                    product_id=e.product_id if e.product_id in existing else None,
+                    category_id=e.category_id if e.category_id in categories else None,
+                    query=(e.query or "").strip()[:200] or None,
+                    properties={k: v for k, v in list(e.properties.items())[:10]},
+                )
             )
-        )
-        # Count a product view once per visitor per 6 hours.
-        if e.type == EventType.VIEW_PRODUCT and e.product_id in existing:
+        # Count a product view once per visitor per 6 hours (a total, not tied to anyone).
+        if e.type == "view_product" and e.product_id in existing:
             key = f"viewed:{body.session_id}:{e.product_id}"
             if await redis_client.set(key, 1, ex=VIEW_DEDUPE_SECONDS, nx=True):
                 await session.execute(
                     update(Product)
                     .where(Product.id == e.product_id)
-                    .values(view_count=Product.view_count + 1)
+                    # Not an edit of the listing, so leave its "last changed" time alone.
+                    .values(view_count=Product.view_count + 1, updated_at=Product.updated_at)
                     .execution_options(synchronize_session=False)
                 )
 
     # Attach this browser's anonymous history to the account the first time we see them signed in.
-    if user_id and await redis_client.set(
-        f"merged:{body.session_id}:{user_id}", 1, ex=86400, nx=True
+    if (
+        user_id
+        and remember
+        and await redis_client.set(f"merged:{body.session_id}:{user_id}", 1, ex=86400, nx=True)
     ):
         await session.execute(
             update(UserEvent)
@@ -69,6 +82,8 @@ async def track(body: EventBatch, request: Request, session: SessionDep, user: O
             .values(user_id=user_id)
         )
     await session.commit()
+    if remember:
+        await recommendations.touch(user_id, body.session_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
@@ -79,17 +94,13 @@ async def recently_viewed(
     session_id: Annotated[UUID | None, Query()] = None,
     limit: Annotated[int, Query(ge=1, le=24)] = 12,
 ) -> list[ProductCard]:
-    who = []
-    if user:
-        who.append(UserEvent.user_id == user.id)
-    if session_id:
-        who.append(UserEvent.session_id == session_id)
-    if not who:
+    mine = recommendations.Visitor(user, session_id).history()
+    if mine is None:
         return []
     last_seen = (
         select(UserEvent.product_id, func.max(UserEvent.created_at).label("seen"))
         .where(
-            or_(*who),
+            mine,
             UserEvent.event_type == EventType.VIEW_PRODUCT,
             UserEvent.product_id.is_not(None),
         )
@@ -109,4 +120,4 @@ async def recently_viewed(
             .limit(limit)
         )
     ).all()
-    return await _cards(session, rows)
+    return await product_cards.cards(session, rows)

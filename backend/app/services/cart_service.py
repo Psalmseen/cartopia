@@ -125,6 +125,7 @@ async def build_view(
         price_changed = w.price_seen is not None and w.price_seen != v.price
         line = CartLine(
             variant_id=v.id,
+            product_id=p.id,
             product_slug=p.slug,
             title=p.title,
             variant_label=variant_label(v.option_values, p.options),

@@ -325,6 +325,111 @@
         }
       }
     },
+    "/api/v1/me/personalization": {
+      "get": {
+        "tags": [
+          "me"
+        ],
+        "summary": "Personalization",
+        "operationId": "personalization_api_v1_me_personalization_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonalizationOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "me"
+        ],
+        "summary": "Set Personalization",
+        "operationId": "set_personalization_api_v1_me_personalization_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonalizationUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonalizationOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/personalization/history": {
+      "delete": {
+        "tags": [
+          "me"
+        ],
+        "summary": "Clear History",
+        "operationId": "clear_history_api_v1_me_personalization_history_delete",
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "This browser's visitor id",
+              "title": "Session Id"
+            },
+            "description": "This browser's visitor id"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/sellers/slug-availability": {
       "get": {
         "tags": [
@@ -7931,6 +8036,113 @@
           }
         }
       }
+    },
+    "/api/v1/recommendations": {
+      "get": {
+        "tags": [
+          "recommendations"
+        ],
+        "summary": "Recommendations",
+        "operationId": "recommendations_api_v1_recommendations_get",
+        "parameters": [
+          {
+            "name": "context",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "home",
+                "product",
+                "cart"
+              ],
+              "type": "string",
+              "default": "home",
+              "title": "Context"
+            }
+          },
+          {
+            "name": "product",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "maxItems": 20
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The product being viewed, or the cart's products",
+              "title": "Product"
+            },
+            "description": "The product being viewed, or the cart's products"
+          },
+          {
+            "name": "store",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 40
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only this store's products",
+              "title": "Store"
+            },
+            "description": "Only this store's products"
+          },
+          {
+            "name": "x-session-id",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Session-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Recommendations"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -8876,6 +9088,11 @@
             "format": "uuid",
             "title": "Variant Id"
           },
+          "product_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Product Id"
+          },
           "product_slug": {
             "type": "string",
             "title": "Product Slug"
@@ -8949,6 +9166,7 @@
         "type": "object",
         "required": [
           "variant_id",
+          "product_id",
           "product_slug",
           "title",
           "variant_label",
@@ -10540,7 +10758,17 @@
       "EventIn": {
         "properties": {
           "type": {
-            "$ref": "#/components/schemas/EventType"
+            "type": "string",
+            "enum": [
+              "view_product",
+              "view_category",
+              "view_store",
+              "search",
+              "click_suggestion",
+              "share_product",
+              "add_to_cart"
+            ],
+            "title": "Type"
           },
           "product_id": {
             "anyOf": [
@@ -10589,22 +10817,6 @@
           "type"
         ],
         "title": "EventIn"
-      },
-      "EventType": {
-        "type": "string",
-        "enum": [
-          "view_product",
-          "view_category",
-          "view_store",
-          "search",
-          "click_suggestion",
-          "share_product",
-          "wishlist_add",
-          "add_to_cart",
-          "purchase",
-          "review"
-        ],
-        "title": "EventType"
       },
       "EvidenceOut": {
         "properties": {
@@ -12035,6 +12247,37 @@
         ],
         "title": "PayoutSummary"
       },
+      "PersonalizationOut": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "history": {
+            "type": "integer",
+            "title": "History"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled",
+          "history"
+        ],
+        "title": "PersonalizationOut"
+      },
+      "PersonalizationUpdate": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled"
+        ],
+        "title": "PersonalizationUpdate"
+      },
       "PlanOut": {
         "properties": {
           "status": {
@@ -13392,6 +13635,43 @@
         ],
         "title": "QuoteStatus"
       },
+      "Rail": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "subtitle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subtitle"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ProductCard"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "title",
+          "items"
+        ],
+        "title": "Rail"
+      },
       "RatingSummary": {
         "properties": {
           "average": {
@@ -13481,6 +13761,22 @@
           "reason"
         ],
         "title": "ReasonIn"
+      },
+      "Recommendations": {
+        "properties": {
+          "rails": {
+            "items": {
+              "$ref": "#/components/schemas/Rail"
+            },
+            "type": "array",
+            "title": "Rails"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rails"
+        ],
+        "title": "Recommendations"
       },
       "RefundStatus": {
         "type": "string",

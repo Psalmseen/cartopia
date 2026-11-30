@@ -23,6 +23,9 @@ class EventType(StrEnum):
     ADD_TO_CART = "add_to_cart"
     PURCHASE = "purchase"
     REVIEW = "review"
+    CHAT_STARTED = "chat_started"  # asked a seller about a product
+    AVAILABILITY_ASKED = "availability_asked"
+    OFFER_MADE = "offer_made"
 
 
 class UserEvent(Base):

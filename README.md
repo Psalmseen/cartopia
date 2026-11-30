@@ -62,7 +62,7 @@ PAYSTACK_SECRET_KEY=sk_test_...
 - Point the Paystack dashboard's webhook at `<API URL>/api/v1/payments/webhook`. Paystack can't reach `localhost`, so use a tunnel; without one, the scheduled reconcile job still picks payments up.
 - Turn off OTP for transfers in the Paystack dashboard, or automatic payouts will stall.
 
-Scheduled jobs (payment reconciliation, order expiry, auto-confirm, order completion, payouts, refunds) run in the worker. To run them all once:
+Scheduled jobs (payment reconciliation, order expiry, auto-confirm, order completion, payouts, refunds, recommendation builds) run in the worker. To run them all once:
 
 ```bash
 docker compose exec api python -m scripts.run_jobs

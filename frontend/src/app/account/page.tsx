@@ -1,6 +1,6 @@
 "use client";
 
-import { MapPin, Package, Store, Star, Undo2, ShieldAlert } from "lucide-react";
+import { MapPin, Package, ShieldAlert, SlidersHorizontal, Star, Store, Undo2 } from "lucide-react";
 import Link from "next/link";
 
 import { ProfileForm } from "@/components/account/profile-form";
@@ -24,6 +24,7 @@ export default function AccountPage() {
             ["/account/returns", "My returns", Undo2],
             ["/account/disputes", "Problem reports", ShieldAlert],
             ["/account/addresses", "Addresses", MapPin],
+            ["/account/settings", "Privacy & suggestions", SlidersHorizontal],
           ] as const
         ).map(([href, label, Icon]) => (
           <Link key={href} href={href}>

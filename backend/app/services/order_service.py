@@ -30,7 +30,6 @@ from app.models import (
     Return,
     SellerOrder,
     User,
-    UserEvent,
 )
 from app.models.user_event import EventType
 from app.services import (
@@ -42,6 +41,7 @@ from app.services import (
     review_service,
     stock,
 )
+from app.services import recommendation_service as recommendations
 from app.services.catalog_service import variant_label
 from app.services.errors import OrderError
 from app.services.platform import (
@@ -403,14 +403,12 @@ async def mark_paid(session: AsyncSession, order: Order, payment: Payment, outbo
         for item in so.items:
             if item.variant_id:
                 bought[item.variant_id] = bought.get(item.variant_id, 0) + item.quantity
-            session.add(
-                UserEvent(
-                    user_id=order.buyer_id,
-                    session_id=order.buyer_id,
-                    event_type=EventType.PURCHASE,
-                    product_id=item.product_id,
-                    properties={"order": order.reference, "quantity": item.quantity},
-                )
+            await recommendations.record(
+                session,
+                order.buyer_id,
+                EventType.PURCHASE,
+                product_id=item.product_id,
+                properties={"order": order.reference, "quantity": item.quantity},
             )
     if order.quote_id is not None:
         bought = {}  # bought from a quote, not from the cart

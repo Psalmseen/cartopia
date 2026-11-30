@@ -185,6 +185,41 @@ export interface paths {
         patch: operations["update_me_api_v1_me_patch"];
         trace?: never;
     };
+    "/api/v1/me/personalization": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Personalization */
+        get: operations["personalization_api_v1_me_personalization_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Set Personalization */
+        patch: operations["set_personalization_api_v1_me_personalization_patch"];
+        trace?: never;
+    };
+    "/api/v1/me/personalization/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Clear History */
+        delete: operations["clear_history_api_v1_me_personalization_history_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sellers/slug-availability": {
         parameters: {
             query?: never;
@@ -2926,6 +2961,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/recommendations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Recommendations */
+        get: operations["recommendations_api_v1_recommendations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3288,6 +3340,11 @@ export interface components {
              * Format: uuid
              */
             variant_id: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
             /** Product Slug */
             product_slug: string;
             /** Title */
@@ -3920,7 +3977,11 @@ export interface components {
         };
         /** EventIn */
         EventIn: {
-            type: components["schemas"]["EventType"];
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "view_product" | "view_category" | "view_store" | "search" | "click_suggestion" | "share_product" | "add_to_cart";
             /** Product Id */
             product_id?: string | null;
             /** Category Id */
@@ -3932,11 +3993,6 @@ export interface components {
                 [key: string]: unknown;
             };
         };
-        /**
-         * EventType
-         * @enum {string}
-         */
-        EventType: "view_product" | "view_category" | "view_store" | "search" | "click_suggestion" | "share_product" | "wishlist_add" | "add_to_cart" | "purchase" | "review";
         /** EvidenceOut */
         EvidenceOut: {
             /**
@@ -4516,6 +4572,18 @@ export interface components {
             /** Rows */
             rows: components["schemas"]["PayoutRow"][];
         };
+        /** PersonalizationOut */
+        PersonalizationOut: {
+            /** Enabled */
+            enabled: boolean;
+            /** History */
+            history: number;
+        };
+        /** PersonalizationUpdate */
+        PersonalizationUpdate: {
+            /** Enabled */
+            enabled: boolean;
+        };
         /** PlanOut */
         PlanOut: {
             status: components["schemas"]["PlanStatus"];
@@ -5011,6 +5079,17 @@ export interface components {
          * @enum {string}
          */
         QuoteStatus: "active" | "checkout" | "used" | "expired" | "cancelled";
+        /** Rail */
+        Rail: {
+            /** Key */
+            key: string;
+            /** Title */
+            title: string;
+            /** Subtitle */
+            subtitle?: string | null;
+            /** Items */
+            items: components["schemas"]["ProductCard"][];
+        };
         /** RatingSummary */
         RatingSummary: {
             /** Average */
@@ -5046,6 +5125,11 @@ export interface components {
         ReasonIn: {
             /** Reason */
             reason: string;
+        };
+        /** Recommendations */
+        Recommendations: {
+            /** Rails */
+            rails: components["schemas"]["Rail"][];
         };
         /**
          * RefundStatus
@@ -6402,6 +6486,89 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["MeOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    personalization_api_v1_me_personalization_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonalizationOut"];
+                };
+            };
+        };
+    };
+    set_personalization_api_v1_me_personalization_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PersonalizationUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PersonalizationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    clear_history_api_v1_me_personalization_history_delete: {
+        parameters: {
+            query?: {
+                /** @description This browser's visitor id */
+                session_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -11574,6 +11741,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DisputeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recommendations_api_v1_recommendations_get: {
+        parameters: {
+            query?: {
+                context?: "home" | "product" | "cart";
+                /** @description The product being viewed, or the cart's products */
+                product?: string[] | null;
+                /** @description Only this store's products */
+                store?: string | null;
+            };
+            header?: {
+                "x-session-id"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Recommendations"];
                 };
             };
             /** @description Validation Error */

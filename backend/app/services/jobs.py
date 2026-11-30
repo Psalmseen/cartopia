@@ -41,6 +41,7 @@ from app.services import (
     payout_service,
     paystack,
     quote_service,
+    recommendation_service,
     return_service,
 )
 from app.services.errors import OrderError
@@ -340,6 +341,24 @@ async def process_refunds() -> int:
     return len(ids)
 
 
+async def refresh_embeddings() -> int:
+    """Describe new and edited products for "similar items"."""
+    total = 0
+    while True:
+        async with SessionLocal() as session:
+            done = await recommendation_service.refresh_embeddings(session)
+        total += done
+        if done < 500:
+            return total
+
+
+async def build_recommendations() -> int:
+    """The nightly "shoppers like you" rebuild."""
+    await refresh_embeddings()
+    async with SessionLocal() as session:
+        return await recommendation_service.build_collaborative(session)
+
+
 async def run_all() -> dict[str, int]:
     """In dependency order, for the ops script and tests."""
     return {
@@ -357,4 +376,5 @@ async def run_all() -> dict[str, int]:
         "completed": await complete_orders(),
         "payouts": await process_payouts(),
         "refunds": await process_refunds(),
+        "recommendations": await build_recommendations(),
     }

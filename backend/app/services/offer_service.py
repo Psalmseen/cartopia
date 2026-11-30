@@ -6,8 +6,9 @@ from uuid import UUID, uuid4
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Offer, OfferStatus, ProductVariant, Quote, QuoteSource, User
+from app.models import EventType, Offer, OfferStatus, ProductVariant, Quote, QuoteSource, User
 from app.services import chat_service, quote_service
+from app.services import recommendation_service as recommendations
 from app.services.availability_service import lock_thread, open_thread
 from app.services.errors import OrderError
 from app.services.platform import Outbox, audit, get_settings, naira
@@ -135,6 +136,9 @@ async def create(
         raise OrderError("There's already an offer waiting for an answer in this chat")
     if await quote_service.open_for(session, buyer.id, variant.id):
         raise OrderError("You already have a locked price for this item. Check your chat.")
+    await recommendations.record(
+        session, buyer.id, EventType.OFFER_MADE, product_id=variant.product_id
+    )
     return await _place(
         session,
         outbox,

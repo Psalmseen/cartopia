@@ -4,7 +4,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
-from app.models import EventType, FulfilmentType, ProductCondition
+from app.models import FulfilmentType, ProductCondition
 
 SortOption = Literal[
     "recommended", "relevance", "newest", "price_asc", "price_desc", "popular", "rating"
@@ -71,8 +71,20 @@ class Suggestion(BaseModel):
     hint: str | None = None
 
 
+# What a browser may report. Purchases, reviews and the like are recorded by the server itself.
+ClientEventType = Literal[
+    "view_product",
+    "view_category",
+    "view_store",
+    "search",
+    "click_suggestion",
+    "share_product",
+    "add_to_cart",
+]
+
+
 class EventIn(BaseModel):
-    type: EventType
+    type: ClientEventType
     product_id: UUID | None = None
     category_id: UUID | None = None
     query: str | None = Field(default=None, max_length=200)

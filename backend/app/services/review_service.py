@@ -21,9 +21,9 @@ from app.models import (
     SellerOrder,
     SellerProfile,
     User,
-    UserEvent,
 )
 from app.schemas.review import ReviewedItem, ReviewOut, ReviewPhoto
+from app.services import recommendation_service as recommendations
 from app.services.chat_service import buyer_display_name
 from app.services.errors import OrderError
 from app.services.platform import Outbox, audit
@@ -237,14 +237,12 @@ async def create(
     )
     if prompt:
         prompt.status = PromptStatus.SUBMITTED
-    session.add(
-        UserEvent(
-            user_id=buyer.id,
-            session_id=buyer.id,
-            event_type=EventType.REVIEW,
-            product_id=item.product_id,
-            properties={"rating": rating},
-        )
+    await recommendations.record(
+        session,
+        buyer.id,
+        EventType.REVIEW,
+        product_id=item.product_id,
+        properties={"rating": rating},
     )
     seller = await session.get(SellerProfile, so.seller_id)
     await outbox.add(

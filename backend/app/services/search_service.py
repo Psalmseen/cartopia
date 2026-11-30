@@ -1,10 +1,9 @@
 """Marketplace listing, search, facets and autocomplete (plan §5.1)."""
 
 from dataclasses import dataclass, field
-from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
-from sqlalchemy import Select, and_, case, func, literal, or_, select
+from sqlalchemy import Select, and_, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.storage import public_url
@@ -15,19 +14,17 @@ from app.models import (
     ProductCondition,
     ProductImage,
     ProductStatus,
-    ProductVariant,
     SellerProfile,
-    UserEvent,
     VerificationStatus,
 )
 from app.schemas.marketplace import (
     Facets,
     FacetValue,
-    ProductCard,
     ProductSearchResult,
     SortOption,
     Suggestion,
 )
+from app.services import product_cards, recommendation_service
 
 CONDITION_LABELS = {"new": "Brand new", "used": "Used (Tokunbo)", "refurbished": "Refurbished"}
 FULFILMENT_LABELS = {"in_stock": "In stock", "on_request": "Pre-order"}
@@ -118,39 +115,10 @@ async def category_ids_for_slug(
     return cat, [cat.id]
 
 
-async def category_affinity(
-    session: AsyncSession, user_id: UUID | None, session_id: UUID | None
-) -> dict[UUID, int]:
-    """Categories this visitor engaged with recently (views weigh 1, searches clicks 2)."""
-    who = []
-    if user_id:
-        who.append(UserEvent.user_id == user_id)
-    if session_id:
-        who.append(UserEvent.session_id == session_id)
-    if not who:
-        return {}
-    cat = func.coalesce(UserEvent.category_id, Product.category_id)
-    rows = await session.execute(
-        select(cat, func.count())
-        .select_from(UserEvent)
-        .outerjoin(Product, Product.id == UserEvent.product_id)
-        .where(
-            or_(*who),
-            UserEvent.created_at >= datetime.now(UTC) - timedelta(days=30),
-            cat.is_not(None),
-        )
-        .group_by(cat)
-        .order_by(func.count().desc())
-        .limit(8)
-    )
-    return {c: n for c, n in rows}
-
-
 async def search_products(
     session: AsyncSession,
     p: SearchParams,
-    user_id: UUID | None = None,
-    session_id: UUID | None = None,
+    visitor: recommendation_service.Visitor | None = None,
 ) -> ProductSearchResult:
     sort: SortOption = p.sort or ("relevance" if p.q else "recommended")
     if sort == "relevance" and not p.q:
@@ -182,17 +150,13 @@ async def search_products(
         ]
     elif sort == "popular":
         order = [Product.view_count.desc(), Product.published_at.desc()]
-    else:  # recommended: personalised by category affinity, then popularity
-        affinity = await category_affinity(session, user_id, session_id)
-        if affinity:
-            personalized = True
-            boost = case(
-                *[(Product.category_id == cid, literal(n)) for cid, n in affinity.items()],
-                else_=literal(0),
-            )
-            order = [func.ln(boost + 1).desc(), popularity.desc(), Product.published_at.desc()]
-        else:
+    else:  # recommended: what this visitor tends to look at, then popularity
+        ranking = await recommendation_service.ranking(session, visitor) if visitor else None
+        if ranking is None:
             order = [popularity.desc(), Product.published_at.desc()]
+        else:
+            personalized = True
+            order = [ranking.desc(), popularity.desc(), Product.published_at.desc()]
 
     limit = max(1, min(p.limit, 60))
     page = max(1, p.page)
@@ -205,7 +169,7 @@ async def search_products(
             .offset((page - 1) * limit)
         )
     ).all()
-    cards = await _cards(session, rows)
+    cards = await product_cards.cards(session, rows)
 
     return ProductSearchResult(
         items=cards,
@@ -216,59 +180,6 @@ async def search_products(
         facets=await _facets(session, p),
         personalized=personalized,
     )
-
-
-async def _cards(session: AsyncSession, rows) -> list[ProductCard]:
-    ids = [prod.id for prod, _ in rows]
-    if not ids:
-        return []
-    covers = dict(
-        (
-            await session.execute(
-                select(ProductImage.product_id, ProductImage.key_thumb).where(
-                    ProductImage.product_id.in_(ids), ProductImage.position == 0
-                )
-            )
-        ).all()
-    )
-    variant_stats = {
-        pid: (compare, updated)
-        for pid, compare, updated in (
-            await session.execute(
-                select(
-                    ProductVariant.product_id,
-                    func.max(ProductVariant.compare_at_price),
-                    func.max(ProductVariant.price_updated_at),
-                )
-                .where(ProductVariant.product_id.in_(ids), ProductVariant.is_active)
-                .group_by(ProductVariant.product_id)
-            )
-        ).all()
-    }
-    return [
-        ProductCard(
-            id=prod.id,
-            slug=prod.slug,
-            title=prod.title,
-            thumb_url=public_url(covers[prod.id]) if prod.id in covers else None,
-            price_min=prod.price_min or 0,
-            price_max=prod.price_max or 0,
-            compare_at_price=variant_stats.get(prod.id, (None, None))[0],
-            condition=prod.condition,
-            fulfilment_type=prod.fulfilment_type,
-            lead_time_days=prod.lead_time_days,
-            is_negotiable=prod.is_negotiable,
-            allow_instalments=prod.allow_instalments,
-            in_stock=prod.in_stock,
-            rating_avg=float(prod.rating_avg) if prod.rating_avg is not None else None,
-            rating_count=prod.rating_count,
-            price_updated_at=variant_stats.get(prod.id, (None, None))[1],
-            store_name=seller.store_name,
-            store_slug=seller.slug,
-            store_state=seller.state,
-        )
-        for prod, seller in rows
-    ]
 
 
 async def _facets(session: AsyncSession, p: SearchParams) -> Facets:

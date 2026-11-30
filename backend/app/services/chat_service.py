@@ -14,6 +14,7 @@ from app.core.config import settings
 from app.core.storage import public_url
 from app.models import (
     Conversation,
+    EventType,
     Message,
     MessageType,
     NotificationCategory,
@@ -32,6 +33,7 @@ from app.schemas.chat import (
     Side,
 )
 from app.services import notification_service, safety
+from app.services import recommendation_service as recommendations
 
 CARD_TYPES = (MessageType.REQUEST, MessageType.OFFER, MessageType.QUOTE)
 
@@ -371,6 +373,12 @@ async def send(
             )
             session.add(new[-1])
             await session.flush()
+            await recommendations.record(
+                session,
+                user.id,
+                EventType.CHAT_STARTED,
+                product_id=UUID(card["product_id"]),
+            )
 
     message = Message(
         conversation_id=c.id,

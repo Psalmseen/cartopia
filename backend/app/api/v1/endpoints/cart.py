@@ -7,9 +7,10 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException, Query
 
 from app.api.deps import CurrentUser, OptionalUser, SessionDep
-from app.models import EventType, UserEvent
+from app.models import EventType
 from app.schemas.commerce import CartItemsIn, CartMergeResult, CartSetIn, CartView
 from app.services import cart_service as cart
+from app.services import recommendation_service as recommendations
 
 router = APIRouter(prefix="/cart", tags=["cart"])
 
@@ -40,14 +41,12 @@ async def set_item(body: CartSetIn, user: CurrentUser, session: SessionDep, stor
     except cart.CartError as e:
         raise _http(e) from None
     variant = (await cart.load_variants(session, [body.variant_id]))[body.variant_id]
-    session.add(
-        UserEvent(
-            user_id=user.id,
-            session_id=user.id,
-            event_type=EventType.ADD_TO_CART,
-            product_id=variant.product_id,
-            category_id=variant.product.category_id,
-        )
+    await recommendations.record(
+        session,
+        user.id,
+        EventType.ADD_TO_CART,
+        product_id=variant.product_id,
+        category_id=variant.product.category_id,
     )
     await session.commit()
     return await cart.view_for(session, user, store)
