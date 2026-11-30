@@ -14,13 +14,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.models import (
+    OPEN_DISPUTE,
     OPEN_RETURN,
+    Dispute,
     FulfilmentStatus,
-    LedgerType,
     OrderItem,
-    Payment,
-    PaymentStatus,
-    Refund,
+    Remedy,
     Return,
     ReturnItem,
     ReturnReason,
@@ -29,7 +28,7 @@ from app.models import (
     SellerProfile,
     User,
 )
-from app.services import ledger, order_service
+from app.services import order_service, refund_service
 from app.services.errors import OrderError
 from app.services.platform import Outbox, audit, get_settings, naira, notify_admins
 
@@ -43,13 +42,24 @@ def now() -> datetime:
     return datetime.now(UTC)
 
 
+def _reference() -> str:
+    return "RT-" + "".join(secrets.choice(order_service.REFERENCE_ALPHABET) for _ in range(8))
+
+
 def open_return(so: SellerOrder) -> Return | None:
     return next((r for r in so.returns if r.status in OPEN_RETURN), None)
 
 
+COMPENSATED = (Remedy.REFUND, Remedy.PARTIAL_REFUND)
+
+
 def used_quantities(so: SellerOrder) -> dict[UUID, int]:
-    """How many of each item are already in a return."""
+    """How many of each item are already in a return, or were paid for through a dispute."""
     used: dict[UUID, int] = {}
+    disputed: list[Dispute] = [d for d in so.disputes if d.resolution in COMPENSATED]
+    for d in disputed:
+        for item in d.items:
+            used[item.order_item_id] = used.get(item.order_item_id, 0) + item.quantity
     for r in so.returns:
         if r.status in RELEASES_ITEMS:
             continue
@@ -75,6 +85,8 @@ def problem_with(so: SellerOrder, window_days: int) -> str | None:
         return "You reported this order as not received"
     if open_return(so):
         return "A return is already open for this order"
+    if any(d.status in OPEN_DISPUTE for d in so.disputes):
+        return "A problem report is open for this order"
     if so.status == FulfilmentStatus.COMPLETED or now() > return_by(so, window_days):
         return f"The {window_days}-day return window has closed"
     left = left_to_return(so)
@@ -193,8 +205,7 @@ async def request(
     amount = sum(by_id[i].unit_price * q for i, q in lines.items())
     r = Return(
         id=uuid4(),
-        reference="RT-"
-        + "".join(secrets.choice(order_service.REFERENCE_ALPHABET) for _ in range(8)),
+        reference=_reference(),
         seller_order_id=so.id,
         buyer_id=buyer.id,
         seller_id=so.seller_id,
@@ -244,17 +255,50 @@ async def approve(
         None if actor_id else "Approved automatically: no reply from the seller",
         deadline="return_ship_days",
     )
+    who = "The seller pays" if r.fault else "You pay"
     await _tell_buyer(
         session,
         outbox,
         r,
         "Return approved: send it back",
-        f"Send it by {r.deadline_at:%d %b}. You pay the delivery for this return.",
+        f"Send it by {r.deadline_at:%d %b}. {who} the delivery for this return.",
     )
     if actor_id is None:
         await _tell_seller(
             session, outbox, r, f"{r.reference} approved automatically", "No reply in time."
         )
+
+
+async def open_fault_return(
+    session: AsyncSession,
+    outbox: Outbox,
+    so: SellerOrder,
+    dispute: Dispute,
+    actor_id: UUID,
+) -> Return:
+    """The seller's fault is settled: an approved return the seller pays delivery for."""
+    by_id = {i.id: i for i in so.items}
+    r = Return(
+        id=uuid4(),
+        reference=_reference(),
+        seller_order_id=so.id,
+        buyer_id=dispute.buyer_id,
+        seller_id=so.seller_id,
+        status=S.REQUESTED,
+        reason=ReturnReason.FAULTY,
+        comment=f"From problem report {dispute.reference}",
+        fault=True,
+        dispute_id=dispute.id,
+        refund_amount=sum(by_id[i.order_item_id].unit_price * i.quantity for i in dispute.items),
+        items=[
+            ReturnItem(order_item_id=i.order_item_id, quantity=i.quantity) for i in dispute.items
+        ],
+    )
+    session.add(r)
+    audit(session, "return", r.id, None, S.REQUESTED.value, actor_id, r.comment)
+    await session.flush()
+    await approve(session, outbox, r, actor_id)
+    return r
 
 
 async def reject(
@@ -406,43 +450,14 @@ async def refund(
 ) -> None:
     """Send the returned items' value back to the charges that took it, and take it (less the
     commission) out of what's held for the seller. A shortfall becomes the seller's debt."""
-    commission = await _commission_share(session, r, so)
-    refunded_whole = select(Refund.payment_id).where(Refund.seller_order_id.is_(None))
-    payments = list(
-        await session.scalars(
-            select(Payment)
-            .where(
-                Payment.order_id == so.order_id,
-                Payment.status == PaymentStatus.SUCCESS,
-                Payment.id.not_in(refunded_whole),
-            )
-            .order_by(Payment.paid_at)
-        )
+    r.refund_amount = await refund_service.give_back(
+        session,
+        so,
+        r.refund_amount,
+        f"Return {r.reference}",
+        commission=await _commission_share(session, r, so),
+        return_id=r.id,
     )
-    if so.plan is None:
-        payments = payments[:1]  # one payment can cover several stores
-    remaining = r.refund_amount
-    for payment in reversed(payments):  # newest first
-        already = await session.scalar(
-            select(func.coalesce(func.sum(Refund.amount), 0)).where(Refund.payment_id == payment.id)
-        )
-        amount = min(payment.amount - already, remaining)
-        if amount <= 0:
-            continue
-        row = Refund(
-            payment_id=payment.id,
-            seller_order_id=so.id,
-            return_id=r.id,
-            amount=amount,
-            reason=f"Return {r.reference}",
-        )
-        session.add(row)
-        await session.flush()
-        await ledger.record(session, so, LedgerType.REFUND, -amount, str(row.id))
-        remaining -= amount
-    if remaining:
-        raise OrderError("The payments for this order don't cover this refund")
-    await ledger.record(session, so, LedgerType.COMMISSION_REVERSAL, commission, f"return:{r.id}")
     await _move(session, r, S.REFUNDED, actor_id, note)
     await _tell_buyer(
         session,

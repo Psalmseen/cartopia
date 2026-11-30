@@ -9,6 +9,7 @@ from app.api.v1.endpoints import (
     cart,
     checkout,
     conversations,
+    disputes,
     events,
     health,
     notifications,
@@ -51,5 +52,6 @@ for module in (
     quotes,
     reviews,
     returns,
+    disputes,
 ):
     api_router.include_router(module.router)

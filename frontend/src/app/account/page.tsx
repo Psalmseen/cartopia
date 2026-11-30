@@ -1,6 +1,6 @@
 "use client";
 
-import { MapPin, Package, Store, Star, Undo2 } from "lucide-react";
+import { MapPin, Package, Store, Star, Undo2, ShieldAlert } from "lucide-react";
 import Link from "next/link";
 
 import { ProfileForm } from "@/components/account/profile-form";
@@ -22,6 +22,7 @@ export default function AccountPage() {
             ["/account/orders", "My orders", Package],
             ["/account/reviews", "My reviews", Star],
             ["/account/returns", "My returns", Undo2],
+            ["/account/disputes", "Problem reports", ShieldAlert],
             ["/account/addresses", "Addresses", MapPin],
           ] as const
         ).map(([href, label, Icon]) => (

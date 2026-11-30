@@ -47,6 +47,12 @@ export function AdminArea({ children }: { children: React.ReactNode }) {
                   Reviews
                 </Link>
                 <Link
+                  href="/admin/disputes"
+                  className="hover:bg-surface-muted rounded-md px-3 py-1.5 font-medium"
+                >
+                  Disputes
+                </Link>
+                <Link
                   href="/admin/orders"
                   className="hover:bg-surface-muted rounded-md px-3 py-1.5 font-medium"
                 >

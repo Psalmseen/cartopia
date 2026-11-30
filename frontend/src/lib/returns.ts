@@ -31,6 +31,7 @@ export const RETURN_REASONS: Record<ReturnReason, string> = {
   changed_mind: "I changed my mind",
   not_needed: "I no longer need it",
   other: "Something else",
+  faulty: "Faulty or wrong item",
 };
 
 export function useReturnOptions(sellerOrderId: string) {

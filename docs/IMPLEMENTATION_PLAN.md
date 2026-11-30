@@ -429,7 +429,7 @@ Global components: `PersonaSwitcher`, `BottomTabBar` (mobile), `InstallPrompt`, 
 | 6 | **Cart, checkout, escrow & orders** ✅ | Cart with price re-check (seller-scoped on storefronts), branded storefront checkout, Paystack charge + webhooks, escrow + ledger, commission rules, payouts via Transfer, shipping/delivery statuses, auto-confirm job | A full in-stock purchase from a storefront ends in payout to the seller |
 | 7 | **Availability, offers & instalments** ✅ | Availability requests → quotes, offers/counters → quotes, `min_offer_price`, sourcing statuses + early release, instalment plans, reminders, default handling, cancellation fee | A pre-order item that was negotiated and paid in 2 instalments is delivered and paid out correctly |
 | 8 | **Reviews** ✅ | Review prompts + modal, reviews, seller replies | A delivered item triggers the modal |
-| 9 | **Returns** | Return state machine, wizard, seller queue, refunds (incl. per-instalment), escrow freeze | A no-fault return is refunded correctly |
+| 9 | **Returns** ✅ | Return state machine, wizard, seller queue, refunds (incl. per-instalment), escrow freeze | A no-fault return is refunded correctly |
 | 10 | **Disputes** | Dispute state machine, thread/evidence, escalation, admin console with chat view, dispute → return | A dent claim → accepted → return → refund |
 | 11 | **Recommendations** | T1 rails + personalized sort → T2 pgvector → T3 collaborative filtering | "For you" differs meaningfully between users |
 | 12 | **Premium storefronts** | Section builder with live preview + draft/publish, plans + Paystack Subscriptions, custom domains (DNS verification, Caddy on-demand TLS, cross-domain sign-in handoff), lapse handling | A premium seller's store runs on their own domain with a custom layout |
@@ -504,6 +504,18 @@ Phase 5 can run alongside Phases 2–4. Phase 7 needs Phases 5 and 6. Phase 12 n
 | One at a time | One open return per seller order; the payout waits while it is open |
 | Non-returnable | Sellers switch returns off per product; the setting is fixed on each order |
 | Stock | Returned items aren't put back on sale automatically; the seller adjusts stock |
+
+### Choices made while building Phase 10 (open to change)
+
+| Topic | What the app does |
+|---|---|
+| Evidence | Required for problems with delivered items (not for "never arrived"). Photos are re-encoded; videos (MP4, MOV, WebM up to 30 MB) are stored as uploaded, including any location data in them |
+| Window | The same as returns: within the return window after delivery |
+| Seller accepts | Delivered items: an approved return the seller pays delivery for, refunded after inspection. Never arrived: refunded at once |
+| Offers | A partial refund or a replacement. The buyer accepts or asks Cartopia to decide |
+| Silence | Seller (72h): escalated. Buyer on a refusal: closed. Buyer on an offer: escalated. Replacement not sent: escalated; sent and unanswered: treated as received. All admin-set |
+| Admin ruling | For the buyer: return and refund, refund without return, or partial refund. For the seller: closed |
+| "Not received" | Now opens a report the seller answers first; admins see it if it's contested or ignored |
 
 ---
 

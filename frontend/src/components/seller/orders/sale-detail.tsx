@@ -4,6 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { use, useState } from "react";
 
+import { DisputeStatusBadge } from "@/components/disputes/dispute-list";
 import { AddressBlock } from "@/components/orders/address-block";
 import { OrderItemList } from "@/components/orders/item-list";
 import { ReasonDialog } from "@/components/orders/reason-dialog";
@@ -72,6 +73,16 @@ export function SaleDetail({ params }: { params: Promise<{ id: string }> }) {
           {formatNaira(o.plan.fee_amount)} cancellation fee, less Cartopia&apos;s commission on it.
         </Alert>
       )}
+      {o.disputes.map((d) => (
+        <Link
+          key={d.id}
+          href={`/seller/disputes/${d.id}`}
+          className="border-border bg-surface hover:bg-surface-muted flex items-center justify-between gap-2 rounded-md border p-3 text-sm"
+        >
+          <span className="font-medium">Problem report {d.reference}</span>
+          <DisputeStatusBadge status={d.status} />
+        </Link>
+      ))}
       {o.returns.map((r) => (
         <Link
           key={r.id}

@@ -554,7 +554,12 @@ async def test_auto_confirm_and_not_received(shop: Shop, gateway: FakeGateway) -
     assert await jobs.auto_confirm_deliveries() == 1
     mine = (await order(shop, order_id))["seller_orders"][0]
     assert mine["delivery_confirmed_by"] == "auto"
-    assert mine["actions"] == ["confirm_received", "report_not_received", "request_return"]
+    assert mine["actions"] == [
+        "confirm_received",
+        "report_not_received",
+        "request_return",
+        "open_dispute",
+    ]
 
     res = await shop.buyer.post(
         f"{API}/me/seller-orders/{so}/not-received", json={"reason": "Nothing arrived"}
@@ -562,12 +567,12 @@ async def test_auto_confirm_and_not_received(shop: Shop, gateway: FakeGateway) -
     assert res.status_code == 200, res.text
     await age(SellerOrder, "delivered_at", 30)
     assert await jobs.complete_orders() == 0  # paused: no payout while reported
-    [item] = (await shop.admin.get(f"{API}/admin/attention")).json()
-    assert (item["kind"], item["detail"]) == ("not_received", "Nothing arrived")
-    res = await shop.admin.post(
-        f"{API}/admin/seller-orders/{so}/refund", json={"reason": "Courier lost it"}
-    )
-    assert res.status_code == 204, res.text
+    # The report is a dispute now: the seller answers first.
+    [report] = res.json()["seller_orders"][0]["disputes"]
+    detail = (await shop.seller.get(f"{API}/disputes/{report['id']}")).json()
+    assert (detail["reason"], detail["description"]) == ("not_delivered", "Nothing arrived")
+    res = await shop.seller.post(f"{API}/disputes/{report['id']}/accept")
+    assert res.status_code == 200, res.text
     await jobs.process_refunds()
     assert await ledger(so) == {"sale": 3_000_000, "refund": -3_000_000}
     assert await stock(shop.variant("dress")) == 1  # lost goods aren't restocked

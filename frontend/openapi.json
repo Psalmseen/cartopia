@@ -2898,7 +2898,7 @@
           "chat"
         ],
         "summary": "Message Image",
-        "description": "Chat photos are private: only the two participants (or an admin reviewing a report).",
+        "description": "Chat photos are private: the two participants, or an admin reviewing a report or a\ndispute between them.",
         "operationId": "message_image_api_v1_conversations__conversation_id__messages__message_id__image_get",
         "parameters": [
           {
@@ -7083,6 +7083,854 @@
           }
         }
       }
+    },
+    "/api/v1/me/seller-orders/{seller_order_id}/dispute-options": {
+      "get": {
+        "tags": [
+          "disputes"
+        ],
+        "summary": "Options",
+        "operationId": "options_api_v1_me_seller_orders__seller_order_id__dispute_options_get",
+        "parameters": [
+          {
+            "name": "seller_order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Seller Order Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisputeOptions"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/disputes": {
+      "post": {
+        "tags": [
+          "disputes"
+        ],
+        "summary": "Open Dispute",
+        "description": "Report a problem, with photos or videos of it.",
+        "operationId": "open_dispute_api_v1_disputes_post",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_open_dispute_api_v1_disputes_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisputeOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/disputes": {
+      "get": {
+        "tags": [
+          "disputes"
+        ],
+        "summary": "Mine",
+        "operationId": "mine_api_v1_me_disputes_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DisputeSummary"
+                  },
+                  "type": "array",
+                  "title": "Response Mine Api V1 Me Disputes Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller/disputes": {
+      "get": {
+        "tags": [
+          "disputes"
+        ],
+        "summary": "Seller Queue",
+        "operationId": "seller_queue_api_v1_seller_disputes_get",
+        "parameters": [
+          {
+            "name": "open",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Open"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DisputeSummary"
+                  },
+                  "title": "Response Seller Queue Api V1 Seller Disputes Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/disputes": {
+      "get": {
+        "tags": [
+          "disputes"
+        ],
+        "summary": "Admin Queue",
+        "operationId": "admin_queue_api_v1_admin_disputes_get",
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "escalated",
+                "open",
+                "all"
+              ],
+              "type": "string",
+              "default": "escalated",
+              "title": "State"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DisputeSummary"
+                  },
+                  "title": "Response Admin Queue Api V1 Admin Disputes Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/disputes/{dispute_id}": {
+      "get": {
+        "tags": [
+          "disputes"
+        ],
+        "summary": "Detail",
+        "operationId": "detail_api_v1_disputes__dispute_id__get",
+        "parameters": [
+          {
+            "name": "dispute_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dispute Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisputeOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/disputes/{dispute_id}/evidence/{evidence_id}": {
+      "get": {
+        "tags": [
+          "disputes"
+        ],
+        "summary": "Evidence File",
+        "description": "Private: only the two parties and admins.",
+        "operationId": "evidence_file_api_v1_disputes__dispute_id__evidence__evidence_id__get",
+        "parameters": [
+          {
+            "name": "dispute_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dispute Id"
+            }
+          },
+          {
+            "name": "evidence_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Evidence Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/disputes/{dispute_id}/chat": {
+      "get": {
+        "tags": [
+          "disputes"
+        ],
+        "summary": "Related Chat",
+        "description": "The buyer's chat with the seller, read-only, as evidence.",
+        "operationId": "related_chat_api_v1_admin_disputes__dispute_id__chat_get",
+        "parameters": [
+          {
+            "name": "dispute_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dispute Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MessageOut"
+                  },
+                  "title": "Response Related Chat Api V1 Admin Disputes  Dispute Id  Chat Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/disputes/{dispute_id}/messages": {
+      "post": {
+        "tags": [
+          "disputes"
+        ],
+        "summary": "Post Message",
+        "operationId": "post_message_api_v1_disputes__dispute_id__messages_post",
+        "parameters": [
+          {
+            "name": "dispute_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dispute Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessageBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisputeOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/disputes/{dispute_id}/evidence": {
+      "post": {
+        "tags": [
+          "disputes"
+        ],
+        "summary": "Add Files",
+        "operationId": "add_files_api_v1_disputes__dispute_id__evidence_post",
+        "parameters": [
+          {
+            "name": "dispute_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dispute Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_add_files_api_v1_disputes__dispute_id__evidence_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisputeOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/disputes/{dispute_id}/accept": {
+      "post": {
+        "tags": [
+          "disputes"
+        ],
+        "summary": "Accept",
+        "description": "Seller: accept the report. Buyer: accept the seller's offer or answer.",
+        "operationId": "accept_api_v1_disputes__dispute_id__accept_post",
+        "parameters": [
+          {
+            "name": "dispute_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dispute Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisputeOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/disputes/{dispute_id}/propose": {
+      "post": {
+        "tags": [
+          "disputes"
+        ],
+        "summary": "Propose",
+        "operationId": "propose_api_v1_disputes__dispute_id__propose_post",
+        "parameters": [
+          {
+            "name": "dispute_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dispute Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProposeIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisputeOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/disputes/{dispute_id}/reject": {
+      "post": {
+        "tags": [
+          "disputes"
+        ],
+        "summary": "Reject",
+        "operationId": "reject_api_v1_disputes__dispute_id__reject_post",
+        "parameters": [
+          {
+            "name": "dispute_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dispute Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisputeOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/disputes/{dispute_id}/escalate": {
+      "post": {
+        "tags": [
+          "disputes"
+        ],
+        "summary": "Escalate",
+        "operationId": "escalate_api_v1_disputes__dispute_id__escalate_post",
+        "parameters": [
+          {
+            "name": "dispute_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dispute Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisputeOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/disputes/{dispute_id}/withdraw": {
+      "post": {
+        "tags": [
+          "disputes"
+        ],
+        "summary": "Withdraw",
+        "operationId": "withdraw_api_v1_disputes__dispute_id__withdraw_post",
+        "parameters": [
+          {
+            "name": "dispute_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dispute Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisputeOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/disputes/{dispute_id}/replacement-sent": {
+      "post": {
+        "tags": [
+          "disputes"
+        ],
+        "summary": "Replacement Sent",
+        "operationId": "replacement_sent_api_v1_disputes__dispute_id__replacement_sent_post",
+        "parameters": [
+          {
+            "name": "dispute_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dispute Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplacementIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisputeOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/disputes/{dispute_id}/replacement-received": {
+      "post": {
+        "tags": [
+          "disputes"
+        ],
+        "summary": "Replacement Received",
+        "operationId": "replacement_received_api_v1_disputes__dispute_id__replacement_received_post",
+        "parameters": [
+          {
+            "name": "dispute_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dispute Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisputeOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/disputes/{dispute_id}/resolve": {
+      "post": {
+        "tags": [
+          "disputes"
+        ],
+        "summary": "Resolve",
+        "operationId": "resolve_api_v1_admin_disputes__dispute_id__resolve_post",
+        "parameters": [
+          {
+            "name": "dispute_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dispute Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RulingIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisputeOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -7620,7 +8468,7 @@
           "kind": {
             "type": "string",
             "title": "Kind",
-            "description": "not_received | return | payout | refund | payment"
+            "description": "not_received | dispute | return | payout | refund | payment"
           },
           "id": {
             "type": "string",
@@ -7674,6 +8522,23 @@
         ],
         "title": "Bank"
       },
+      "Body_add_files_api_v1_disputes__dispute_id__evidence_post": {
+        "properties": {
+          "files": {
+            "items": {
+              "type": "string",
+              "contentMediaType": "application/octet-stream"
+            },
+            "type": "array",
+            "title": "Files"
+          }
+        },
+        "type": "object",
+        "required": [
+          "files"
+        ],
+        "title": "Body_add_files_api_v1_disputes__dispute_id__evidence_post"
+      },
       "Body_add_photo_api_v1_reviews__review_id__photos_post": {
         "properties": {
           "file": {
@@ -7687,6 +8552,35 @@
           "file"
         ],
         "title": "Body_add_photo_api_v1_reviews__review_id__photos_post"
+      },
+      "Body_open_dispute_api_v1_disputes_post": {
+        "properties": {
+          "data": {
+            "type": "string",
+            "title": "Data",
+            "description": "DisputeIn as JSON"
+          },
+          "files": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string",
+                  "contentMediaType": "application/octet-stream"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Files"
+          }
+        },
+        "type": "object",
+        "required": [
+          "data"
+        ],
+        "title": "Body_open_dispute_api_v1_disputes_post"
       },
       "Body_send_image_api_v1_conversations__conversation_id__images_post": {
         "properties": {
@@ -9046,6 +9940,569 @@
         "type": "object",
         "title": "DeclineIn"
       },
+      "DisputeEvent": {
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/DisputeStatus"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "at",
+          "note"
+        ],
+        "title": "DisputeEvent"
+      },
+      "DisputeMessageOut": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "party": {
+            "$ref": "#/components/schemas/Party"
+          },
+          "mine": {
+            "type": "boolean",
+            "title": "Mine"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "party",
+          "mine",
+          "body",
+          "created_at"
+        ],
+        "title": "DisputeMessageOut"
+      },
+      "DisputeOptions": {
+        "properties": {
+          "seller_order_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Seller Order Id"
+          },
+          "order_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Order Id"
+          },
+          "number": {
+            "type": "string",
+            "title": "Number"
+          },
+          "store_name": {
+            "type": "string",
+            "title": "Store Name"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem",
+            "description": "Why a problem with delivered items can't be reported"
+          },
+          "can_report_missing": {
+            "type": "boolean",
+            "title": "Can Report Missing"
+          },
+          "report_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Report By"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DisputeableItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "max_files": {
+            "type": "integer",
+            "title": "Max Files"
+          },
+          "max_photo_mb": {
+            "type": "integer",
+            "title": "Max Photo Mb"
+          },
+          "max_video_mb": {
+            "type": "integer",
+            "title": "Max Video Mb"
+          }
+        },
+        "type": "object",
+        "required": [
+          "seller_order_id",
+          "order_id",
+          "number",
+          "store_name",
+          "problem",
+          "can_report_missing",
+          "report_by",
+          "items",
+          "max_files",
+          "max_photo_mb",
+          "max_video_mb"
+        ],
+        "title": "DisputeOptions"
+      },
+      "DisputeOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "status": {
+            "$ref": "#/components/schemas/DisputeStatus"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/DisputeReason"
+          },
+          "seller_order_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Seller Order Id"
+          },
+          "order_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Order Id"
+          },
+          "order_number": {
+            "type": "string",
+            "title": "Order Number"
+          },
+          "store_name": {
+            "type": "string",
+            "title": "Store Name"
+          },
+          "buyer_name": {
+            "type": "string",
+            "title": "Buyer Name"
+          },
+          "claim_amount": {
+            "type": "integer",
+            "title": "Claim Amount"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "deadline_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deadline At"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReturnItemOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "proposal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Remedy"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "proposal_amount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposal Amount"
+          },
+          "seller_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seller Note"
+          },
+          "escalation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Escalation"
+          },
+          "admin_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admin Note"
+          },
+          "resolution": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Remedy"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "resolved_amount": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved Amount"
+          },
+          "replacement_carrier": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replacement Carrier"
+          },
+          "replacement_tracking": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replacement Tracking"
+          },
+          "replacement_sent_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replacement Sent At"
+          },
+          "linked_return": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LinkedReturn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/DisputeMessageOut"
+            },
+            "type": "array",
+            "title": "Messages"
+          },
+          "evidence": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceOut"
+            },
+            "type": "array",
+            "title": "Evidence"
+          },
+          "timeline": {
+            "items": {
+              "$ref": "#/components/schemas/DisputeEvent"
+            },
+            "type": "array",
+            "title": "Timeline"
+          },
+          "can_add": {
+            "type": "boolean",
+            "title": "Can Add",
+            "description": "Messages and files can still be added"
+          },
+          "actions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Actions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "reference",
+          "status",
+          "reason",
+          "seller_order_id",
+          "order_id",
+          "order_number",
+          "store_name",
+          "buyer_name",
+          "claim_amount",
+          "created_at",
+          "deadline_at",
+          "items",
+          "description",
+          "proposal",
+          "proposal_amount",
+          "seller_note",
+          "escalation",
+          "admin_note",
+          "resolution",
+          "resolved_amount",
+          "replacement_carrier",
+          "replacement_tracking",
+          "replacement_sent_at",
+          "linked_return",
+          "messages",
+          "evidence",
+          "timeline",
+          "can_add",
+          "actions"
+        ],
+        "title": "DisputeOut"
+      },
+      "DisputeReason": {
+        "type": "string",
+        "enum": [
+          "damaged",
+          "wrong_item",
+          "missing_parts",
+          "not_as_described",
+          "not_delivered"
+        ],
+        "title": "DisputeReason"
+      },
+      "DisputeStatus": {
+        "type": "string",
+        "enum": [
+          "awaiting_seller",
+          "awaiting_buyer",
+          "replacing",
+          "escalated",
+          "resolved_buyer",
+          "resolved_seller",
+          "closed"
+        ],
+        "title": "DisputeStatus"
+      },
+      "DisputeSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "status": {
+            "$ref": "#/components/schemas/DisputeStatus"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/DisputeReason"
+          },
+          "seller_order_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Seller Order Id"
+          },
+          "order_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Order Id"
+          },
+          "order_number": {
+            "type": "string",
+            "title": "Order Number"
+          },
+          "store_name": {
+            "type": "string",
+            "title": "Store Name"
+          },
+          "buyer_name": {
+            "type": "string",
+            "title": "Buyer Name"
+          },
+          "claim_amount": {
+            "type": "integer",
+            "title": "Claim Amount"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "deadline_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deadline At"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReturnItemOut"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "reference",
+          "status",
+          "reason",
+          "seller_order_id",
+          "order_id",
+          "order_number",
+          "store_name",
+          "buyer_name",
+          "claim_amount",
+          "created_at",
+          "deadline_at",
+          "items"
+        ],
+        "title": "DisputeSummary"
+      },
+      "DisputeableItem": {
+        "properties": {
+          "order_item_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Order Item Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "variant_label": {
+            "type": "string",
+            "title": "Variant Label"
+          },
+          "thumb_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thumb Url"
+          },
+          "unit_price": {
+            "type": "integer",
+            "title": "Unit Price"
+          },
+          "quantity": {
+            "type": "integer",
+            "title": "Quantity",
+            "description": "How many can still be reported"
+          }
+        },
+        "type": "object",
+        "required": [
+          "order_item_id",
+          "title",
+          "variant_label",
+          "thumb_url",
+          "unit_price",
+          "quantity"
+        ],
+        "title": "DisputeableItem"
+      },
       "DocumentType": {
         "type": "string",
         "enum": [
@@ -9148,6 +10605,41 @@
           "review"
         ],
         "title": "EventType"
+      },
+      "EvidenceOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "party": {
+            "$ref": "#/components/schemas/Party"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "description": "image | video"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "party",
+          "kind",
+          "url",
+          "created_at"
+        ],
+        "title": "EvidenceOut"
       },
       "FacetValue": {
         "properties": {
@@ -9479,6 +10971,29 @@
         ],
         "title": "InstalmentTerms"
       },
+      "LinkedReturn": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ReturnStatus"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "reference",
+          "status"
+        ],
+        "title": "LinkedReturn"
+      },
       "LiveResponse": {
         "properties": {
           "status": {
@@ -9629,6 +11144,21 @@
         },
         "type": "object",
         "title": "MeUpdate"
+      },
+      "MessageBody": {
+        "properties": {
+          "body": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Body"
+          }
+        },
+        "type": "object",
+        "required": [
+          "body"
+        ],
+        "title": "MessageBody"
       },
       "MessageIn": {
         "properties": {
@@ -10092,6 +11622,29 @@
         ],
         "title": "OptionDef"
       },
+      "OrderDispute": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "status": {
+            "$ref": "#/components/schemas/DisputeStatus"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "reference",
+          "status"
+        ],
+        "title": "OrderDispute"
+      },
       "OrderItemOut": {
         "properties": {
           "id": {
@@ -10255,6 +11808,15 @@
           "cancelled"
         ],
         "title": "OrderStatus"
+      },
+      "Party": {
+        "type": "string",
+        "enum": [
+          "buyer",
+          "seller",
+          "admin"
+        ],
+        "title": "Party"
       },
       "PaymentPurpose": {
         "type": "string",
@@ -11274,6 +12836,37 @@
         ],
         "title": "PromptAction"
       },
+      "ProposeIn": {
+        "properties": {
+          "remedy": {
+            "$ref": "#/components/schemas/Remedy"
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 5,
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "remedy",
+          "note"
+        ],
+        "title": "ProposeIn"
+      },
       "PublicProductOut": {
         "properties": {
           "id": {
@@ -11953,6 +13546,46 @@
         ],
         "title": "RejectIn"
       },
+      "Remedy": {
+        "type": "string",
+        "enum": [
+          "return_refund",
+          "refund",
+          "partial_refund",
+          "replacement"
+        ],
+        "title": "Remedy"
+      },
+      "ReplacementIn": {
+        "properties": {
+          "carrier": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Carrier"
+          },
+          "tracking_number": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 80
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tracking Number"
+          }
+        },
+        "type": "object",
+        "title": "ReplacementIn"
+      },
       "ReplyIn": {
         "properties": {
           "body": {
@@ -12508,6 +14141,23 @@
             ],
             "title": "Comment"
           },
+          "fault": {
+            "type": "boolean",
+            "title": "Fault",
+            "description": "The seller's fault: they pay the delivery"
+          },
+          "dispute_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dispute Id"
+          },
           "ship_to": {
             "anyOf": [
               {
@@ -12615,6 +14265,8 @@
           "items",
           "reason",
           "comment",
+          "fault",
+          "dispute_id",
           "ship_to",
           "carrier",
           "tracking_number",
@@ -12633,7 +14285,8 @@
           "changed_mind",
           "wrong_size",
           "not_needed",
-          "other"
+          "other",
+          "faulty"
         ],
         "title": "ReturnReason",
         "description": "No-fault reasons: the buyer pays to send it back. Faults go through disputes."
@@ -13088,6 +14741,48 @@
         ],
         "title": "ReviewedItem"
       },
+      "RulingIn": {
+        "properties": {
+          "buyer_wins": {
+            "type": "boolean",
+            "title": "Buyer Wins"
+          },
+          "remedy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Remedy"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "amount": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Amount"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 5,
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "buyer_wins",
+          "reason"
+        ],
+        "title": "RulingIn"
+      },
       "SaveAccountIn": {
         "properties": {
           "bank_code": {
@@ -13328,6 +15023,13 @@
             "type": "array",
             "title": "Returns"
           },
+          "disputes": {
+            "items": {
+              "$ref": "#/components/schemas/OrderDispute"
+            },
+            "type": "array",
+            "title": "Disputes"
+          },
           "is_preorder": {
             "type": "boolean",
             "title": "Is Preorder"
@@ -13446,6 +15148,7 @@
           "refunded_amount",
           "return_by",
           "returns",
+          "disputes",
           "is_preorder",
           "source_by",
           "sourced_at",
@@ -13633,6 +15336,13 @@
             "type": "array",
             "title": "Returns"
           },
+          "disputes": {
+            "items": {
+              "$ref": "#/components/schemas/OrderDispute"
+            },
+            "type": "array",
+            "title": "Disputes"
+          },
           "is_preorder": {
             "type": "boolean",
             "title": "Is Preorder"
@@ -13701,6 +15411,7 @@
           "refunded_amount",
           "return_by",
           "returns",
+          "disputes",
           "is_preorder",
           "source_by",
           "sourced_at",
@@ -14300,6 +16011,18 @@
           "return_appeal_days": {
             "type": "integer",
             "title": "Return Appeal Days"
+          },
+          "dispute_response_hours": {
+            "type": "integer",
+            "title": "Dispute Response Hours"
+          },
+          "dispute_buyer_days": {
+            "type": "integer",
+            "title": "Dispute Buyer Days"
+          },
+          "replacement_days": {
+            "type": "integer",
+            "title": "Replacement Days"
           }
         },
         "type": "object",
@@ -14319,7 +16042,10 @@
           "return_ship_days",
           "return_receive_days",
           "return_inspect_days",
-          "return_appeal_days"
+          "return_appeal_days",
+          "dispute_response_hours",
+          "dispute_buyer_days",
+          "replacement_days"
         ],
         "title": "SettingsIO"
       },

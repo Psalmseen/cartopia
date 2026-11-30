@@ -129,6 +129,8 @@ async def _detail(session, user: User, return_id: UUID) -> ReturnOut:
         buyer_name=buyer_display_name(buyer),
         reason=r.reason,
         comment=r.comment,
+        fault=r.fault,
+        dispute_id=r.dispute_id,
         ship_to=ShipTo(**r.ship_to) if r.ship_to else None,
         carrier=r.carrier,
         tracking_number=r.tracking_number,

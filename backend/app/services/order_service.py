@@ -12,6 +12,7 @@ from sqlalchemy.orm.attributes import set_committed_value
 from app.models import (
     Address,
     CartItem,
+    Dispute,
     FulfilmentStatus,
     LedgerType,
     Order,
@@ -50,7 +51,6 @@ from app.services.platform import (
     commission_rate,
     get_settings,
     naira,
-    notify_admins,
     set_status,
 )
 
@@ -81,6 +81,9 @@ def order_query():
         selectinload(Order.seller_orders)
         .selectinload(SellerOrder.returns)
         .selectinload(Return.items),
+        selectinload(Order.seller_orders)
+        .selectinload(SellerOrder.disputes)
+        .selectinload(Dispute.items),
     )
 
 
@@ -261,6 +264,7 @@ def _new_seller_order(order: Order, number: int, seller_id: UUID, subtotal: int)
         payouts=[],
         refunds=[],
         returns=[],
+        disputes=[],
     )
 
 
@@ -562,22 +566,6 @@ async def confirm_received(session, so: SellerOrder, actor_id: UUID, outbox) -> 
         so.not_received_at = so.not_received_note = None
         return
     await mark_delivered(session, so, "buyer", actor_id, outbox)
-
-
-async def report_not_received(
-    session, so: SellerOrder, actor_id: UUID, note: str, outbox: Outbox
-) -> None:
-    """Pauses auto-confirmation and the payout until an admin resolves it (disputes: Phase 10)."""
-    auto_delivered = so.status == FulfilmentStatus.DELIVERED and so.delivery_confirmed_by == "auto"
-    if not (so.status == FulfilmentStatus.SHIPPED or auto_delivered) or so.returns:
-        raise OrderError("You can only report an order that was shipped but hasn't arrived")
-    if so.not_received_at:
-        raise OrderError("You've already reported this order")
-    so.not_received_at, so.not_received_note = now(), note
-    audit(session, "seller_order", so.id, so.status.value, "not_received", actor_id, note)
-    body = f"The buyer says {so.number} hasn't arrived. The payout is on hold."
-    await _notify_seller(session, so, outbox, "Delivery problem reported", body)
-    await notify_admins(session, outbox, "Order not received", body, f"attention:{so.id}")
 
 
 async def cancel_and_refund(
