@@ -1,6 +1,15 @@
 "use client";
 
-import { ArrowRight, MessageSquareQuote, Package, Palette, Receipt, Wallet } from "lucide-react";
+import {
+  ArrowRight,
+  MessageSquareQuote,
+  Package,
+  Palette,
+  Receipt,
+  Wallet,
+  Settings,
+  Star,
+} from "lucide-react";
 import Link from "next/link";
 
 import { VerificationBadge } from "@/components/seller/verification-badge";
@@ -21,6 +30,13 @@ const stats = [
   { key: "messages", label: "Unread messages", icon: MessageSquareQuote },
   { key: "orders", label: "Orders to fulfil", icon: Receipt },
   { key: "paid", label: "Paid out", icon: Wallet },
+] as const;
+
+const MORE = [
+  ["/seller/requests", "Requests & offers", MessageSquareQuote],
+  ["/seller/payouts", "Payouts", Wallet],
+  ["/seller/reviews", "Reviews", Star],
+  ["/seller/store-settings", "Store settings", Settings],
 ] as const;
 
 export default function SellerDashboard() {
@@ -80,6 +96,19 @@ export default function SellerDashboard() {
           </Link>
         </Alert>
       )}
+
+      {/* These have no tab on a phone: the side menu only exists on wider screens. */}
+      <nav aria-label="More" className="grid grid-cols-2 gap-2 md:hidden">
+        {MORE.map(([href, label, Icon]) => (
+          <Link
+            key={href}
+            href={href}
+            className="border-border bg-surface flex items-center gap-2 rounded-lg border p-3 text-sm font-medium"
+          >
+            <Icon className="text-primary size-5 shrink-0" aria-hidden /> {label}
+          </Link>
+        ))}
+      </nav>
 
       <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {stats.map(({ key, label, icon: Icon }) => (

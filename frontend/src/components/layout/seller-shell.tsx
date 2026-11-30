@@ -10,6 +10,7 @@ import {
   Settings,
   Wallet,
   type LucideIcon,
+  Star,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -36,6 +37,7 @@ const NAV: NavItem[] = [
   { href: "/seller/requests", label: "Requests & offers", icon: MessageSquareQuote },
   { href: "/seller/orders", label: "Orders", icon: Receipt },
   { href: "/seller/payouts", label: "Payouts", icon: Wallet },
+  { href: "/seller/reviews", label: "Reviews", icon: Star },
   { href: "/seller/store-settings", label: "Store settings", icon: Settings },
 ];
 

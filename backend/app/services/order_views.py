@@ -78,6 +78,7 @@ def _plan(so: SellerOrder) -> PlanOut | None:
 def _items(so: SellerOrder, with_fees: bool) -> list[OrderItemOut]:
     return [
         OrderItemOut(
+            id=i.id,
             title=i.title,
             variant_label=i.variant_label,
             product_slug=i.product_slug,

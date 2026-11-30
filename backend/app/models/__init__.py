@@ -58,6 +58,7 @@ from app.models.product import (
     ProductVariant,
 )
 from app.models.push_subscription import PushSubscription
+from app.models.review import PromptStatus, Review, ReviewPrompt
 from app.models.seller_profile import (
     BusinessType,
     DocumentType,
@@ -112,6 +113,7 @@ __all__ = [
     "ProductImage",
     "ProductStatus",
     "ProductVariant",
+    "PromptStatus",
     "PurchaseRequest",
     "PushSubscription",
     "Quote",
@@ -122,6 +124,8 @@ __all__ = [
     "RefundStatus",
     "ReportStatus",
     "RequestStatus",
+    "Review",
+    "ReviewPrompt",
     "SellerDocument",
     "SellerOrder",
     "SellerProfile",

@@ -16,6 +16,8 @@ import { Suspense, useEffect, useMemo, useState } from "react";
 
 import { AddToCartButton } from "@/components/cart/add-button";
 import { ProductDeals } from "@/components/offers/product-deals";
+import { ProductReviews } from "@/components/reviews/product-reviews";
+import { Stars } from "@/components/reviews/stars";
 import { isUpdatedToday } from "@/components/market/product-card";
 import { ProductRail } from "@/components/market/product-rail";
 import { Badge } from "@/components/ui/badge";
@@ -177,6 +179,15 @@ export function ProductDetail({
             </div>
             <h1 className="text-2xl font-bold tracking-tight text-balance">{p.title}</h1>
             {p.brand && <p className="text-muted text-sm">Brand: {p.brand}</p>}
+            {p.rating_count > 0 && (
+              <a href="#reviews" className="flex items-center gap-2 text-sm hover:underline">
+                <Stars rating={p.rating_avg ?? 0} />
+                <span className="font-semibold">{p.rating_avg?.toFixed(1)}</span>
+                <span className="text-muted">
+                  ({p.rating_count} review{p.rating_count > 1 ? "s" : ""})
+                </span>
+              </a>
+            )}
           </div>
 
           <div>
@@ -321,6 +332,7 @@ export function ProductDetail({
         <p className="text-sm leading-relaxed whitespace-pre-line">{p.description}</p>
       </section>
 
+      <ProductReviews slug={p.slug} />
       <SimilarProducts category={p.category.slug} exclude={p.id} storefront={storefront} />
     </div>
   );

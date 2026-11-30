@@ -279,4 +279,6 @@ class PublicProductOut(BaseModel):
     options: list[OptionDef]
     variants: list[PublicVariant]
     images: list[ImageOut]
+    rating_avg: float | None
+    rating_count: int
     seller: PublicSeller

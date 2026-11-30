@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from decimal import Decimal
 from enum import StrEnum
 from typing import Any
 from uuid import UUID
@@ -13,6 +14,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    Numeric,
     String,
     Text,
     UniqueConstraint,
@@ -59,6 +61,7 @@ class Product(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         ),
         Index("ix_products_status_category", "status", "category_id"),
         Index("ix_products_status_price_min", "status", "price_min"),
+        Index("ix_products_status_rating", "status", "rating_avg", "rating_count"),
     )
 
     seller_id: Mapped[UUID] = mapped_column(
@@ -96,6 +99,9 @@ class Product(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     price_max: Mapped[int | None] = mapped_column(BigInteger)
     in_stock: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     view_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    # Pre-computed from visible reviews (plan §5.3), updated whenever one changes.
+    rating_avg: Mapped[Decimal | None] = mapped_column(Numeric(3, 2))
+    rating_count: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
 
     seller: Mapped[SellerProfile] = relationship()
     category: Mapped[Category] = relationship()

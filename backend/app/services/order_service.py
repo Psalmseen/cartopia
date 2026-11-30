@@ -31,7 +31,15 @@ from app.models import (
     UserEvent,
 )
 from app.models.user_event import EventType
-from app.services import cart_service, ledger, payout_service, plans, quote_service, stock
+from app.services import (
+    cart_service,
+    ledger,
+    payout_service,
+    plans,
+    quote_service,
+    review_service,
+    stock,
+)
 from app.services.catalog_service import variant_label
 from app.services.errors import OrderError
 from app.services.platform import (
@@ -538,6 +546,7 @@ async def mark_delivered(session, so: SellerOrder, by: str, actor_id: UUID | Non
             f"{so.number} marked as delivered",
             "Didn't get it? Report it on the order page.",
         )
+    await review_service.prompt_for(session, so, outbox)
 
 
 async def confirm_received(session, so: SellerOrder, actor_id: UUID, outbox) -> None:

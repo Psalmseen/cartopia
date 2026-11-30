@@ -1,6 +1,7 @@
 import { Clock, HandCoins, ImageOff, MapPin, Wallet } from "lucide-react";
 import Link from "next/link";
 
+import { Stars } from "@/components/reviews/stars";
 import type { ProductCard as Card } from "@/lib/marketplace";
 import { formatNaira } from "@/lib/money";
 import { cn } from "@/lib/utils";
@@ -75,6 +76,12 @@ export function ProductCard({
             </span>
           )}
         </div>
+        {p.rating_count > 0 && (
+          <p className="flex items-center gap-1 text-xs">
+            <Stars rating={p.rating_avg ?? 0} className="[&_svg]:size-3" />
+            <span className="text-muted">({p.rating_count})</span>
+          </p>
+        )}
         <div className="flex flex-wrap gap-1 text-[11px] font-medium">
           {p.is_negotiable && (
             <span className="bg-accent-soft text-accent-soft-foreground inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5">

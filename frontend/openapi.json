@@ -1981,6 +1981,18 @@
             }
           },
           {
+            "name": "top_rated",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Rated 4 stars or more",
+              "default": false,
+              "title": "Top Rated"
+            },
+            "description": "Rated 4 stars or more"
+          },
+          {
             "name": "sort",
             "in": "query",
             "required": false,
@@ -1993,7 +2005,8 @@
                     "newest",
                     "price_asc",
                     "price_desc",
-                    "popular"
+                    "popular",
+                    "rating"
                   ],
                   "type": "string"
                 },
@@ -5879,6 +5892,600 @@
           }
         }
       }
+    },
+    "/api/v1/products/{slug}/reviews": {
+      "get": {
+        "tags": [
+          "reviews"
+        ],
+        "summary": "Product Reviews",
+        "operationId": "product_reviews_api_v1_products__slug__reviews_get",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "default": 1,
+              "title": "Page"
+            }
+          },
+          {
+            "name": "rating",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "maximum": 5,
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Rating"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductReviews"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/review-prompts": {
+      "get": {
+        "tags": [
+          "reviews"
+        ],
+        "summary": "Prompts",
+        "description": "Items to ask about now (delivered, not yet answered or put off).",
+        "operationId": "prompts_api_v1_me_review_prompts_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ReviewPromptOut"
+                  },
+                  "type": "array",
+                  "title": "Response Prompts Api V1 Me Review Prompts Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/review-prompts/{prompt_id}": {
+      "patch": {
+        "tags": [
+          "reviews"
+        ],
+        "summary": "Answer Prompt",
+        "description": "Remind me later (3 days), or don't ask again.",
+        "operationId": "answer_prompt_api_v1_me_review_prompts__prompt_id__patch",
+        "parameters": [
+          {
+            "name": "prompt_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Prompt Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PromptAction"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/reviews": {
+      "get": {
+        "tags": [
+          "reviews"
+        ],
+        "summary": "My Reviews",
+        "operationId": "my_reviews_api_v1_me_reviews_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyReviews"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reviews": {
+      "post": {
+        "tags": [
+          "reviews"
+        ],
+        "summary": "Write",
+        "operationId": "write_api_v1_reviews_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyReview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reviews/{review_id}": {
+      "patch": {
+        "tags": [
+          "reviews"
+        ],
+        "summary": "Edit",
+        "operationId": "edit_api_v1_reviews__review_id__patch",
+        "parameters": [
+          {
+            "name": "review_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Review Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyReview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reviews/{review_id}/photos": {
+      "post": {
+        "tags": [
+          "reviews"
+        ],
+        "summary": "Add Photo",
+        "operationId": "add_photo_api_v1_reviews__review_id__photos_post",
+        "parameters": [
+          {
+            "name": "review_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Review Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_add_photo_api_v1_reviews__review_id__photos_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyReview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reviews/{review_id}/photos/{photo_id}": {
+      "delete": {
+        "tags": [
+          "reviews"
+        ],
+        "summary": "Remove Photo",
+        "operationId": "remove_photo_api_v1_reviews__review_id__photos__photo_id__delete",
+        "parameters": [
+          {
+            "name": "review_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Review Id"
+            }
+          },
+          {
+            "name": "photo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Photo Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyReview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller/reviews": {
+      "get": {
+        "tags": [
+          "reviews"
+        ],
+        "summary": "Seller Reviews",
+        "operationId": "seller_reviews_api_v1_seller_reviews_get",
+        "parameters": [
+          {
+            "name": "unanswered",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Unanswered"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SellerReview"
+                  },
+                  "title": "Response Seller Reviews Api V1 Seller Reviews Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller/reviews/{review_id}/reply": {
+      "post": {
+        "tags": [
+          "reviews"
+        ],
+        "summary": "Reply",
+        "operationId": "reply_api_v1_seller_reviews__review_id__reply_post",
+        "parameters": [
+          {
+            "name": "review_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Review Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReplyIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerReview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/reviews": {
+      "get": {
+        "tags": [
+          "reviews"
+        ],
+        "summary": "Moderation",
+        "operationId": "moderation_api_v1_admin_reviews_get",
+        "parameters": [
+          {
+            "name": "hidden",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Hidden"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminReview"
+                  },
+                  "title": "Response Moderation Api V1 Admin Reviews Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/reviews/{review_id}/hide": {
+      "post": {
+        "tags": [
+          "reviews"
+        ],
+        "summary": "Hide",
+        "operationId": "hide_api_v1_admin_reviews__review_id__hide_post",
+        "parameters": [
+          {
+            "name": "review_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Review Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HideIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/reviews/{review_id}/restore": {
+      "post": {
+        "tags": [
+          "reviews"
+        ],
+        "summary": "Restore",
+        "operationId": "restore_api_v1_admin_reviews__review_id__restore_post",
+        "parameters": [
+          {
+            "name": "review_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Review Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -6043,6 +6650,143 @@
           "is_default"
         ],
         "title": "AddressOut"
+      },
+      "AdminReview": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "rating": {
+            "type": "integer",
+            "title": "Rating"
+          },
+          "comment": {
+            "type": "string",
+            "title": "Comment"
+          },
+          "photos": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewPhoto"
+            },
+            "type": "array",
+            "title": "Photos"
+          },
+          "reviewer": {
+            "type": "string",
+            "title": "Reviewer"
+          },
+          "variant_label": {
+            "type": "string",
+            "title": "Variant Label"
+          },
+          "verified_purchase": {
+            "type": "boolean",
+            "title": "Verified Purchase",
+            "default": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "edited_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edited At"
+          },
+          "seller_reply": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seller Reply"
+          },
+          "replied_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replied At"
+          },
+          "product_title": {
+            "type": "string",
+            "title": "Product Title"
+          },
+          "product_slug": {
+            "type": "string",
+            "title": "Product Slug"
+          },
+          "store_name": {
+            "type": "string",
+            "title": "Store Name"
+          },
+          "hidden_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hidden At"
+          },
+          "hidden_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hidden Reason"
+          },
+          "flagged": {
+            "type": "boolean",
+            "title": "Flagged",
+            "description": "The text looks like it moves payment off the platform"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "rating",
+          "comment",
+          "photos",
+          "reviewer",
+          "variant_label",
+          "created_at",
+          "edited_at",
+          "seller_reply",
+          "replied_at",
+          "product_title",
+          "product_slug",
+          "store_name",
+          "hidden_at",
+          "hidden_reason",
+          "flagged"
+        ],
+        "title": "AdminReview"
       },
       "AdminSellerDetail": {
         "properties": {
@@ -6314,6 +7058,20 @@
           "code"
         ],
         "title": "Bank"
+      },
+      "Body_add_photo_api_v1_reviews__review_id__photos_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_add_photo_api_v1_reviews__review_id__photos_post"
       },
       "Body_send_image_api_v1_conversations__conversation_id__images_post": {
         "properties": {
@@ -7771,7 +8529,8 @@
           "share_product",
           "wishlist_add",
           "add_to_cart",
-          "purchase"
+          "purchase",
+          "review"
         ],
         "title": "EventType"
       },
@@ -7836,6 +8595,11 @@
             "type": "integer",
             "title": "Instalments"
           },
+          "top_rated": {
+            "type": "integer",
+            "title": "Top Rated",
+            "description": "Rated 4 stars or more"
+          },
           "price_min": {
             "anyOf": [
               {
@@ -7867,6 +8631,7 @@
           "states",
           "negotiable",
           "instalments",
+          "top_rated",
           "price_min",
           "price_max"
         ],
@@ -7949,6 +8714,21 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "HideIn": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 5,
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reason"
+        ],
+        "title": "HideIn"
       },
       "ImageOrderIn": {
         "properties": {
@@ -8375,6 +9155,143 @@
         ],
         "title": "MessageType"
       },
+      "MyReview": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "rating": {
+            "type": "integer",
+            "title": "Rating"
+          },
+          "comment": {
+            "type": "string",
+            "title": "Comment"
+          },
+          "photos": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewPhoto"
+            },
+            "type": "array",
+            "title": "Photos"
+          },
+          "reviewer": {
+            "type": "string",
+            "title": "Reviewer"
+          },
+          "variant_label": {
+            "type": "string",
+            "title": "Variant Label"
+          },
+          "verified_purchase": {
+            "type": "boolean",
+            "title": "Verified Purchase",
+            "default": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "edited_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edited At"
+          },
+          "seller_reply": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seller Reply"
+          },
+          "replied_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replied At"
+          },
+          "item": {
+            "$ref": "#/components/schemas/ReviewedItem"
+          },
+          "editable": {
+            "type": "boolean",
+            "title": "Editable"
+          },
+          "hidden_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hidden Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "rating",
+          "comment",
+          "photos",
+          "reviewer",
+          "variant_label",
+          "created_at",
+          "edited_at",
+          "seller_reply",
+          "replied_at",
+          "item",
+          "editable",
+          "hidden_reason"
+        ],
+        "title": "MyReview"
+      },
+      "MyReviews": {
+        "properties": {
+          "waiting": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewedItem"
+            },
+            "type": "array",
+            "title": "Waiting",
+            "description": "Delivered items you haven't reviewed"
+          },
+          "written": {
+            "items": {
+              "$ref": "#/components/schemas/MyReview"
+            },
+            "type": "array",
+            "title": "Written"
+          }
+        },
+        "type": "object",
+        "required": [
+          "waiting",
+          "written"
+        ],
+        "title": "MyReviews"
+      },
       "NotificationCategory": {
         "type": "string",
         "enum": [
@@ -8522,6 +9439,11 @@
       },
       "OrderItemOut": {
         "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
           "title": {
             "type": "string",
             "title": "Title"
@@ -8571,6 +9493,7 @@
         },
         "type": "object",
         "required": [
+          "id",
           "title",
           "variant_label",
           "product_slug",
@@ -9119,6 +10042,21 @@
             "type": "boolean",
             "title": "In Stock"
           },
+          "rating_avg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating Avg"
+          },
+          "rating_count": {
+            "type": "integer",
+            "title": "Rating Count"
+          },
           "price_updated_at": {
             "anyOf": [
               {
@@ -9159,6 +10097,8 @@
           "is_negotiable",
           "allow_instalments",
           "in_stock",
+          "rating_avg",
+          "rating_count",
           "price_updated_at",
           "store_name",
           "store_slug",
@@ -9532,6 +10472,42 @@
         ],
         "title": "ProductPage"
       },
+      "ProductReviews": {
+        "properties": {
+          "summary": {
+            "$ref": "#/components/schemas/RatingSummary"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "Reviews matching the filter"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "pages": {
+            "type": "integer",
+            "title": "Pages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "summary",
+          "items",
+          "total",
+          "page",
+          "pages"
+        ],
+        "title": "ProductReviews"
+      },
       "ProductSearchResult": {
         "properties": {
           "items": {
@@ -9561,7 +10537,8 @@
               "newest",
               "price_asc",
               "price_desc",
-              "popular"
+              "popular",
+              "rating"
             ],
             "title": "Sort"
           },
@@ -9594,6 +10571,20 @@
           "archived"
         ],
         "title": "ProductStatus"
+      },
+      "PromptAction": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "pattern": "^(later|dismiss)$",
+            "title": "Action"
+          }
+        },
+        "type": "object",
+        "required": [
+          "action"
+        ],
+        "title": "PromptAction"
       },
       "PublicProductOut": {
         "properties": {
@@ -9674,6 +10665,21 @@
             "type": "array",
             "title": "Images"
           },
+          "rating_avg": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating Avg"
+          },
+          "rating_count": {
+            "type": "integer",
+            "title": "Rating Count"
+          },
           "seller": {
             "$ref": "#/components/schemas/PublicSeller"
           }
@@ -9694,6 +10700,8 @@
           "options",
           "variants",
           "images",
+          "rating_avg",
+          "rating_count",
           "seller"
         ],
         "title": "PublicProductOut",
@@ -10098,6 +11106,40 @@
         ],
         "title": "QuoteStatus"
       },
+      "RatingSummary": {
+        "properties": {
+          "average": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "distribution": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Distribution",
+            "description": "stars -> number of reviews"
+          }
+        },
+        "type": "object",
+        "required": [
+          "average",
+          "count",
+          "distribution"
+        ],
+        "title": "RatingSummary"
+      },
       "ReadIn": {
         "properties": {
           "last_message_id": {
@@ -10217,6 +11259,21 @@
           "reason"
         ],
         "title": "RejectIn"
+      },
+      "ReplyIn": {
+        "properties": {
+          "body": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 2,
+            "title": "Body"
+          }
+        },
+        "type": "object",
+        "required": [
+          "body"
+        ],
+        "title": "ReplyIn"
       },
       "ReportDetail": {
         "properties": {
@@ -10458,6 +11515,305 @@
           "account_name"
         ],
         "title": "ResolvedAccount"
+      },
+      "ReviewBody": {
+        "properties": {
+          "rating": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Rating"
+          },
+          "comment": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Comment",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "rating"
+        ],
+        "title": "ReviewBody"
+      },
+      "ReviewIn": {
+        "properties": {
+          "rating": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Rating"
+          },
+          "comment": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Comment",
+            "default": ""
+          },
+          "order_item_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Order Item Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rating",
+          "order_item_id"
+        ],
+        "title": "ReviewIn"
+      },
+      "ReviewOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "rating": {
+            "type": "integer",
+            "title": "Rating"
+          },
+          "comment": {
+            "type": "string",
+            "title": "Comment"
+          },
+          "photos": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewPhoto"
+            },
+            "type": "array",
+            "title": "Photos"
+          },
+          "reviewer": {
+            "type": "string",
+            "title": "Reviewer"
+          },
+          "variant_label": {
+            "type": "string",
+            "title": "Variant Label"
+          },
+          "verified_purchase": {
+            "type": "boolean",
+            "title": "Verified Purchase",
+            "default": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "edited_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edited At"
+          },
+          "seller_reply": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seller Reply"
+          },
+          "replied_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replied At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "rating",
+          "comment",
+          "photos",
+          "reviewer",
+          "variant_label",
+          "created_at",
+          "edited_at",
+          "seller_reply",
+          "replied_at"
+        ],
+        "title": "ReviewOut",
+        "description": "What anyone can see: the reviewer is a first name and initial."
+      },
+      "ReviewPhoto": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "thumb_url": {
+            "type": "string",
+            "title": "Thumb Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "url",
+          "thumb_url"
+        ],
+        "title": "ReviewPhoto"
+      },
+      "ReviewPromptOut": {
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Order Id"
+          },
+          "order_item_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Order Item Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "variant_label": {
+            "type": "string",
+            "title": "Variant Label"
+          },
+          "product_slug": {
+            "type": "string",
+            "title": "Product Slug"
+          },
+          "thumb_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thumb Url"
+          },
+          "store_name": {
+            "type": "string",
+            "title": "Store Name"
+          },
+          "delivered_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivered At"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "order_id",
+          "order_item_id",
+          "title",
+          "variant_label",
+          "product_slug",
+          "thumb_url",
+          "store_name",
+          "delivered_at",
+          "id"
+        ],
+        "title": "ReviewPromptOut"
+      },
+      "ReviewedItem": {
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Order Id"
+          },
+          "order_item_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Order Item Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "variant_label": {
+            "type": "string",
+            "title": "Variant Label"
+          },
+          "product_slug": {
+            "type": "string",
+            "title": "Product Slug"
+          },
+          "thumb_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thumb Url"
+          },
+          "store_name": {
+            "type": "string",
+            "title": "Store Name"
+          },
+          "delivered_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivered At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "order_id",
+          "order_item_id",
+          "title",
+          "variant_label",
+          "product_slug",
+          "thumb_url",
+          "store_name",
+          "delivered_at"
+        ],
+        "title": "ReviewedItem"
       },
       "SaveAccountIn": {
         "properties": {
@@ -11327,6 +12683,107 @@
           "card"
         ],
         "title": "SellerRequestItem"
+      },
+      "SellerReview": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "rating": {
+            "type": "integer",
+            "title": "Rating"
+          },
+          "comment": {
+            "type": "string",
+            "title": "Comment"
+          },
+          "photos": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewPhoto"
+            },
+            "type": "array",
+            "title": "Photos"
+          },
+          "reviewer": {
+            "type": "string",
+            "title": "Reviewer"
+          },
+          "variant_label": {
+            "type": "string",
+            "title": "Variant Label"
+          },
+          "verified_purchase": {
+            "type": "boolean",
+            "title": "Verified Purchase",
+            "default": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "edited_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edited At"
+          },
+          "seller_reply": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seller Reply"
+          },
+          "replied_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replied At"
+          },
+          "product_title": {
+            "type": "string",
+            "title": "Product Title"
+          },
+          "product_slug": {
+            "type": "string",
+            "title": "Product Slug"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "rating",
+          "comment",
+          "photos",
+          "reviewer",
+          "variant_label",
+          "created_at",
+          "edited_at",
+          "seller_reply",
+          "replied_at",
+          "product_title",
+          "product_slug"
+        ],
+        "title": "SellerReview"
       },
       "SellerStorefront": {
         "properties": {

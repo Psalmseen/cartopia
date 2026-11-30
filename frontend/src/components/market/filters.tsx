@@ -125,6 +125,12 @@ export function Filters({ filters: f, facets, onChange, categoryLinks, hideLocat
           checked={!!f.instalments}
           onChange={(on) => set({ instalments: on || undefined })}
         />
+        <Check
+          label="Rated 4 stars and up"
+          count={facets?.top_rated}
+          checked={!!f.top_rated}
+          onChange={(on) => set({ top_rated: on || undefined })}
+        />
       </Group>
 
       {(facets?.conditions.length ?? 0) > 0 && (

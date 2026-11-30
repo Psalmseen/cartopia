@@ -1,13 +1,21 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import type { SellerOrder } from "@/lib/orders";
 import { formatNaira } from "@/lib/money";
 
-export function OrderItemList({ items }: { items: SellerOrder["items"] }) {
+export function OrderItemList({
+  items,
+  action,
+}: {
+  items: SellerOrder["items"];
+  /** Something to offer under an item, e.g. "Write a review". */
+  action?: (item: SellerOrder["items"][number]) => ReactNode;
+}) {
   return (
     <ul className="divide-border divide-y">
       {items.map((item) => (
-        <li key={`${item.product_slug}-${item.variant_label}`} className="flex gap-3 py-3">
+        <li key={item.id} className="flex gap-3 py-3">
           {item.thumb_url ? (
             // eslint-disable-next-line @next/next/no-img-element -- API thumbnail
             <img src={item.thumb_url} alt="" className="size-14 rounded-md object-cover" />
@@ -25,6 +33,7 @@ export function OrderItemList({ items }: { items: SellerOrder["items"] }) {
               {item.variant_label !== "Default" && `${item.variant_label} · `}
               {item.quantity} × {formatNaira(item.unit_price)}
             </p>
+            {action?.(item)}
           </div>
           <p className="text-sm font-medium tabular-nums">{formatNaira(item.line_total)}</p>
         </li>

@@ -136,6 +136,7 @@ class PaymentStatusOut(BaseModel):
 
 
 class OrderItemOut(BaseModel):
+    id: UUID
     title: str
     variant_label: str
     product_slug: str

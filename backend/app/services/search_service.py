@@ -32,6 +32,7 @@ from app.schemas.marketplace import (
 CONDITION_LABELS = {"new": "Brand new", "used": "Used (Tokunbo)", "refurbished": "Refurbished"}
 FULFILMENT_LABELS = {"in_stock": "In stock", "on_request": "Pre-order"}
 FUZZY_THRESHOLD = 0.4  # word_similarity cut-off for typo tolerance
+TOP_RATED = 4  # stars
 
 
 @dataclass
@@ -47,6 +48,7 @@ class SearchParams:
     states: list[str] = field(default_factory=list)
     store_slug: str | None = None
     in_stock_only: bool = False
+    top_rated: bool = False
     sort: SortOption | None = None
     page: int = 1
     limit: int = 24
@@ -90,6 +92,8 @@ def _filters(p: SearchParams, skip: str | None = None) -> list:
         where.append(SellerProfile.slug == p.store_slug)
     if p.in_stock_only:
         where.append(Product.in_stock.is_(True))
+    if p.top_rated and skip != "rating":
+        where.append(Product.rating_avg >= TOP_RATED)
     return where
 
 
@@ -169,6 +173,13 @@ async def search_products(
         order = [Product.price_min.asc()]
     elif sort == "price_desc":
         order = [Product.price_max.desc()]
+    elif sort == "rating":
+        # Average first, then how many agree; unrated products last.
+        order = [
+            Product.rating_avg.desc().nulls_last(),
+            Product.rating_count.desc(),
+            popularity.desc(),
+        ]
     elif sort == "popular":
         order = [Product.view_count.desc(), Product.published_at.desc()]
     else:  # recommended: personalised by category affinity, then popularity
@@ -249,6 +260,8 @@ async def _cards(session: AsyncSession, rows) -> list[ProductCard]:
             is_negotiable=prod.is_negotiable,
             allow_instalments=prod.allow_instalments,
             in_stock=prod.in_stock,
+            rating_avg=float(prod.rating_avg) if prod.rating_avg is not None else None,
+            rating_count=prod.rating_count,
             price_updated_at=variant_stats.get(prod.id, (None, None))[1],
             store_name=seller.store_name,
             store_slug=seller.slug,
@@ -286,6 +299,9 @@ async def _facets(session: AsyncSession, p: SearchParams) -> Facets:
             ).where(*where)
         )
     ).one()
+    top_rated = await session.scalar(
+        _base(func.count()).where(*_filters(p, "rating"), Product.rating_avg >= TOP_RATED)
+    )
     bounds = (
         await session.execute(
             _base(func.min(Product.price_min), func.max(Product.price_max)).where(
@@ -319,6 +335,7 @@ async def _facets(session: AsyncSession, p: SearchParams) -> Facets:
         states=fv(states),
         negotiable=flags[0],
         instalments=flags[1],
+        top_rated=top_rated or 0,
         price_min=bounds[0],
         price_max=bounds[1],
     )

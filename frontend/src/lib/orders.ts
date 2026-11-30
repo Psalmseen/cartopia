@@ -97,6 +97,7 @@ export function useBuyerAction(orderId: string) {
     },
     onSuccess: (order) => {
       qc.setQueryData(["orders", "mine", orderId], order);
+      qc.invalidateQueries({ queryKey: ["reviews"] }); // a delivery can be reviewed
       qc.invalidateQueries({ queryKey: ["orders", "mine"], exact: true });
     },
   });
