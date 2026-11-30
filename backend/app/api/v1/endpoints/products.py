@@ -107,6 +107,7 @@ async def list_products(
     state: Annotated[list[str] | None, Query()] = None,
     store: str | None = None,
     in_stock: bool = False,
+    top_rated: Annotated[bool, Query(description="Rated 4 stars or more")] = False,
     sort: SortOption | None = None,
     page: Annotated[int, Query(ge=1, le=500)] = 1,
     limit: Annotated[int, Query(ge=1, le=60)] = 24,
@@ -131,6 +132,7 @@ async def list_products(
         states=state or [],
         store_slug=store,
         in_stock_only=in_stock,
+        top_rated=top_rated,
         sort=sort,
         page=page,
         limit=limit,
@@ -185,6 +187,8 @@ async def public_product(slug: str, session: SessionDep) -> PublicProductOut:
             if v.is_active
         ],
         images=[svc.image_out(i) for i in p.images],
+        rating_avg=float(p.rating_avg) if p.rating_avg is not None else None,
+        rating_count=p.rating_count,
         seller=PublicSeller(
             store_name=p.seller.store_name,
             slug=p.seller.slug,

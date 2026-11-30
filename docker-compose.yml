@@ -84,6 +84,7 @@ services:
   worker:
     build: ./backend
     command: arq app.workers.settings.WorkerSettings --watch app
+    restart: on-failure # arq's file watcher can crash while reloading after many quick edits
     environment: *api-env
     volumes: [./backend:/app]
     depends_on:

@@ -6,7 +6,9 @@ from pydantic import BaseModel, Field
 
 from app.models import EventType, FulfilmentType, ProductCondition
 
-SortOption = Literal["recommended", "relevance", "newest", "price_asc", "price_desc", "popular"]
+SortOption = Literal[
+    "recommended", "relevance", "newest", "price_asc", "price_desc", "popular", "rating"
+]
 
 
 class ProductCard(BaseModel):
@@ -23,6 +25,8 @@ class ProductCard(BaseModel):
     is_negotiable: bool
     allow_instalments: bool
     in_stock: bool
+    rating_avg: float | None
+    rating_count: int
     price_updated_at: datetime | None
     store_name: str
     store_slug: str
@@ -42,6 +46,7 @@ class Facets(BaseModel):
     states: list[FacetValue]
     negotiable: int
     instalments: int
+    top_rated: int = Field(description="Rated 4 stars or more")
     price_min: int | None
     price_max: int | None
 

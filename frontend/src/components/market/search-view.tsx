@@ -282,6 +282,8 @@ function activeChips(
     chips.push({ label: "Hide out of stock", remove: without({ in_stock: undefined }) });
   if (f.negotiable) chips.push({ label: "Negotiable", remove: without({ negotiable: undefined }) });
   if (f.instalments) chips.push({ label: "Pay in 2", remove: without({ instalments: undefined }) });
+  if (f.top_rated)
+    chips.push({ label: "4 stars and up", remove: without({ top_rated: undefined }) });
   f.condition?.forEach((c) =>
     chips.push({
       label: c === "used" ? "Tokunbo" : c === "new" ? "Brand new" : "Refurbished",

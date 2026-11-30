@@ -20,6 +20,7 @@ export type SearchFilters = {
   fulfilment?: "in_stock" | "on_request";
   negotiable?: boolean;
   instalments?: boolean;
+  top_rated?: boolean;
   state?: string[];
   store?: string;
   in_stock?: boolean;
@@ -35,6 +36,7 @@ export const SORT_LABELS: Record<SortOption, string> = {
   price_asc: "Price: low to high",
   price_desc: "Price: high to low",
   popular: "Most popular",
+  rating: "Top rated",
 };
 
 /** URL ⇄ filters. Prices travel as naira in the URL (readable, shareable) and kobo in the API. */
@@ -50,6 +52,7 @@ export function filtersFromParams(sp: URLSearchParams): SearchFilters {
     fulfilment: (sp.get("fulfilment") as SearchFilters["fulfilment"]) || undefined,
     negotiable: sp.get("negotiable") === "1" || undefined,
     instalments: sp.get("instalments") === "1" || undefined,
+    top_rated: sp.get("top_rated") === "1" || undefined,
     state: sp.getAll("state"),
     store: sp.get("store") || undefined,
     in_stock: sp.get("in_stock") === "1" || undefined,
@@ -68,6 +71,7 @@ export function paramsFromFilters(f: SearchFilters): URLSearchParams {
   if (f.fulfilment) sp.set("fulfilment", f.fulfilment);
   if (f.negotiable) sp.set("negotiable", "1");
   if (f.instalments) sp.set("instalments", "1");
+  if (f.top_rated) sp.set("top_rated", "1");
   f.state?.forEach((s) => sp.append("state", s));
   if (f.store) sp.set("store", f.store);
   if (f.in_stock) sp.set("in_stock", "1");

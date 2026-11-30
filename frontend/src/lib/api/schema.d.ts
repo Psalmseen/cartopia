@@ -2156,6 +2156,233 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/products/{slug}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Product Reviews */
+        get: operations["product_reviews_api_v1_products__slug__reviews_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/review-prompts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Prompts
+         * @description Items to ask about now (delivered, not yet answered or put off).
+         */
+        get: operations["prompts_api_v1_me_review_prompts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/review-prompts/{prompt_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Answer Prompt
+         * @description Remind me later (3 days), or don't ask again.
+         */
+        patch: operations["answer_prompt_api_v1_me_review_prompts__prompt_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/me/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Reviews */
+        get: operations["my_reviews_api_v1_me_reviews_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Write */
+        post: operations["write_api_v1_reviews_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reviews/{review_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit */
+        patch: operations["edit_api_v1_reviews__review_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/reviews/{review_id}/photos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Photo */
+        post: operations["add_photo_api_v1_reviews__review_id__photos_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reviews/{review_id}/photos/{photo_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Photo */
+        delete: operations["remove_photo_api_v1_reviews__review_id__photos__photo_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seller/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Seller Reviews */
+        get: operations["seller_reviews_api_v1_seller_reviews_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seller/reviews/{review_id}/reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reply */
+        post: operations["reply_api_v1_seller_reviews__review_id__reply_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Moderation */
+        get: operations["moderation_api_v1_admin_reviews_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reviews/{review_id}/hide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hide */
+        post: operations["hide_api_v1_admin_reviews__review_id__hide_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reviews/{review_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore */
+        post: operations["restore_api_v1_admin_reviews__review_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2222,6 +2449,55 @@ export interface components {
             note: string | null;
             /** Is Default */
             is_default: boolean;
+        };
+        /** AdminReview */
+        AdminReview: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Rating */
+            rating: number;
+            /** Comment */
+            comment: string;
+            /** Photos */
+            photos: components["schemas"]["ReviewPhoto"][];
+            /** Reviewer */
+            reviewer: string;
+            /** Variant Label */
+            variant_label: string;
+            /**
+             * Verified Purchase
+             * @default true
+             */
+            verified_purchase: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Edited At */
+            edited_at: string | null;
+            /** Seller Reply */
+            seller_reply: string | null;
+            /** Replied At */
+            replied_at: string | null;
+            /** Product Title */
+            product_title: string;
+            /** Product Slug */
+            product_slug: string;
+            /** Store Name */
+            store_name: string;
+            /** Hidden At */
+            hidden_at: string | null;
+            /** Hidden Reason */
+            hidden_reason: string | null;
+            /**
+             * Flagged
+             * @description The text looks like it moves payment off the platform
+             */
+            flagged: boolean;
         };
         /** AdminSellerDetail */
         AdminSellerDetail: {
@@ -2317,6 +2593,11 @@ export interface components {
             name: string;
             /** Code */
             code: string;
+        };
+        /** Body_add_photo_api_v1_reviews__review_id__photos_post */
+        Body_add_photo_api_v1_reviews__review_id__photos_post: {
+            /** File */
+            file: string;
         };
         /** Body_send_image_api_v1_conversations__conversation_id__images_post */
         Body_send_image_api_v1_conversations__conversation_id__images_post: {
@@ -2889,7 +3170,7 @@ export interface components {
          * EventType
          * @enum {string}
          */
-        EventType: "view_product" | "view_category" | "view_store" | "search" | "click_suggestion" | "share_product" | "wishlist_add" | "add_to_cart" | "purchase";
+        EventType: "view_product" | "view_category" | "view_store" | "search" | "click_suggestion" | "share_product" | "wishlist_add" | "add_to_cart" | "purchase" | "review";
         /** FacetValue */
         FacetValue: {
             /** Value */
@@ -2913,6 +3194,11 @@ export interface components {
             negotiable: number;
             /** Instalments */
             instalments: number;
+            /**
+             * Top Rated
+             * @description Rated 4 stars or more
+             */
+            top_rated: number;
             /** Price Min */
             price_min: number | null;
             /** Price Max */
@@ -2951,6 +3237,11 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HideIn */
+        HideIn: {
+            /** Reason */
+            reason: string;
         };
         /** ImageOrderIn */
         ImageOrderIn: {
@@ -3114,6 +3405,55 @@ export interface components {
          * @enum {string}
          */
         MessageType: "text" | "image" | "product" | "system" | "request" | "offer" | "quote";
+        /** MyReview */
+        MyReview: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Rating */
+            rating: number;
+            /** Comment */
+            comment: string;
+            /** Photos */
+            photos: components["schemas"]["ReviewPhoto"][];
+            /** Reviewer */
+            reviewer: string;
+            /** Variant Label */
+            variant_label: string;
+            /**
+             * Verified Purchase
+             * @default true
+             */
+            verified_purchase: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Edited At */
+            edited_at: string | null;
+            /** Seller Reply */
+            seller_reply: string | null;
+            /** Replied At */
+            replied_at: string | null;
+            item: components["schemas"]["ReviewedItem"];
+            /** Editable */
+            editable: boolean;
+            /** Hidden Reason */
+            hidden_reason: string | null;
+        };
+        /** MyReviews */
+        MyReviews: {
+            /**
+             * Waiting
+             * @description Delivered items you haven't reviewed
+             */
+            waiting: components["schemas"]["ReviewedItem"][];
+            /** Written */
+            written: components["schemas"]["MyReview"][];
+        };
         /**
          * NotificationCategory
          * @enum {string}
@@ -3181,6 +3521,11 @@ export interface components {
         };
         /** OrderItemOut */
         OrderItemOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
             /** Title */
             title: string;
             /** Variant Label */
@@ -3427,6 +3772,10 @@ export interface components {
             allow_instalments: boolean;
             /** In Stock */
             in_stock: boolean;
+            /** Rating Avg */
+            rating_avg: number | null;
+            /** Rating Count */
+            rating_count: number;
             /** Price Updated At */
             price_updated_at: string | null;
             /** Store Name */
@@ -3573,6 +3922,21 @@ export interface components {
                 [key: string]: number;
             };
         };
+        /** ProductReviews */
+        ProductReviews: {
+            summary: components["schemas"]["RatingSummary"];
+            /** Items */
+            items: components["schemas"]["ReviewOut"][];
+            /**
+             * Total
+             * @description Reviews matching the filter
+             */
+            total: number;
+            /** Page */
+            page: number;
+            /** Pages */
+            pages: number;
+        };
         /** ProductSearchResult */
         ProductSearchResult: {
             /** Items */
@@ -3587,7 +3951,7 @@ export interface components {
              * Sort
              * @enum {string}
              */
-            sort: "recommended" | "relevance" | "newest" | "price_asc" | "price_desc" | "popular";
+            sort: "recommended" | "relevance" | "newest" | "price_asc" | "price_desc" | "popular" | "rating";
             facets: components["schemas"]["Facets"];
             /**
              * Personalized
@@ -3600,6 +3964,11 @@ export interface components {
          * @enum {string}
          */
         ProductStatus: "draft" | "active" | "archived";
+        /** PromptAction */
+        PromptAction: {
+            /** Action */
+            action: string;
+        };
         /**
          * PublicProductOut
          * @description Buyer-facing product. Never exposes min_offer_price, stock counts or SKUs.
@@ -3633,6 +4002,10 @@ export interface components {
             variants: components["schemas"]["PublicVariant"][];
             /** Images */
             images: components["schemas"]["ImageOut"][];
+            /** Rating Avg */
+            rating_avg: number | null;
+            /** Rating Count */
+            rating_count: number;
             seller: components["schemas"]["PublicSeller"];
         };
         /** PublicSeller */
@@ -3779,6 +4152,20 @@ export interface components {
          * @enum {string}
          */
         QuoteStatus: "active" | "checkout" | "used" | "expired" | "cancelled";
+        /** RatingSummary */
+        RatingSummary: {
+            /** Average */
+            average: number | null;
+            /** Count */
+            count: number;
+            /**
+             * Distribution
+             * @description stars -> number of reviews
+             */
+            distribution: {
+                [key: string]: number;
+            };
+        };
         /** ReadIn */
         ReadIn: {
             /** Last Message Id */
@@ -3824,6 +4211,11 @@ export interface components {
         RejectIn: {
             /** Reason */
             reason: string;
+        };
+        /** ReplyIn */
+        ReplyIn: {
+            /** Body */
+            body: string;
         };
         /** ReportDetail */
         ReportDetail: {
@@ -3922,6 +4314,132 @@ export interface components {
         ResolvedAccount: {
             /** Account Name */
             account_name: string;
+        };
+        /** ReviewBody */
+        ReviewBody: {
+            /** Rating */
+            rating: number;
+            /**
+             * Comment
+             * @default
+             */
+            comment: string;
+        };
+        /** ReviewIn */
+        ReviewIn: {
+            /** Rating */
+            rating: number;
+            /**
+             * Comment
+             * @default
+             */
+            comment: string;
+            /**
+             * Order Item Id
+             * Format: uuid
+             */
+            order_item_id: string;
+        };
+        /**
+         * ReviewOut
+         * @description What anyone can see: the reviewer is a first name and initial.
+         */
+        ReviewOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Rating */
+            rating: number;
+            /** Comment */
+            comment: string;
+            /** Photos */
+            photos: components["schemas"]["ReviewPhoto"][];
+            /** Reviewer */
+            reviewer: string;
+            /** Variant Label */
+            variant_label: string;
+            /**
+             * Verified Purchase
+             * @default true
+             */
+            verified_purchase: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Edited At */
+            edited_at: string | null;
+            /** Seller Reply */
+            seller_reply: string | null;
+            /** Replied At */
+            replied_at: string | null;
+        };
+        /** ReviewPhoto */
+        ReviewPhoto: {
+            /** Id */
+            id: string;
+            /** Url */
+            url: string;
+            /** Thumb Url */
+            thumb_url: string;
+        };
+        /** ReviewPromptOut */
+        ReviewPromptOut: {
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            /**
+             * Order Item Id
+             * Format: uuid
+             */
+            order_item_id: string;
+            /** Title */
+            title: string;
+            /** Variant Label */
+            variant_label: string;
+            /** Product Slug */
+            product_slug: string;
+            /** Thumb Url */
+            thumb_url: string | null;
+            /** Store Name */
+            store_name: string;
+            /** Delivered At */
+            delivered_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
+        /** ReviewedItem */
+        ReviewedItem: {
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            /**
+             * Order Item Id
+             * Format: uuid
+             */
+            order_item_id: string;
+            /** Title */
+            title: string;
+            /** Variant Label */
+            variant_label: string;
+            /** Product Slug */
+            product_slug: string;
+            /** Thumb Url */
+            thumb_url: string | null;
+            /** Store Name */
+            store_name: string;
+            /** Delivered At */
+            delivered_at: string | null;
         };
         /** SaveAccountIn */
         SaveAccountIn: {
@@ -4168,6 +4686,44 @@ export interface components {
              */
             created_at: string;
             card: components["schemas"]["DealCard"];
+        };
+        /** SellerReview */
+        SellerReview: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Rating */
+            rating: number;
+            /** Comment */
+            comment: string;
+            /** Photos */
+            photos: components["schemas"]["ReviewPhoto"][];
+            /** Reviewer */
+            reviewer: string;
+            /** Variant Label */
+            variant_label: string;
+            /**
+             * Verified Purchase
+             * @default true
+             */
+            verified_purchase: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Edited At */
+            edited_at: string | null;
+            /** Seller Reply */
+            seller_reply: string | null;
+            /** Replied At */
+            replied_at: string | null;
+            /** Product Title */
+            product_title: string;
+            /** Product Slug */
+            product_slug: string;
         };
         /** SellerStorefront */
         SellerStorefront: {
@@ -5738,7 +6294,9 @@ export interface operations {
                 state?: string[] | null;
                 store?: string | null;
                 in_stock?: boolean;
-                sort?: ("recommended" | "relevance" | "newest" | "price_asc" | "price_desc" | "popular") | null;
+                /** @description Rated 4 stars or more */
+                top_rated?: boolean;
+                sort?: ("recommended" | "relevance" | "newest" | "price_asc" | "price_desc" | "popular" | "rating") | null;
                 page?: number;
                 limit?: number;
             };
@@ -8460,6 +9018,407 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["QuoteOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    product_reviews_api_v1_products__slug__reviews_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                rating?: number | null;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductReviews"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    prompts_api_v1_me_review_prompts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewPromptOut"][];
+                };
+            };
+        };
+    };
+    answer_prompt_api_v1_me_review_prompts__prompt_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                prompt_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PromptAction"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_reviews_api_v1_me_reviews_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyReviews"];
+                };
+            };
+        };
+    };
+    write_api_v1_reviews_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyReview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_api_v1_reviews__review_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                review_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyReview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_photo_api_v1_reviews__review_id__photos_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                review_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_add_photo_api_v1_reviews__review_id__photos_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyReview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_photo_api_v1_reviews__review_id__photos__photo_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                review_id: string;
+                photo_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyReview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    seller_reviews_api_v1_seller_reviews_get: {
+        parameters: {
+            query?: {
+                unanswered?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SellerReview"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reply_api_v1_seller_reviews__review_id__reply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                review_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SellerReview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    moderation_api_v1_admin_reviews_get: {
+        parameters: {
+            query?: {
+                hidden?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminReview"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hide_api_v1_admin_reviews__review_id__hide_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                review_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HideIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    restore_api_v1_admin_reviews__review_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                review_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

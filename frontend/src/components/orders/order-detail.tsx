@@ -8,6 +8,7 @@ import { AddressBlock } from "@/components/orders/address-block";
 import { OrderItemList } from "@/components/orders/item-list";
 import { ReasonDialog } from "@/components/orders/reason-dialog";
 import { OrderStatusBadge, Timeline } from "@/components/orders/status";
+import { ReviewForm } from "@/components/reviews/review-form";
 import { Alert } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -23,6 +24,7 @@ import {
   type Order,
   type SellerOrder,
 } from "@/lib/orders";
+import { useMyReviews, type ReviewedItem } from "@/lib/reviews";
 import { dayLabel, dayOf } from "@/lib/time";
 
 function confirmText(dialog: "confirm" | "cancel" | "give_up" | "cancel_late", s: SellerOrder) {
@@ -88,6 +90,44 @@ function BalancePanel({ order, parcel: s }: { order: Order; parcel: SellerOrder 
   );
 }
 
+/** The parcel's items, each with a way to review it once it has arrived. */
+function Reviewable({ parcel: s }: { parcel: SellerOrder }) {
+  const received = ["delivered", "completed"].includes(s.status) && !s.not_received_at;
+  const { data } = useMyReviews(received);
+  const [open, setOpen] = useState<ReviewedItem | null>(null);
+  return (
+    <>
+      <OrderItemList
+        items={s.items}
+        action={(item) => {
+          const waiting = data?.waiting.find((w) => w.order_item_id === item.id);
+          if (received && waiting) {
+            return (
+              <button
+                type="button"
+                className="text-primary mt-1 text-sm font-semibold hover:underline"
+                onClick={() => setOpen(waiting)}
+              >
+                Write a review
+              </button>
+            );
+          }
+          return data?.written.some((r) => r.item.order_item_id === item.id) ? (
+            <Link href="/account/reviews" className="text-muted mt-1 block text-sm hover:underline">
+              You reviewed this
+            </Link>
+          ) : null;
+        }}
+      />
+      {open && (
+        <Dialog open onClose={() => setOpen(null)} title="Review">
+          <ReviewForm item={open} onDone={() => setOpen(null)} />
+        </Dialog>
+      )}
+    </>
+  );
+}
+
 function Parcel({ order, parcel: s }: { order: Order; parcel: SellerOrder }) {
   const action = useBuyerAction(order.id);
   const [dialog, setDialog] = useState<
@@ -150,7 +190,7 @@ function Parcel({ order, parcel: s }: { order: Order; parcel: SellerOrder }) {
           </p>
         )}
 
-        <OrderItemList items={s.items} />
+        <Reviewable parcel={s} />
 
         <div className="flex flex-wrap gap-2">
           {can("confirm_received") && (

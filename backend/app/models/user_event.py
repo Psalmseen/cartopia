@@ -22,6 +22,7 @@ class EventType(StrEnum):
     WISHLIST_ADD = "wishlist_add"
     ADD_TO_CART = "add_to_cart"
     PURCHASE = "purchase"
+    REVIEW = "review"
 
 
 class UserEvent(Base):

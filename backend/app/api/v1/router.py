@@ -17,6 +17,7 @@ from app.api.v1.endpoints import (
     payouts,
     products,
     quotes,
+    reviews,
     seller_products,
     sellers,
     storefronts,
@@ -47,5 +48,6 @@ for module in (
     availability,
     offers,
     quotes,
+    reviews,
 ):
     api_router.include_router(module.router)
