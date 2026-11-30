@@ -19,7 +19,7 @@ from app.models import (
     VerificationStatus,
 )
 from app.schemas.marketplace import EventBatch, ProductCard
-from app.services import product_cards
+from app.services import handoff_service, product_cards
 from app.services import recommendation_service as recommendations
 
 router = APIRouter(tags=["events"])
@@ -30,6 +30,13 @@ VIEW_DEDUPE_SECONDS = 6 * 3600
 @router.post("/events", status_code=status.HTTP_204_NO_CONTENT)
 async def track(body: EventBatch, request: Request, session: SessionDep, user: OptionalUser):
     await enforce_rate_limit(request, "events", str(body.session_id), 120)
+    # On a store's own domain the shopper is known by that domain's limited cookie.
+    visiting = user is None and await handoff_service.shopper(
+        session,
+        request.cookies.get(handoff_service.COOKIE),
+        request.headers.get("x-storefront-host"),
+    )
+    user = user or visiting or None
     user_id = user.id if user else None
     remember = user is None or user.personalization_enabled
 
@@ -71,9 +78,11 @@ async def track(body: EventBatch, request: Request, session: SessionDep, user: O
                 )
 
     # Attach this browser's anonymous history to the account the first time we see them signed in.
+    # Not from a store's domain: its cookie isn't trusted to claim a browser's past activity.
     if (
         user_id
         and remember
+        and not visiting
         and await redis_client.set(f"merged:{body.session_id}:{user_id}", 1, ex=86400, nx=True)
     ):
         await session.execute(

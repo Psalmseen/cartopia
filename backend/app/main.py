@@ -1,5 +1,6 @@
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from urllib.parse import urlsplit
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -11,7 +12,8 @@ from app.core.csrf import OriginCheckMiddleware
 from app.core.queue import close_queue
 from app.core.redis import redis_client
 from app.core.storage import public_storage
-from app.db.session import engine
+from app.db.session import SessionLocal, engine
+from app.services import domain_service
 
 
 @asynccontextmanager
@@ -20,6 +22,16 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
     await close_queue()
     await redis_client.aclose()
     await engine.dispose()
+
+
+async def is_store_domain(origin: str) -> bool:
+    """Whether a browser origin is a store's working custom domain."""
+    hostname = urlsplit(origin).hostname
+    if not hostname or origin != settings.host_url(hostname):
+        return False
+    async with SessionLocal() as session:
+        found = await domain_service.resolve(session, hostname)
+    return found is not None and not found[1]
 
 
 def create_app() -> FastAPI:
@@ -36,7 +48,11 @@ def create_app() -> FastAPI:
         OriginCheckMiddleware,
         allowed_origins=settings.cors_origin_list,
         storefront_origin_pattern=settings.storefront_origin_pattern,
-        storefront_paths={f"{settings.api_v1_prefix}/events"},
+        storefront_paths={
+            f"{settings.api_v1_prefix}/events",
+            f"{settings.api_v1_prefix}/storefront-session",
+        },
+        is_store_domain=is_store_domain,
     )
     app.add_middleware(
         CORSMiddleware,

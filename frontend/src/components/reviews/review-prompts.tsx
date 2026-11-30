@@ -10,7 +10,7 @@ import { useMe } from "@/lib/auth";
 import { useHydrated } from "@/lib/hydration";
 import { usePersona } from "@/lib/persona";
 import { useAnswerPrompt, useReviewPrompts } from "@/lib/reviews";
-import { storeFromHost } from "@/lib/storefront-host";
+import { isStorefrontHost } from "@/lib/storefront-host";
 
 // Never interrupt paying, chatting, signing in or running a store.
 const QUIET = [
@@ -48,7 +48,7 @@ export function ReviewPrompts() {
     hydrated &&
     !!me &&
     persona === "buyer" &&
-    !storeFromHost(window.location.host) &&
+    !isStorefrontHost(window.location.host) &&
     !QUIET.some((p) => pathname === p || pathname.startsWith(`${p}/`));
   const { data } = useReviewPrompts(allowed && !closed);
   const answer = useAnswerPrompt();

@@ -16,6 +16,7 @@ from app.api.v1.endpoints import (
     offers,
     orders,
     payouts,
+    premium,
     products,
     quotes,
     recommendations,
@@ -23,6 +24,7 @@ from app.api.v1.endpoints import (
     reviews,
     seller_products,
     sellers,
+    storefront_session,
     storefronts,
     users,
 )
@@ -55,5 +57,7 @@ for module in (
     returns,
     disputes,
     recommendations,
+    premium,
+    storefront_session,
 ):
     api_router.include_router(module.router)

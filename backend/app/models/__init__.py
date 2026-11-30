@@ -79,7 +79,16 @@ from app.models.seller_profile import (
     SellerProfile,
     VerificationStatus,
 )
-from app.models.storefront import Storefront, StorefrontPlan
+from app.models.storefront import (
+    BillingPlan,
+    CustomDomain,
+    DomainStatus,
+    SellerSubscription,
+    Storefront,
+    StorefrontPlan,
+    SubscriptionCharge,
+    SubscriptionStatus,
+)
 from app.models.user import PasswordResetToken, RefreshToken, User, UserRole
 from app.models.user_event import EventType, UserEvent
 
@@ -89,6 +98,7 @@ __all__ = [
     "OPEN_RETURN",
     "Address",
     "AuditLog",
+    "BillingPlan",
     "BusinessType",
     "CartItem",
     "Category",
@@ -97,6 +107,7 @@ __all__ = [
     "CommissionScope",
     "Conversation",
     "ConversationReport",
+    "CustomDomain",
     "Dispute",
     "DisputeEvidence",
     "DisputeItem",
@@ -104,6 +115,7 @@ __all__ = [
     "DisputeReason",
     "DisputeStatus",
     "DocumentType",
+    "DomainStatus",
     "EventType",
     "FulfilmentStatus",
     "FulfilmentType",
@@ -159,8 +171,11 @@ __all__ = [
     "SellerDocument",
     "SellerOrder",
     "SellerProfile",
+    "SellerSubscription",
     "Storefront",
     "StorefrontPlan",
+    "SubscriptionCharge",
+    "SubscriptionStatus",
     "User",
     "UserEvent",
     "UserRole",

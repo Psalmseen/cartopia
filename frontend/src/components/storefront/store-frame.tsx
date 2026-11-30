@@ -1,9 +1,10 @@
-import { Search, ShieldCheck, UserRound } from "lucide-react";
+import { Search, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
 
 import { SearchBox } from "@/components/market/search-box";
 import { SocialLinks } from "@/components/storefront/social-links";
+import { StoreAccount } from "@/components/storefront/store-account";
 import { STORE_FONTS, type StoreFont } from "@/lib/fonts";
 import { marketplaceUrl } from "@/lib/storefront-host";
 import type { StoreView } from "@/lib/storefront-types";
@@ -75,13 +76,7 @@ export function StoreFrame({
             <Link href="/about" className="hover:bg-surface-muted rounded-md px-3 py-2">
               About
             </Link>
-            <a
-              href={marketplaceUrl("/account")}
-              aria-label="My Cartopia account"
-              className="hover:bg-surface-muted rounded-md p-2"
-            >
-              <UserRound className="size-5" aria-hidden />
-            </a>
+            <StoreAccount />
           </nav>
           <div className="flex w-full @3xl:order-none @3xl:ml-2 @3xl:w-72">
             {preview ? (

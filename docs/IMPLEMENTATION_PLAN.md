@@ -330,7 +330,7 @@ Every product lives in **one catalogue** and appears in two places: the Cartopia
 
 - **Routing**: `proxy.ts` reads the `Host` header and rewrites storefront hosts to an internal `app/(storefront)/s/[slug]/…` route group. The marketplace and storefronts are one Next.js deployment. Custom hostnames are resolved to a slug through a cached API lookup.
 - **Custom domains** (premium): the seller adds a CNAME → `stores.cartopia.ng` plus a TXT verification record. The worker checks DNS, and certificates are issued automatically with **Caddy on-demand TLS**, whose "ask" endpoint only approves verified, active domains.
-- **Sign-in across hosts**: `*.cartopia.ng` share the session cookie (`COOKIE_DOMAIN=.cartopia.ng`). Custom domains can't share cookies, so they use a one-time-code handoff (redirect to `accounts.cartopia.ng` → back with a code → a session cookie set on the custom domain). On storefront hosts the API is reached at `/api/*` on the same domain (a rewrite), which keeps cookies first-party.
+- **Sign-in across hosts**: `*.cartopia.ng` share the session cookie (`COOKIE_DOMAIN=.cartopia.ng`). Custom domains can't share cookies, so they use a one-time-code handoff (redirect to the marketplace → the shopper agrees → back with a code → a **limited** cookie set on the custom domain). It is never a full session: the seller controls that domain's DNS. On storefront hosts the API is reached at `/api/*` on the same domain (a rewrite), which keeps cookies first-party.
 
 **Brand kit (free)**
 - Logo, favicon, banner image, **primary + accent colours**, font (a curated list of web fonts), corner style (sharp/rounded) and light/dark preference.
@@ -432,7 +432,7 @@ Global components: `PersonaSwitcher`, `BottomTabBar` (mobile), `InstallPrompt`, 
 | 9 | **Returns** ✅ | Return state machine, wizard, seller queue, refunds (incl. per-instalment), escrow freeze | A no-fault return is refunded correctly |
 | 10 | **Disputes** ✅ | Dispute state machine, thread/evidence, escalation, admin console with chat view, dispute → return | A dent claim → accepted → return → refund |
 | 11 | **Recommendations** ✅ | T1 rails + personalized sort → T2 pgvector → T3 collaborative filtering | "For you" differs meaningfully between users |
-| 12 | **Premium storefronts** | Section builder with live preview + draft/publish, plans + Paystack Subscriptions, custom domains (DNS verification, Caddy on-demand TLS, cross-domain sign-in handoff), lapse handling | A premium seller's store runs on their own domain with a custom layout |
+| 12 | **Premium storefronts** ✅ | Section builder with live preview + draft/publish, plans + Paystack Subscriptions, custom domains (DNS verification, Caddy on-demand TLS, cross-domain sign-in handoff), lapse handling | A premium seller's store runs on their own domain with a custom layout |
 | 13 | **Hardening & launch** | Rate limits, security review, perf, SEO, accessibility, observability (Sentry, logs, metrics), Lighthouse PWA audit, production deploy | Launch checklist complete |
 
 Phase 5 can run alongside Phases 2–4. Phase 7 needs Phases 5 and 6. Phase 12 needs Phase 6 (billing goes through Paystack). Phase 11's T1 can start once Phase 3 has collected events.
@@ -530,6 +530,19 @@ Phase 5 can run alongside Phases 2–4. Phase 7 needs Phases 5 and 6. Phase 12 n
 | Sign-out | The browser gets a new visitor id; account history is never shown to a signed-out visitor |
 | Purchases and reviews | Recorded only by the server; browsers can't report them |
 | Not built | Wishlists (listed in the route map but in no phase), automatic deletion of old activity, a switch for signed-out visitors |
+
+### Choices made while building Phase 12 (open to change)
+
+| Topic | What the app does |
+|---|---|
+| Price | ₦5,000 a month by default (admin setting). A change applies to new subscriptions only |
+| Billing | Paystack plan + subscription, cards only. A failed renewal leaves Premium on for 3 days (admin setting); cancelling keeps it to the end of the paid month and can be undone. Refunds and duplicate payments are handled by an admin at Paystack; subscription money isn't in the order ledger |
+| Sections | Banner, announcement, featured, collection (category or tag), all products, about, reviews, contact, questions; up to 20. Saved but not shown without Premium |
+| Reviews section | The latest written reviews whatever their rating, with the store average (no hand-picking) |
+| Custom domains | One per store. CNAME (or A record to configured addresses) plus a TXT proof. Checked every 10 minutes while waiting (given up after 14 days), then daily; switched off after 3 failed daily checks |
+| Lapse | The store returns to the standard layout; the domain redirects for 30 days, then stops. Sections and domain are kept |
+| Sign-in on a domain | With consent; the domain learns the first name and browsing there counts towards suggestions. No access to orders, addresses, chats or payments; ends when the shopper signs out of Cartopia. Cart and checkout stay on the marketplace |
+| Not built | "Featured slots" on the marketplace, per-store SEO text and social share image settings, a favicon upload |
 
 ---
 

@@ -13,7 +13,7 @@ import { PageSpinner } from "@/components/ui/spinner";
 import { api } from "@/lib/api/client";
 import { unwrap } from "@/lib/api/errors";
 import { STORE_FONTS, type StoreFont } from "@/lib/fonts";
-import { storefrontUrl } from "@/lib/storefront-host";
+import { storeUrl } from "@/lib/storefront-host";
 import { themeCss, type Brand } from "@/lib/theme";
 
 /**
@@ -39,7 +39,7 @@ function Branded({ slug, children }: { slug: string; children: ReactNode }) {
       <style dangerouslySetInnerHTML={{ __html: themeCss(brand) }} />
       <header className="border-border bg-surface border-b">
         <div className="mx-auto flex h-16 max-w-4xl items-center gap-3 px-4">
-          <a href={storefrontUrl(slug)} className="flex min-w-0 items-center gap-2.5">
+          <a href={storeUrl(store)} className="flex min-w-0 items-center gap-2.5">
             <ArrowLeft className="text-muted size-4" aria-hidden />
             <StoreLogo store={store} />
             <span className="truncate font-bold">{store.store_name}</span>

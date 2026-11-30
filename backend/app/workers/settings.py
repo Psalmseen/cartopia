@@ -57,6 +57,9 @@ PERIODIC = {
     jobs.instalment_reminders: {10, 40},
     jobs.default_instalments: {20, 50},
     jobs.refresh_embeddings: set(range(2, 60, 5)),
+    jobs.sync_subscriptions: {8, 38},
+    jobs.lapse_premium: {9, 39},
+    jobs.check_domains: set(range(5, 60, 10)),
 }
 
 

@@ -1,6 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-import { isStoreSlug, marketplaceUrl, storefrontUrl, storeFromHost } from "@/lib/storefront-host";
+import {
+  customDomain,
+  customDomainUrl,
+  isStoreSlug,
+  marketplaceUrl,
+  storefrontUrl,
+  storeFromHost,
+} from "@/lib/storefront-host";
 
 /**
  * Coarse, UX-level routing based on the auth cookies (plan §3).
@@ -11,7 +18,15 @@ const ACCESS_COOKIE = "cartopia_at";
 const REFRESH_COOKIE = "cartopia_rt";
 const PERSONA_COOKIE = "cartopia_persona";
 
-const SIGNED_IN_ONLY = ["/account", "/seller", "/admin", "/inbox", "/notifications", "/checkout"];
+const SIGNED_IN_ONLY = [
+  "/account",
+  "/seller",
+  "/admin",
+  "/inbox",
+  "/notifications",
+  "/checkout",
+  "/handoff",
+];
 const GUEST_ONLY = ["/login", "/register", "/forgot-password", "/reset-password"];
 
 const startsWith = (path: string, prefixes: string[]) =>
@@ -33,28 +48,81 @@ const MARKETPLACE_ONLY = [...SIGNED_IN_ONLY, ...GUEST_ONLY, "/sell", "/cart"];
 const API_URL =
   process.env.API_INTERNAL_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
-/** `{store}.cartopia.ng/...` renders app/(storefront)/s/[store]/... (plan §5.14). */
-function storefrontProxy(request: NextRequest, store: string) {
+/** `{store}.cartopia.ng/...` and a store's own domain render app/(storefront)/s/[store]/...
+ *  (plan §5.14). */
+function storefrontProxy(request: NextRequest, store: string, domain?: string) {
   const { pathname, search } = request.nextUrl;
   if (pathname.startsWith("/api/v1/")) {
-    return NextResponse.rewrite(new URL(`${pathname}${search}`, API_URL));
+    // Server-to-server endpoints aren't reachable through a store's address.
+    if (startsWith(pathname, ["/api/v1/internal"])) return new NextResponse(null, { status: 404 });
+    const headers = new Headers(request.headers);
+    // Only we say which domain a request arrived on; whatever the browser sent is dropped.
+    headers.delete("x-storefront-host");
+    if (domain) headers.set("x-storefront-host", domain);
+    return NextResponse.rewrite(new URL(`${pathname}${search}`, API_URL), {
+      request: { headers },
+    });
   }
   if (startsWith(pathname, MARKETPLACE_ONLY)) {
     return NextResponse.redirect(marketplaceUrl(`${pathname}${search}`));
   }
   // The internal path is never addressable directly (it could show another store on this host).
   if (startsWith(pathname, ["/s"])) {
-    return NextResponse.redirect(storefrontUrl(store));
+    return NextResponse.redirect(domain ? customDomainUrl(domain) : storefrontUrl(store));
   }
   const url = request.nextUrl.clone();
   url.pathname = `/s/${store}${pathname === "/" ? "" : pathname}`;
   return NextResponse.rewrite(url);
 }
 
-export function proxy(request: NextRequest) {
+type Resolved = { slug: string; redirect: boolean } | null;
+
+// A short-lived memory of domain lookups, so every file of a page doesn't ask the API again.
+const DOMAIN_TTL_MS = 30_000;
+const domains = new Map<string, { until: number; found: Resolved }>();
+
+async function resolveDomain(domain: string): Promise<Resolved> {
+  const known = domains.get(domain);
+  if (known && known.until > Date.now()) return known.found;
+  const res = await fetch(
+    `${API_URL}/api/v1/storefronts/resolve?host=${encodeURIComponent(domain)}`,
+    {
+      cache: "no-store",
+    },
+  );
+  if (!res.ok && res.status !== 404) throw new Error(`Domain lookup returned ${res.status}`);
+  const found: Resolved = res.ok ? await res.json() : null;
+  if (domains.size >= 1000) domains.clear(); // made-up host names can't grow it without limit
+  domains.set(domain, { until: Date.now() + DOMAIN_TTL_MS, found });
+  return found;
+}
+
+const plain = (body: string, status: number) =>
+  new NextResponse(body, { status, headers: { "content-type": "text/plain; charset=utf-8" } });
+
+async function customDomainProxy(request: NextRequest, domain: string) {
+  let found: Resolved;
+  try {
+    found = await resolveDomain(domain);
+  } catch {
+    return plain("This store is temporarily unavailable. Please try again shortly.", 503);
+  }
+  if (!found) return plain("No store is connected to this address.", 404);
+  if (found.redirect) {
+    // Premium has lapsed: for a while, visitors are sent on to the store's Cartopia address.
+    const { pathname, search } = request.nextUrl;
+    return NextResponse.redirect(storefrontUrl(found.slug, `${pathname}${search}`), 307);
+  }
+  return storefrontProxy(request, found.slug, domain);
+}
+
+export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
-  const store = storeFromHost(request.headers.get("host"));
+  const host = request.headers.get("host");
+  const store = storeFromHost(host);
   if (store) return storefrontProxy(request, store);
+  const domain = customDomain(host);
+  if (domain) return customDomainProxy(request, domain);
   // On the marketplace host, send internal storefront paths to the store's own address.
   const [, section, slug, ...rest] = pathname.split("/");
   if (section === "s" && slug && isStoreSlug(slug)) {

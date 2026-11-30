@@ -51,7 +51,13 @@ export function LoginForm() {
         <CardDescription>Sign in to shop, chat with sellers and track orders.</CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
+        <form
+          // If it's sent before the page's script is ready, the details must not go in the URL.
+          method="post"
+          onSubmit={onSubmit}
+          className="flex flex-col gap-4"
+          noValidate
+        >
           {params.get("reset") && !formError && (
             <Alert tone="success">Password updated. Sign in with your new password.</Alert>
           )}

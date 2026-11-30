@@ -5,13 +5,21 @@ import { useState } from "react";
 
 import { StoreFrame } from "@/components/storefront/store-frame";
 import { StoreHome, StoreProductGrid } from "@/components/storefront/store-home";
+import { StoreSections, type ResolvedSection } from "@/components/storefront/store-sections";
 import { useSellerProducts } from "@/lib/catalog";
 import { formatNaira } from "@/lib/money";
 import type { StoreView } from "@/lib/storefront-types";
 import { cn } from "@/lib/utils";
 
-/** Live preview of the unsaved brand, using the real storefront components. Links are inert. */
-export function StorePreview({ store }: { store: StoreView }) {
+/** Live preview of the unsaved store, using the real storefront components. Links are inert.
+ *  `sections` is the premium layout; without it the standard one is shown. */
+export function StorePreview({
+  store,
+  sections,
+}: {
+  store: StoreView;
+  sections?: ResolvedSection[] | null;
+}) {
   const [device, setDevice] = useState<"mobile" | "desktop">("mobile");
   const { data } = useSellerProducts(null, "");
   const products = (data?.items ?? []).filter((p) => p.status !== "archived").slice(0, 4);
@@ -53,32 +61,36 @@ export function StorePreview({ store }: { store: StoreView }) {
           style={device === "desktop" ? { zoom: 0.55 } : undefined}
         >
           <StoreFrame store={store} preview>
-            <StoreHome
-              store={store}
-              products={
-                <StoreProductGrid>
-                  {(products.length ? products : [null, null]).map((p, i) => (
-                    <div
-                      key={p?.id ?? i}
-                      className="border-border bg-surface overflow-hidden rounded-lg border"
-                    >
-                      <div className="bg-surface-muted aspect-square">
-                        {p?.thumb_url && (
-                          // eslint-disable-next-line @next/next/no-img-element -- thumbnail
-                          <img src={p.thumb_url} alt="" className="size-full object-cover" />
-                        )}
+            {sections ? (
+              <StoreSections store={store} sections={sections} preview />
+            ) : (
+              <StoreHome
+                store={store}
+                products={
+                  <StoreProductGrid>
+                    {(products.length ? products : [null, null]).map((p, i) => (
+                      <div
+                        key={p?.id ?? i}
+                        className="border-border bg-surface overflow-hidden rounded-lg border"
+                      >
+                        <div className="bg-surface-muted aspect-square">
+                          {p?.thumb_url && (
+                            // eslint-disable-next-line @next/next/no-img-element -- thumbnail
+                            <img src={p.thumb_url} alt="" className="size-full object-cover" />
+                          )}
+                        </div>
+                        <div className="p-3">
+                          <p className="line-clamp-2 text-sm font-medium">
+                            {p?.title ?? "Your product"}
+                          </p>
+                          <p className="font-semibold">{p ? formatNaira(p.price_min) : "₦0"}</p>
+                        </div>
                       </div>
-                      <div className="p-3">
-                        <p className="line-clamp-2 text-sm font-medium">
-                          {p?.title ?? "Your product"}
-                        </p>
-                        <p className="font-semibold">{p ? formatNaira(p.price_min) : "₦0"}</p>
-                      </div>
-                    </div>
-                  ))}
-                </StoreProductGrid>
-              }
-            />
+                    ))}
+                  </StoreProductGrid>
+                }
+              />
+            )}
           </StoreFrame>
         </div>
       </div>

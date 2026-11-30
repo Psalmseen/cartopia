@@ -359,6 +359,8 @@ class SettingsIO(BaseModel):
     dispute_response_hours: int
     dispute_buyer_days: int
     replacement_days: int
+    premium_price_naira: int
+    premium_grace_days: int
 
 
 class AttentionItem(BaseModel):

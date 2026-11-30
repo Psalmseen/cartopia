@@ -806,6 +806,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/storefronts/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Resolve Domain
+         * @description Which store a seller's own domain shows (used by the web server to route requests).
+         */
+        get: operations["resolve_domain_api_v1_storefronts_resolve_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/storefronts/{slug}": {
         parameters: {
             query?: never;
@@ -818,6 +838,40 @@ export interface paths {
          * @description What `{slug}.cartopia.ng` renders: published branding only, for verified stores only.
          */
         get: operations["public_storefront_api_v1_storefronts__slug__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storefronts/{slug}/layout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Storefront Layout */
+        get: operations["storefront_layout_api_v1_storefronts__slug__layout_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storefronts/{slug}/collections/{section_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Storefront Collection */
+        get: operations["storefront_collection_api_v1_storefronts__slug__collections__section_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -870,6 +924,43 @@ export interface paths {
         get?: never;
         /** Save Draft */
         put: operations["save_draft_api_v1_seller_storefront_draft_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seller/storefront/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview Layout
+         * @description What unsaved sections would show. Nothing is stored.
+         */
+        post: operations["preview_layout_api_v1_seller_storefront_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seller/storefront/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Section Options */
+        get: operations["section_options_api_v1_seller_storefront_options_get"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -2978,10 +3069,216 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/plans/premium": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Premium Plan */
+        get: operations["premium_plan_api_v1_plans_premium_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seller/subscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Billing */
+        get: operations["billing_api_v1_seller_subscription_get"];
+        put?: never;
+        /** Subscribe */
+        post: operations["subscribe_api_v1_seller_subscription_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seller/subscription/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm
+         * @description Called when the seller returns from the payment page.
+         */
+        post: operations["confirm_api_v1_seller_subscription_confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seller/subscription/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel */
+        post: operations["cancel_api_v1_seller_subscription_cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seller/subscription/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resume */
+        post: operations["resume_api_v1_seller_subscription_resume_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seller/subscription/card": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Change Card */
+        get: operations["change_card_api_v1_seller_subscription_card_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seller/storefront/domain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** My Domain */
+        get: operations["my_domain_api_v1_seller_storefront_domain_get"];
+        put?: never;
+        /** Connect Domain */
+        post: operations["connect_domain_api_v1_seller_storefront_domain_post"];
+        /** Remove Domain */
+        delete: operations["remove_domain_api_v1_seller_storefront_domain_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seller/storefront/domain/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify Domain */
+        post: operations["verify_domain_api_v1_seller_storefront_domain_verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/handoff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Handoff Info */
+        get: operations["handoff_info_api_v1_me_handoff_get"];
+        put?: never;
+        /**
+         * Approve Handoff
+         * @description The shopper agreed to be signed in on the store's domain. Returns where to go.
+         */
+        post: operations["approve_handoff_api_v1_me_handoff_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/storefront-session": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Current */
+        get: operations["current_api_v1_storefront_session_get"];
+        put?: never;
+        post?: never;
+        /** Sign Out */
+        delete: operations["sign_out_api_v1_storefront_session_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AboutSection */
+        AboutSection: {
+            /** Id */
+            id: string;
+            /**
+             * Hidden
+             * @default false
+             */
+            hidden: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "about";
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /**
+             * Body
+             * @default
+             */
+            body: string;
+        };
         /** AcceptIn */
         AcceptIn: {
             /**
@@ -3158,6 +3455,26 @@ export interface components {
             /** Submitted At */
             submitted_at: string | null;
         };
+        /** AnnouncementSection */
+        AnnouncementSection: {
+            /** Id */
+            id: string;
+            /**
+             * Hidden
+             * @default false
+             */
+            hidden: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "announcement";
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+        };
         /** ApproveIn */
         ApproveIn: {
             /** Instructions */
@@ -3193,6 +3510,20 @@ export interface components {
             name: string;
             /** Code */
             code: string;
+        };
+        /** BillingOut */
+        BillingOut: {
+            /** Premium */
+            premium: boolean;
+            /** Premium Until */
+            premium_until: string | null;
+            /** Price */
+            price: number;
+            /** Verified */
+            verified: boolean;
+            subscription: components["schemas"]["SubscriptionOut"] | null;
+            /** Charges */
+            charges: components["schemas"]["ChargeOut"][];
         };
         /** Body_add_files_api_v1_disputes__dispute_id__evidence_post */
         Body_add_files_api_v1_disputes__dispute_id__evidence_post: {
@@ -3474,6 +3805,18 @@ export interface components {
             /** Slug */
             slug: string;
         };
+        /** ChargeOut */
+        ChargeOut: {
+            /** Reference */
+            reference: string;
+            /** Amount */
+            amount: number;
+            /**
+             * Paid At
+             * Format: date-time
+             */
+            paid_at: string;
+        };
         /** CheckoutIn */
         CheckoutIn: {
             /**
@@ -3500,6 +3843,43 @@ export interface components {
             reference: string;
             /** Payment Url */
             payment_url: string;
+        };
+        /** CheckoutUrl */
+        CheckoutUrl: {
+            /** Url */
+            url: string;
+        };
+        /**
+         * CollectionSection
+         * @description Everything in one category, or everything with one tag.
+         */
+        CollectionSection: {
+            /** Id */
+            id: string;
+            /**
+             * Hidden
+             * @default false
+             */
+            hidden: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "collection";
+            /**
+             * Title
+             * @default Collection
+             */
+            title: string;
+            /** Category */
+            category?: string | null;
+            /** Tag */
+            tag?: string | null;
+            /**
+             * Limit
+             * @default 8
+             */
+            limit: number;
         };
         /** CommissionRuleIn */
         CommissionRuleIn: {
@@ -3567,6 +3947,26 @@ export interface components {
             instalments: boolean;
             /** Balance Due Days */
             balance_due_days?: number | null;
+        };
+        /** ContactSection */
+        ContactSection: {
+            /** Id */
+            id: string;
+            /**
+             * Hidden
+             * @default false
+             */
+            hidden: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "contact";
+            /**
+             * Title
+             * @default Get in touch
+             */
+            title: string;
         };
         /** ContentConfig */
         ContentConfig: {
@@ -3960,11 +4360,46 @@ export interface components {
              */
             quantity: number;
         };
+        /** DnsRecord */
+        DnsRecord: {
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "CNAME" | "TXT";
+            /** Name */
+            name: string;
+            /** Value */
+            value: string;
+        };
         /**
          * DocumentType
          * @enum {string}
          */
         DocumentType: "government_id" | "selfie" | "cac_certificate" | "proof_of_address";
+        /** DomainIn */
+        DomainIn: {
+            /** Hostname */
+            hostname: string;
+        };
+        /** DomainOut */
+        DomainOut: {
+            /** Hostname */
+            hostname: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending_dns" | "active" | "failed";
+            /** Problem */
+            problem: string | null;
+            /** Records */
+            records: components["schemas"]["DnsRecord"][];
+            /** Last Checked At */
+            last_checked_at: string | null;
+            /** Url */
+            url: string;
+        };
         /** EventBatch */
         EventBatch: {
             /**
@@ -4047,6 +4482,57 @@ export interface components {
             /** Price Max */
             price_max: number | null;
         };
+        /** FaqItem */
+        FaqItem: {
+            /** Question */
+            question: string;
+            /** Answer */
+            answer: string;
+        };
+        /** FaqSection */
+        FaqSection: {
+            /** Id */
+            id: string;
+            /**
+             * Hidden
+             * @default false
+             */
+            hidden: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "faq";
+            /**
+             * Title
+             * @default Questions
+             */
+            title: string;
+            /** Items */
+            items?: components["schemas"]["FaqItem"][];
+        };
+        /** FeaturedSection */
+        FeaturedSection: {
+            /** Id */
+            id: string;
+            /**
+             * Hidden
+             * @default false
+             */
+            hidden: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "featured";
+            /**
+             * Title
+             * @default Featured
+             */
+            title: string;
+            /** Product Ids */
+            product_ids?: string[];
+        };
         /** FeePreview */
         FeePreview: {
             /** Percent */
@@ -4080,6 +4566,55 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** HandoffIn */
+        HandoffIn: {
+            /** Domain */
+            domain: string;
+            /** State */
+            state: string;
+            /**
+             * Return Path
+             * @default /
+             */
+            return_path: string;
+        };
+        /** HandoffInfo */
+        HandoffInfo: {
+            /** Domain */
+            domain: string;
+            /** Store Name */
+            store_name: string;
+        };
+        /** HeroSection */
+        HeroSection: {
+            /** Id */
+            id: string;
+            /**
+             * Hidden
+             * @default false
+             */
+            hidden: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "hero";
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+            /**
+             * Subtitle
+             * @default
+             */
+            subtitle: string;
+            /**
+             * Button Label
+             * @default
+             */
+            button_label: string;
         };
         /** HideIn */
         HideIn: {
@@ -4474,6 +5009,11 @@ export interface components {
          * @enum {string}
          */
         Party: "buyer" | "seller" | "admin";
+        /** PaymentConfirmIn */
+        PaymentConfirmIn: {
+            /** Reference */
+            reference: string;
+        };
         /**
          * PaymentPurpose
          * @enum {string}
@@ -4630,6 +5170,11 @@ export interface components {
                     [key: string]: boolean;
                 };
             };
+        };
+        /** PremiumPriceOut */
+        PremiumPriceOut: {
+            /** Price */
+            price: number;
         };
         /** PriceHistoryOut */
         PriceHistoryOut: {
@@ -4881,6 +5426,31 @@ export interface components {
          * @enum {string}
          */
         ProductStatus: "draft" | "active" | "archived";
+        /** ProductsSection */
+        ProductsSection: {
+            /** Id */
+            id: string;
+            /**
+             * Hidden
+             * @default false
+             */
+            hidden: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "products";
+            /**
+             * Title
+             * @default Our products
+             */
+            title: string;
+            /**
+             * Limit
+             * @default 12
+             */
+            limit: number;
+        };
         /** PromptAction */
         PromptAction: {
             /** Action */
@@ -4963,6 +5533,10 @@ export interface components {
             product_count: number;
             /** Updated At */
             updated_at: string | null;
+            /** Premium */
+            premium: boolean;
+            /** Domain */
+            domain: string | null;
         };
         /** PublicVariant */
         PublicVariant: {
@@ -5276,6 +5850,32 @@ export interface components {
         ResolvedAccount: {
             /** Account Name */
             account_name: string;
+        };
+        /** ResolvedDomain */
+        ResolvedDomain: {
+            /** Slug */
+            slug: string;
+            /** Redirect */
+            redirect: boolean;
+        };
+        /**
+         * ResolvedSection
+         * @description A section with what it shows filled in.
+         */
+        ResolvedSection: {
+            /** Section */
+            section: components["schemas"]["HeroSection"] | components["schemas"]["AnnouncementSection"] | components["schemas"]["FeaturedSection"] | components["schemas"]["CollectionSection"] | components["schemas"]["ProductsSection"] | components["schemas"]["AboutSection"] | components["schemas"]["ReviewsSection"] | components["schemas"]["ContactSection"] | components["schemas"]["FaqSection"];
+            /** Products */
+            products?: components["schemas"]["ProductCard"][];
+            /** Reviews */
+            reviews?: components["schemas"]["StoreReview"][];
+            /** Rating Average */
+            rating_average?: number | null;
+            /**
+             * Rating Count
+             * @default 0
+             */
+            rating_count: number;
         };
         /** ReturnEvent */
         ReturnEvent: {
@@ -5623,6 +6223,31 @@ export interface components {
             /** Delivered At */
             delivered_at: string | null;
         };
+        /** ReviewsSection */
+        ReviewsSection: {
+            /** Id */
+            id: string;
+            /**
+             * Hidden
+             * @default false
+             */
+            hidden: boolean;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "reviews";
+            /**
+             * Title
+             * @default What buyers say
+             */
+            title: string;
+            /**
+             * Limit
+             * @default 3
+             */
+            limit: number;
+        };
         /** RulingIn */
         RulingIn: {
             /** Buyer Wins */
@@ -5648,6 +6273,30 @@ export interface components {
              */
             password: string;
         };
+        /** SectionOptionProduct */
+        SectionOptionProduct: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Title */
+            title: string;
+            /** Thumb Url */
+            thumb_url: string | null;
+        };
+        /**
+         * SectionOptions
+         * @description What a seller can point a section at.
+         */
+        SectionOptions: {
+            /** Categories */
+            categories: components["schemas"]["StoreCategory"][];
+            /** Tags */
+            tags: string[];
+            /** Products */
+            products: components["schemas"]["SectionOptionProduct"][];
+        };
         /** SellerDocumentOut */
         SellerDocumentOut: {
             /**
@@ -5667,6 +6316,14 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /** SellerDomain */
+        SellerDomain: {
+            /** Premium */
+            premium: boolean;
+            domain: components["schemas"]["DomainOut"] | null;
+            /** Addresses */
+            addresses: string[];
         };
         /** SellerOrderDetail */
         SellerOrderDetail: {
@@ -5943,12 +6600,28 @@ export interface components {
             store_name: string;
             /** Verified */
             verified: boolean;
-            draft: components["schemas"]["StorefrontConfigOut"];
-            published: components["schemas"]["StorefrontConfigOut"] | null;
+            draft: components["schemas"]["SellerStorefrontConfig"];
+            published: components["schemas"]["SellerStorefrontConfig"] | null;
             /** Published At */
             published_at: string | null;
             /** Has Unpublished Changes */
             has_unpublished_changes: boolean;
+            /** Premium */
+            premium: boolean;
+            /** Domain */
+            domain: string | null;
+        };
+        /** SellerStorefrontConfig */
+        SellerStorefrontConfig: {
+            brand?: components["schemas"]["BrandConfig"];
+            content?: components["schemas"]["ContentConfig"];
+            social?: components["schemas"]["SocialConfig"];
+            /** Logo Url */
+            logo_url?: string | null;
+            /** Banner Url */
+            banner_url?: string | null;
+            /** Sections */
+            sections?: (components["schemas"]["HeroSection"] | components["schemas"]["AnnouncementSection"] | components["schemas"]["FeaturedSection"] | components["schemas"]["CollectionSection"] | components["schemas"]["ProductsSection"] | components["schemas"]["AboutSection"] | components["schemas"]["ReviewsSection"] | components["schemas"]["ContactSection"] | components["schemas"]["FaqSection"])[];
         };
         /** SellerSummary */
         SellerSummary: {
@@ -6014,6 +6687,10 @@ export interface components {
             dispute_buyer_days: number;
             /** Replacement Days */
             replacement_days: number;
+            /** Premium Price Naira */
+            premium_price_naira: number;
+            /** Premium Grace Days */
+            premium_grace_days: number;
         };
         /** ShipIn */
         ShipIn: {
@@ -6084,6 +6761,31 @@ export interface components {
             /** Count */
             count: number;
         };
+        /** StoreCollection */
+        StoreCollection: {
+            /** Title */
+            title: string;
+            /** Products */
+            products: components["schemas"]["ProductCard"][];
+        };
+        /** StoreLayoutOut */
+        StoreLayoutOut: {
+            /** Sections */
+            sections: components["schemas"]["ResolvedSection"][] | null;
+        };
+        /** StoreReview */
+        StoreReview: {
+            /** Rating */
+            rating: number;
+            /** Comment */
+            comment: string;
+            /** Reviewer */
+            reviewer: string;
+            /** Product Title */
+            product_title: string;
+            /** Product Slug */
+            product_slug: string;
+        };
         /**
          * StorefrontConfigIn
          * @description What the seller edits. Logo and banner are managed by the upload endpoints.
@@ -6092,6 +6794,8 @@ export interface components {
             brand?: components["schemas"]["BrandConfig"];
             content?: components["schemas"]["ContentConfig"];
             social?: components["schemas"]["SocialConfig"];
+            /** Sections */
+            sections?: (components["schemas"]["HeroSection"] | components["schemas"]["AnnouncementSection"] | components["schemas"]["FeaturedSection"] | components["schemas"]["CollectionSection"] | components["schemas"]["ProductsSection"] | components["schemas"]["AboutSection"] | components["schemas"]["ReviewsSection"] | components["schemas"]["ContactSection"] | components["schemas"]["FaqSection"])[] | null;
         };
         /** StorefrontConfigOut */
         StorefrontConfigOut: {
@@ -6102,6 +6806,23 @@ export interface components {
             logo_url?: string | null;
             /** Banner Url */
             banner_url?: string | null;
+        };
+        /** StorefrontShopper */
+        StorefrontShopper: {
+            /** Name */
+            name: string | null;
+        };
+        /** SubscriptionOut */
+        SubscriptionOut: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "active" | "non_renewing" | "past_due" | "ended";
+            /** Amount */
+            amount: number;
+            /** Current Period End */
+            current_period_end: string | null;
         };
         /** Suggestion */
         Suggestion: {
@@ -7785,6 +8506,37 @@ export interface operations {
             };
         };
     };
+    resolve_domain_api_v1_storefronts_resolve_get: {
+        parameters: {
+            query: {
+                host: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ResolvedDomain"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     public_storefront_api_v1_storefronts__slug__get: {
         parameters: {
             query?: never;
@@ -7803,6 +8555,69 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublicStorefront"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    storefront_layout_api_v1_storefronts__slug__layout_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreLayoutOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    storefront_collection_api_v1_storefronts__slug__collections__section_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+                section_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreCollection"];
                 };
             };
             /** @description Validation Error */
@@ -7895,6 +8710,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_layout_api_v1_seller_storefront_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StorefrontConfigIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StoreLayoutOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    section_options_api_v1_seller_storefront_options_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SectionOptions"];
                 };
             };
         };
@@ -11788,6 +12656,365 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    premium_plan_api_v1_plans_premium_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PremiumPriceOut"];
+                };
+            };
+        };
+    };
+    billing_api_v1_seller_subscription_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingOut"];
+                };
+            };
+        };
+    };
+    subscribe_api_v1_seller_subscription_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckoutUrl"];
+                };
+            };
+        };
+    };
+    confirm_api_v1_seller_subscription_confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PaymentConfirmIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_api_v1_seller_subscription_cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingOut"];
+                };
+            };
+        };
+    };
+    resume_api_v1_seller_subscription_resume_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingOut"];
+                };
+            };
+        };
+    };
+    change_card_api_v1_seller_subscription_card_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckoutUrl"];
+                };
+            };
+        };
+    };
+    my_domain_api_v1_seller_storefront_domain_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SellerDomain"];
+                };
+            };
+        };
+    };
+    connect_domain_api_v1_seller_storefront_domain_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DomainIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SellerDomain"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_domain_api_v1_seller_storefront_domain_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SellerDomain"];
+                };
+            };
+        };
+    };
+    verify_domain_api_v1_seller_storefront_domain_verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SellerDomain"];
+                };
+            };
+        };
+    };
+    handoff_info_api_v1_me_handoff_get: {
+        parameters: {
+            query: {
+                domain: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandoffInfo"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    approve_handoff_api_v1_me_handoff_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HandoffIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckoutUrl"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    current_api_v1_storefront_session_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                "x-storefront-host"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StorefrontShopper"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sign_out_api_v1_storefront_session_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

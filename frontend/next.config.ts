@@ -4,6 +4,8 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   output: "standalone",
+  // Development only: lets a made-up domain stand in for a seller's own one.
+  allowedDevOrigins: ["*.test", "*.*.test"],
   experimental: {
     // Only validate instant navigation where a segment opts in with `export const instant = true`
     // (public marketplace/storefront pages). Signed-in areas wait for the session by design.
