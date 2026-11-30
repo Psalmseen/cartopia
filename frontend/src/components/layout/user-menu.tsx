@@ -1,6 +1,16 @@
 "use client";
 
-import { LogOut, Package, ShieldCheck, Store, User, Star, Undo2, ShieldAlert } from "lucide-react";
+import {
+  LogOut,
+  Package,
+  ShieldAlert,
+  ShieldCheck,
+  SlidersHorizontal,
+  Star,
+  Store,
+  Undo2,
+  User,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -114,6 +124,14 @@ export function UserMenu() {
             onClick={() => setOpen(false)}
           >
             <ShieldAlert /> Problem reports
+          </Link>
+          <Link
+            role="menuitem"
+            href="/account/settings"
+            className={item}
+            onClick={() => setOpen(false)}
+          >
+            <SlidersHorizontal /> Privacy & suggestions
           </Link>
           {hasRole(me, "seller") ? (
             <Link

@@ -430,8 +430,8 @@ Global components: `PersonaSwitcher`, `BottomTabBar` (mobile), `InstallPrompt`, 
 | 7 | **Availability, offers & instalments** ✅ | Availability requests → quotes, offers/counters → quotes, `min_offer_price`, sourcing statuses + early release, instalment plans, reminders, default handling, cancellation fee | A pre-order item that was negotiated and paid in 2 instalments is delivered and paid out correctly |
 | 8 | **Reviews** ✅ | Review prompts + modal, reviews, seller replies | A delivered item triggers the modal |
 | 9 | **Returns** ✅ | Return state machine, wizard, seller queue, refunds (incl. per-instalment), escrow freeze | A no-fault return is refunded correctly |
-| 10 | **Disputes** | Dispute state machine, thread/evidence, escalation, admin console with chat view, dispute → return | A dent claim → accepted → return → refund |
-| 11 | **Recommendations** | T1 rails + personalized sort → T2 pgvector → T3 collaborative filtering | "For you" differs meaningfully between users |
+| 10 | **Disputes** ✅ | Dispute state machine, thread/evidence, escalation, admin console with chat view, dispute → return | A dent claim → accepted → return → refund |
+| 11 | **Recommendations** ✅ | T1 rails + personalized sort → T2 pgvector → T3 collaborative filtering | "For you" differs meaningfully between users |
 | 12 | **Premium storefronts** | Section builder with live preview + draft/publish, plans + Paystack Subscriptions, custom domains (DNS verification, Caddy on-demand TLS, cross-domain sign-in handoff), lapse handling | A premium seller's store runs on their own domain with a custom layout |
 | 13 | **Hardening & launch** | Rate limits, security review, perf, SEO, accessibility, observability (Sentry, logs, metrics), Lighthouse PWA audit, production deploy | Launch checklist complete |
 
@@ -516,6 +516,20 @@ Phase 5 can run alongside Phases 2–4. Phase 7 needs Phases 5 and 6. Phase 12 n
 | Silence | Seller (72h): escalated. Buyer on a refusal: closed. Buyer on an offer: escalated. Replacement not sent: escalated; sent and unanswered: treated as received. All admin-set |
 | Admin ruling | For the buyer: return and refund, refund without return, or partial refund. For the seller: closed |
 | "Not received" | Now opens a report the seller answers first; admins see it if it's contested or ignored |
+
+### Choices made while building Phase 11 (open to change)
+
+| Topic | What the app does |
+|---|---|
+| Product vectors (T2) | Built locally from category, brand, tags, title and description words (feature hashing, 1,024 dimensions). No AI model, download or outside service; one function to swap if a model is wanted later |
+| Freshness | New and edited products are described within 5 minutes; "shoppers like you" is rebuilt nightly (03:30 Nigeria time); suggestions are cached for 5 minutes and re-checked for stock and seller status on every read |
+| Signals | Views, shares, searches, category visits, cart adds, questions to sellers, availability requests, offers, purchases and 4–5★ reviews. Recent activity counts more (half as much after 14 days; 90 days kept in the calculation) |
+| Never suggested | Unlisted or out-of-stock items, unverified sellers, the shopper's own products, things they've bought |
+| Shared signals | "Frequently bought together" needs 2 different buyers; "shoppers like you" needs at least 3 shoppers and never rests on one other person's product alone |
+| Turning it off | Stops recording and using activity (anonymous view totals still count). Existing history is kept until the shopper clears it |
+| Sign-out | The browser gets a new visitor id; account history is never shown to a signed-out visitor |
+| Purchases and reviews | Recorded only by the server; browsers can't report them |
+| Not built | Wishlists (listed in the route map but in no phase), automatic deletion of old activity, a switch for signed-out visitors |
 
 ---
 

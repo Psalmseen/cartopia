@@ -8,6 +8,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import (
     Conversation,
+    EventType,
     FulfilmentType,
     Product,
     ProductStatus,
@@ -18,6 +19,7 @@ from app.models import (
     User,
 )
 from app.services import chat_service, quote_service
+from app.services import recommendation_service as recommendations
 from app.services.errors import OrderError
 from app.services.platform import Outbox, audit, get_settings, naira
 
@@ -86,6 +88,9 @@ async def create(
         respond_by=datetime.now(UTC) + timedelta(hours=hours),
     )
     session.add(request)
+    await recommendations.record(
+        session, buyer.id, EventType.AVAILABILITY_ASKED, product_id=product.id
+    )
     message = await outbox.post_card(
         session,
         conversation.id,

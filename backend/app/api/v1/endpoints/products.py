@@ -25,7 +25,7 @@ from app.schemas.product import (
     PublicVariant,
 )
 from app.services import catalog_service as svc
-from app.services import search_service
+from app.services import recommendation_service, search_service
 
 router = APIRouter(tags=["catalogue"])
 
@@ -138,7 +138,7 @@ async def list_products(
         limit=limit,
     )
     return await search_service.search_products(
-        session, params, user.id if user else None, x_session_id
+        session, params, recommendation_service.Visitor(user, x_session_id)
     )
 
 

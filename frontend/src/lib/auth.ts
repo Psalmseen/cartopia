@@ -6,6 +6,7 @@ import { api, type Schemas } from "@/lib/api/client";
 import { unwrap } from "@/lib/api/errors";
 import { useHydrated } from "@/lib/hydration";
 import { disablePush } from "@/lib/push";
+import { flush, resetSession } from "@/lib/track";
 
 export type Me = Schemas["MeOut"];
 export type Role = Me["roles"][number];
@@ -50,9 +51,11 @@ export function useLogout() {
     mutationFn: async () => {
       // Stop pushes to this device first, while we're still signed in.
       await disablePush().catch(() => {});
+      await flush(); // anything still waiting belongs to this account
       return unwrap(api.POST("/api/v1/auth/logout"));
     },
     onSettled: () => {
+      resetSession();
       qc.clear();
       qc.setQueryData(meKey, null);
     },

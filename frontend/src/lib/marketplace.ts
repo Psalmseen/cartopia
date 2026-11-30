@@ -4,7 +4,7 @@ import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import { api, type Schemas } from "@/lib/api/client";
 import { unwrap } from "@/lib/api/errors";
-import { sessionId } from "@/lib/track";
+import { flush, sessionId } from "@/lib/track";
 
 export type ProductCard = Schemas["ProductCard"];
 export type SearchResult = Schemas["ProductSearchResult"];
@@ -116,12 +116,15 @@ export function useSuggestions(q: string, store?: string) {
 export function useRecentlyViewed() {
   return useQuery({
     queryKey: ["market", "recent"],
-    queryFn: () =>
-      unwrap(
+    staleTime: 0,
+    queryFn: async () => {
+      await flush();
+      return unwrap(
         api.GET("/api/v1/recently-viewed", {
           params: { query: { session_id: sessionId(), limit: 12 } },
         }),
-      ),
+      );
+    },
   });
 }
 

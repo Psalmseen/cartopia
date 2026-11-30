@@ -4,6 +4,7 @@ import { AlertTriangle, Minus, Plus, ShoppingCart, Store, Trash2 } from "lucide-
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
+import { RecommendationRails } from "@/components/recommendations/recommendation-rails";
 import { Alert } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -12,6 +13,7 @@ import { messageOf } from "@/lib/api/errors";
 import { useMe } from "@/lib/auth";
 import { useCart, useCartActions, type CartLine } from "@/lib/cart";
 import { formatNaira } from "@/lib/money";
+import { useRecommendations } from "@/lib/recommendations";
 import { storefrontUrl } from "@/lib/storefront-host";
 
 function Line({ line, actions }: { line: CartLine; actions: ReturnType<typeof useCartActions> }) {
@@ -92,6 +94,11 @@ export function CartPage() {
   const { data: cart, error } = useCart(store);
   const { data: me } = useMe();
   const actions = useCartActions(store);
+  const inCart = cart?.groups.flatMap((g) => g.lines.map((l) => l.product_id)) ?? [];
+  const suggested = useRecommendations("cart", {
+    products: [...new Set(inCart)].sort().slice(0, 20),
+    store,
+  });
   const actionError = actions.set.error ?? actions.remove.error ?? actions.acknowledge.error;
 
   if (error)
@@ -182,6 +189,9 @@ export function CartPage() {
             </>
           )}
         </Card>
+      </div>
+      <div className="mt-4 flex min-w-0 flex-col gap-8">
+        <RecommendationRails rails={suggested.data?.rails} showStore={!store} />
       </div>
     </div>
   );

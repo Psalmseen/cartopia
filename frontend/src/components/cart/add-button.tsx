@@ -6,15 +6,22 @@ import { useState } from "react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import { messageOf } from "@/lib/api/errors";
+import { useMe } from "@/lib/auth";
 import { useCart, useCartActions } from "@/lib/cart";
 import type { Schemas } from "@/lib/api/client";
 import { marketplaceUrl } from "@/lib/storefront-host";
+import { track } from "@/lib/track";
 
 type Variant = Schemas["PublicVariant"];
-type Props = { productSlug: string; variant: Variant | undefined; storefront?: string };
+type Props = {
+  productId: string;
+  productSlug: string;
+  variant: Variant | undefined;
+  storefront?: string;
+};
 
 export function AddToCartButton(props: Props) {
-  const { variant, storefront, productSlug } = props;
+  const { variant, storefront, productId, productSlug } = props;
   if (!variant || !variant.in_stock) {
     return (
       <Button size="lg" disabled>
@@ -35,10 +42,11 @@ export function AddToCartButton(props: Props) {
       </a>
     );
   }
-  return <MarketplaceAdd key={variant.id} variant={variant} />;
+  return <MarketplaceAdd key={variant.id} productId={productId} variant={variant} />;
 }
 
-function MarketplaceAdd({ variant }: { variant: Variant }) {
+function MarketplaceAdd({ productId, variant }: { productId: string; variant: Variant }) {
+  const { data: me } = useMe();
   const { data: cart } = useCart();
   const { set } = useCartActions();
   const [added, setAdded] = useState(false);
@@ -53,7 +61,13 @@ function MarketplaceAdd({ variant }: { variant: Variant }) {
         onClick={() =>
           set.mutate(
             { variant_id: variant.id, quantity: current + 1, price: variant.price },
-            { onSuccess: () => setAdded(true) },
+            {
+              onSuccess: () => {
+                setAdded(true);
+                // A signed-in cart is recorded by the server.
+                if (!me) track({ type: "add_to_cart", product_id: productId });
+              },
+            },
           )
         }
       >

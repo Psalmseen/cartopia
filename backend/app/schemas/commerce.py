@@ -45,6 +45,7 @@ class CartStore(BaseModel):
 
 class CartLine(BaseModel):
     variant_id: UUID
+    product_id: UUID
     product_slug: str
     title: str
     variant_label: str

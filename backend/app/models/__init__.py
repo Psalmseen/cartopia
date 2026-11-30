@@ -69,6 +69,7 @@ from app.models.product import (
     ProductVariant,
 )
 from app.models.push_subscription import PushSubscription
+from app.models.recommendation import EMBEDDING_DIM, CollaborativePick, ProductEmbedding
 from app.models.returns import OPEN_RETURN, Return, ReturnItem, ReturnReason, ReturnStatus
 from app.models.review import PromptStatus, Review, ReviewPrompt
 from app.models.seller_profile import (
@@ -83,6 +84,7 @@ from app.models.user import PasswordResetToken, RefreshToken, User, UserRole
 from app.models.user_event import EventType, UserEvent
 
 __all__ = [
+    "EMBEDDING_DIM",
     "OPEN_DISPUTE",
     "OPEN_RETURN",
     "Address",
@@ -90,6 +92,7 @@ __all__ = [
     "BusinessType",
     "CartItem",
     "Category",
+    "CollaborativePick",
     "CommissionRule",
     "CommissionScope",
     "Conversation",
@@ -131,6 +134,7 @@ __all__ = [
     "PriceHistory",
     "Product",
     "ProductCondition",
+    "ProductEmbedding",
     "ProductImage",
     "ProductStatus",
     "ProductVariant",

@@ -8,6 +8,7 @@ type TrackEvent = Schemas["EventIn"];
 const SID_KEY = "cartopia_sid";
 const queue: TrackEvent[] = [];
 let timer: ReturnType<typeof setTimeout> | null = null;
+let delivering: Promise<unknown> = Promise.resolve();
 
 export function sessionId(): string {
   try {
@@ -22,19 +23,39 @@ export function sessionId(): string {
   }
 }
 
-export function flush() {
+/** Send what's waiting. Resolves once everything sent so far has been received (or failed). */
+export function flush(): Promise<unknown> {
   if (timer) clearTimeout(timer);
   timer = null;
-  if (!queue.length) return;
-  const events = queue.splice(0, 50);
-  fetch(`${env.apiUrl}/api/v1/events`, {
-    method: "POST",
-    credentials: "include",
-    keepalive: true, // still delivered if the tab is closing
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ session_id: sessionId(), events }),
-  }).catch(() => {});
-  if (queue.length) flush();
+  while (queue.length) {
+    const events = queue.splice(0, 50);
+    const sent = fetch(`${env.apiUrl}/api/v1/events`, {
+      method: "POST",
+      credentials: "include",
+      keepalive: true, // still delivered if the tab is closing
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ session_id: sessionId(), events }),
+    }).catch(() => {});
+    delivering = Promise.all([delivering, sent]);
+  }
+  return delivering;
+}
+
+/** Drop anything not yet sent (the shopper cleared their history or turned tracking off). */
+export function discardQueue() {
+  if (timer) clearTimeout(timer);
+  timer = null;
+  queue.length = 0;
+}
+
+/** A new visitor id, so the next person on this browser starts with a clean slate. */
+export function resetSession() {
+  discardQueue();
+  try {
+    localStorage.removeItem(SID_KEY);
+  } catch {
+    // Storage is unavailable: there was nothing to forget.
+  }
 }
 
 export function track(event: TrackEvent) {
