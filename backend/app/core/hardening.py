@@ -1,6 +1,8 @@
 """Protection applied to every request: an overall rate limit, a body size cap and security
 headers. All are plain ASGI middleware, so they also cover errors and streamed bodies."""
 
+import hmac
+import ipaddress
 import logging
 
 from redis.exceptions import RedisError
@@ -13,6 +15,52 @@ from app.core import rate_limit
 from app.core.config import settings
 
 logger = logging.getLogger("cartopia.hardening")
+
+
+class GatewayMiddleware:
+    """For hosts where the API has a public address but only the web server should use it.
+
+    With GATEWAY_SECRET set, every request must carry it, except health checks and the payment
+    provider's webhook (which is signed). The web server also says which address the visitor came
+    from; its own calls, with none, count as internal. Without the secret set, this does nothing.
+    """
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+        prefix = settings.api_v1_prefix
+        self.open_paths = (
+            f"{prefix}/health",
+            f"{prefix}/health/ready",
+            f"{prefix}/payments/webhook",
+        )
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        secret = settings.gateway_secret.get_secret_value()
+        if (
+            not secret
+            or scope["type"] not in ("http", "websocket")
+            or scope["path"] in self.open_paths
+        ):
+            await self.app(scope, receive, send)
+            return
+        headers = Headers(scope=scope)
+        if not hmac.compare_digest(headers.get("x-gateway-secret", "").encode(), secret.encode()):
+            if scope["type"] == "websocket":
+                await send({"type": "websocket.close", "code": 1008})
+                return
+            await JSONResponse({"detail": "Not found"}, 404)(scope, receive, send)
+            return
+        try:
+            address = str(ipaddress.ip_address(headers.get("x-client-ip", "")))
+        except ValueError:
+            address = "127.0.0.1"
+        private = (b"x-gateway-secret", b"x-client-ip")
+        scope = {
+            **scope,
+            "client": (address, 0),
+            "headers": [(k, v) for k, v in scope["headers"] if k not in private],
+        }
+        await self.app(scope, receive, send)
 
 
 class GlobalRateLimitMiddleware:

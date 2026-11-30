@@ -4,6 +4,7 @@ import { preconnect } from "react-dom";
 
 import { AppProviders } from "@/components/providers/app-providers";
 import { ServiceWorkerRegister } from "@/components/pwa/service-worker-register";
+import { SAME_ORIGIN_API } from "@/lib/env";
 import { marketplaceUrl } from "@/lib/storefront-host";
 
 import "./globals.css";
@@ -52,7 +53,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   // Product photos and data come from the API's address: open that connection early.
-  preconnect(process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000");
+  if (!SAME_ORIGIN_API) preconnect(process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000");
   return (
     <html lang="en-NG" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">

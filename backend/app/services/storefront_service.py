@@ -95,18 +95,23 @@ def _referenced_keys(*configs: dict | None) -> set[str]:
     return {c[k] for c in configs if c for k in ASSET_KEY.values() if c.get(k)}
 
 
-def delete_unreferenced(old: dict | None, storefront: Storefront) -> None:
-    """Remove replaced files once neither the draft nor the live store points at them."""
+def unreferenced(old: dict | None, storefront: Storefront) -> set[str]:
+    """Replaced files that neither the draft nor the live store points at any more."""
     keep = _referenced_keys(storefront.draft_config, storefront.published_config)
-    for key in _referenced_keys(old) - keep:
+    return _referenced_keys(old) - keep
+
+
+def delete_files(keys: set[str]) -> None:
+    for key in keys:
         public_storage.delete(key)
 
 
-def publish(storefront: Storefront) -> None:
+def publish(storefront: Storefront) -> set[str]:
+    """Makes the draft live. Returns replaced files, to delete once the change is saved."""
     previous = storefront.published_config
     storefront.published_config = dict(storefront.draft_config)
     storefront.published_at = datetime.now(UTC)
-    delete_unreferenced(previous, storefront)
+    return unreferenced(previous, storefront)
 
 
 def _open_image(data: bytes) -> Image.Image:

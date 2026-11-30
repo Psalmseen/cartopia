@@ -1,6 +1,7 @@
 """Buyer and seller chat (plan §5.12). Messages are sent over REST (reliable, CSRF-checked);
 the WebSocket at /ws pushes them to whoever is online."""
 
+import asyncio
 from typing import Annotated
 from uuid import UUID
 
@@ -144,7 +145,9 @@ async def send_image(
     # Authorise before touching the file.
     await _participation(session, user, conversation_id)
     try:
-        key = process_chat_image(await file.read(), f"chat/{conversation_id}")
+        key = await asyncio.to_thread(
+            process_chat_image, await file.read(), f"chat/{conversation_id}"
+        )
     except UploadRejected as e:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(e)) from None
     try:
@@ -157,7 +160,7 @@ async def send_image(
             payload={"key": key},
         )
     except HTTPException:
-        storage.delete(key)
+        await asyncio.to_thread(storage.delete, key)
         raise
     return out
 
@@ -199,7 +202,7 @@ async def message_image(
         or message.type != MessageType.IMAGE
     ):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Image not found")
-    path = storage.path_for(message.payload["key"])
+    path = await asyncio.to_thread(storage.path_for, message.payload["key"])
     if not path.exists():
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Image not found")
     return FileResponse(

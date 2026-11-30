@@ -1,8 +1,9 @@
 import re
 from functools import lru_cache
 from typing import Literal
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
-from pydantic import Field, PostgresDsn, RedisDsn, SecretStr, model_validator
+from pydantic import Field, PostgresDsn, RedisDsn, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 PAYSTACK_API = "https://api.paystack.co"
@@ -58,6 +59,18 @@ class Settings(BaseSettings):
     media_root: str = "media"
     max_upload_mb: int = 5
     max_video_mb: int = 30  # dispute evidence
+    # "s3": files are kept in an S3-compatible bucket and media_root is only a local cache.
+    # For hosts whose disks are wiped on restart.
+    storage_backend: Literal["local", "s3"] = "local"
+    s3_endpoint_url: str = ""  # e.g. https://s3.eu-central-003.backblazeb2.com
+    s3_region: str = ""
+    s3_bucket: str = ""
+    s3_access_key_id: str = ""
+    s3_secret_access_key: SecretStr = SecretStr("")
+
+    # Set when the API sits behind the web server on a public address (see docs/RENDER_STAGING.md):
+    # calls without this secret are refused, and the visitor's address comes from the web server.
+    gateway_secret: SecretStr = SecretStr("")
 
     # --- Email ---
     email_backend: Literal["console", "smtp"] = "console"
@@ -87,6 +100,36 @@ class Settings(BaseSettings):
     vapid_subject: str = "mailto:support@cartopia.ng"
     # Extra push endpoint hosts (host:port) for local testing. Not allowed outside dev/test.
     push_extra_allowed_hosts: str = ""
+
+    @field_validator("database_url", mode="before")
+    @classmethod
+    def _async_driver(cls, value: object) -> object:
+        """Hosting providers hand out `postgresql://…?sslmode=require`; asyncpg wants its own."""
+        if not isinstance(value, str):
+            return value
+        url = urlsplit(value.strip())
+        if url.scheme not in ("postgres", "postgresql", "postgresql+asyncpg"):
+            return value
+        query = [
+            ("ssl" if key == "sslmode" else key, item)
+            for key, item in parse_qsl(url.query, keep_blank_values=True)
+            if key != "channel_binding"
+        ]
+        return urlunsplit(url._replace(scheme="postgresql+asyncpg", query=urlencode(query)))
+
+    @model_validator(mode="after")
+    def _require_storage_settings(self) -> "Settings":
+        if self.storage_backend != "s3":
+            return self
+        needed = {
+            "S3_ENDPOINT_URL": self.s3_endpoint_url,
+            "S3_BUCKET": self.s3_bucket,
+            "S3_ACCESS_KEY_ID": self.s3_access_key_id,
+            "S3_SECRET_ACCESS_KEY": self.s3_secret_access_key.get_secret_value(),
+        }
+        if missing := [name for name, value in needed.items() if not value]:
+            raise ValueError("STORAGE_BACKEND=s3 also needs " + ", ".join(missing))
+        return self
 
     @model_validator(mode="after")
     def _require_real_secret_in_prod(self) -> "Settings":

@@ -1,5 +1,6 @@
 """Seller onboarding (the /sell wizard): profile → KYC documents → submit for review."""
 
+import asyncio
 from typing import Annotated
 from uuid import UUID
 
@@ -118,11 +119,11 @@ async def upload_document(
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(e)) from None
 
     for existing in [d for d in profile.documents if d.doc_type == doc_type]:
-        storage.delete(existing.storage_key)
+        await asyncio.to_thread(storage.delete, existing.storage_key)
         profile.documents.remove(existing)
     await session.flush()
 
-    key = storage.save(f"kyc/{profile.id}", data, ext)
+    key = await asyncio.to_thread(storage.save, f"kyc/{profile.id}", data, ext)
     profile.documents.append(
         SellerDocument(
             doc_type=doc_type,
@@ -145,7 +146,7 @@ async def delete_document(doc_id: UUID, user: CurrentUser, session: SessionDep):
     doc = next((d for d in profile.documents if d.id == doc_id), None)
     if doc is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Document not found")
-    storage.delete(doc.storage_key)
+    await asyncio.to_thread(storage.delete, doc.storage_key)
     profile.documents.remove(doc)
     await session.commit()
     fresh = await get_user_with_profile(session, user.id)
@@ -159,7 +160,7 @@ async def my_document_file(doc_id: UUID, user: CurrentUser) -> FileResponse:
     doc = next((d for d in profile.documents if d.id == doc_id), None)
     if doc is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Document not found")
-    return document_response(doc)
+    return await document_response(doc)
 
 
 @router.post("/me/submit", response_model=SellerProfileOut)
@@ -175,8 +176,8 @@ async def submit_for_review(user: CurrentUser, session: SessionDep) -> SellerPro
     return profile_out(fresh.seller_profile)
 
 
-def document_response(doc: SellerDocument) -> FileResponse:
-    path = storage.path_for(doc.storage_key)
+async def document_response(doc: SellerDocument) -> FileResponse:
+    path = await asyncio.to_thread(storage.path_for, doc.storage_key)
     if not path.exists():
         raise HTTPException(status.HTTP_404_NOT_FOUND, "File missing from storage")
     return FileResponse(

@@ -1,5 +1,6 @@
 """Reviews: what buyers write, what everyone reads, seller replies and moderation."""
 
+import asyncio
 from datetime import UTC, datetime, timedelta
 from typing import Annotated
 from uuid import UUID, uuid4
@@ -185,7 +186,9 @@ async def add_photo(
             status.HTTP_409_CONFLICT, f"A review can have {reviews.MAX_PHOTOS} photos"
         )
     try:
-        image = process_product_image(await file.read(), f"reviews/{review.id}")
+        image = await asyncio.to_thread(
+            process_product_image, await file.read(), f"reviews/{review.id}"
+        )
     except UploadRejected as e:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(e)) from None
     review.photos = [
@@ -204,7 +207,7 @@ async def remove_photo(review_id: UUID, photo_id: str, user: CurrentUser, sessio
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Photo not found")
     review.photos = [p for p in review.photos if p["id"] != photo_id]
     await session.commit()
-    delete_product_image(photo["key_full"], photo["key_thumb"])
+    await asyncio.to_thread(delete_product_image, photo["key_full"], photo["key_thumb"])
     return await _mine(session, await reviews.locked(session, review_id))
 
 

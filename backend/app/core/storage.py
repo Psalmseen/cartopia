@@ -1,10 +1,19 @@
-"""File storage. Local disk for now; an S3/Cloudinary backend can implement the same interface.
+"""File storage: the local disk, or an S3-compatible bucket with the disk as a cache.
 
-Files are private: they're only ever streamed through authorised endpoints, never by public URL.
+The calls block, so request handlers run them with `asyncio.to_thread`. Private files are only
+ever streamed through authorised endpoints; the bucket itself is never public.
 """
 
+import os
+from functools import lru_cache
 from pathlib import Path
+from typing import Any
 from uuid import uuid4
+
+import boto3
+from botocore.config import Config
+from botocore.exceptions import ClientError
+from fastapi.staticfiles import StaticFiles
 
 from app.core.config import settings
 
@@ -52,6 +61,70 @@ class LocalStorage:
         self._path(key).unlink(missing_ok=True)
 
 
+@lru_cache
+def s3_client() -> Any:
+    return boto3.client(
+        "s3",
+        endpoint_url=settings.s3_endpoint_url,
+        region_name=settings.s3_region or None,
+        aws_access_key_id=settings.s3_access_key_id,
+        aws_secret_access_key=settings.s3_secret_access_key.get_secret_value(),
+        config=Config(
+            signature_version="s3v4",
+            connect_timeout=10,
+            read_timeout=60,
+            retries={"max_attempts": 3, "mode": "standard"},
+            # Several S3-compatible providers reject the newer optional checksums.
+            request_checksum_calculation="when_required",
+            response_checksum_validation="when_required",
+        ),
+    )
+
+
+class S3Storage(LocalStorage):
+    """Keeps every file in the bucket. The local copy can vanish at any time (a restart) and is
+    fetched again when next needed."""
+
+    def __init__(self, root: str, namespace: str) -> None:
+        super().__init__(root)
+        self.namespace = namespace
+
+    def _object(self, key: str) -> str:
+        return f"{self.namespace}/{self._path(key).relative_to(self.root).as_posix()}"
+
+    def save(self, prefix: str, data: bytes, ext: str, name: str | None = None) -> str:
+        key = super().save(prefix, data, ext, name)
+        try:
+            s3_client().put_object(Bucket=settings.s3_bucket, Key=self._object(key), Body=data)
+        except Exception:
+            super().delete(key)  # never keep a file that would disappear later
+            raise
+        return key
+
+    def path_for(self, key: str) -> Path:
+        """The local copy, downloaded first if needed. A missing file is left missing."""
+        path = self._path(key)
+        if path.is_file() or path == self.root:
+            return path
+        try:
+            body = s3_client().get_object(Bucket=settings.s3_bucket, Key=self._object(key))["Body"]
+            data = body.read()
+        except ClientError as error:
+            if error.response.get("Error", {}).get("Code") in ("NoSuchKey", "404"):
+                return path
+            raise
+        path.parent.mkdir(parents=True, exist_ok=True)
+        # Written aside and moved into place, so nobody reads half a file.
+        partial = path.with_name(f".{path.name}.{uuid4().hex}")
+        partial.write_bytes(data)
+        partial.replace(path)
+        return path
+
+    def delete(self, key: str) -> None:
+        s3_client().delete_object(Bucket=settings.s3_bucket, Key=self._object(key))
+        super().delete(key)
+
+
 _VIDEO_SIGNATURES: list[tuple[bytes, int, str, str]] = [
     (b"ftypqt", 4, "video/quicktime", "mov"),
     (b"ftyp", 4, "video/mp4", "mp4"),
@@ -79,10 +152,34 @@ def validate_upload(data: bytes) -> tuple[str, str]:
     return sniff_type(data)
 
 
+class StoredFiles(StaticFiles):
+    """Serves a storage's files, first fetching any that are only in the bucket."""
+
+    def __init__(self, source: LocalStorage) -> None:
+        super().__init__(directory=source.root)
+        self.source = source
+
+    def lookup_path(self, path: str) -> tuple[str, os.stat_result | None]:
+        # Runs in a worker thread. Hidden names are never real files (half-written copies are).
+        if path and not any(part.startswith(".") for part in path.split("/")):
+            try:
+                self.source.path_for(path)
+            except ValueError:
+                return "", None
+        return super().lookup_path(path)
+
+
+def _storage(namespace: str) -> LocalStorage:
+    root = f"{settings.media_root}/{namespace}"
+    if settings.storage_backend == "s3":
+        return S3Storage(root, namespace)
+    return LocalStorage(root)
+
+
 # Private files (KYC documents): only streamed through authorised endpoints.
-storage = LocalStorage(f"{settings.media_root}/private")
-# Public files (product images): served as static files under /media.
-public_storage = LocalStorage(f"{settings.media_root}/public")
+storage = _storage("private")
+# Public files (product images): served by the API under /media.
+public_storage = _storage("public")
 
 
 def public_url(key: str) -> str:

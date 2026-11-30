@@ -100,7 +100,7 @@ async def seller_document_file(
     doc = next((d for d in profile.documents if d.id == doc_id), None)
     if doc is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Document not found")
-    return document_response(doc)
+    return await document_response(doc)
 
 
 @router.post("/sellers/{seller_id}/verify", response_model=AdminSellerDetail)

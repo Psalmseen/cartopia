@@ -1,5 +1,6 @@
 """Seller catalogue: products, variants, images and pricing (plan Phase 2)."""
 
+import asyncio
 from typing import Annotated
 from uuid import UUID
 
@@ -136,7 +137,7 @@ async def delete_product(product_id: UUID, user: SellerUser, session: SessionDep
             status.HTTP_409_CONFLICT, "Only drafts can be deleted. Archive it instead."
         )
     for img in product.images:
-        delete_product_image(img.key_full, img.key_thumb)
+        await asyncio.to_thread(delete_product_image, img.key_full, img.key_thumb)
     await session.delete(product)
     await session.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -182,7 +183,9 @@ async def upload_image(
     if len(product.images) >= svc.MAX_IMAGES:
         raise HTTPException(status.HTTP_409_CONFLICT, f"You can add up to {svc.MAX_IMAGES} photos")
     try:
-        stored = process_product_image(await file.read(), f"products/{product.id}")
+        stored = await asyncio.to_thread(
+            process_product_image, await file.read(), f"products/{product.id}"
+        )
     except UploadRejected as e:
         raise _bad(e) from None
     product.images.append(
@@ -223,7 +226,7 @@ async def delete_image(
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Image not found")
     if product.status == ProductStatus.ACTIVE and len(product.images) == 1:
         raise HTTPException(status.HTTP_409_CONFLICT, "Live products need at least one photo")
-    delete_product_image(image.key_full, image.key_thumb)
+    await asyncio.to_thread(delete_product_image, image.key_full, image.key_thumb)
     product.images.remove(image)
     for position, img in enumerate(product.images):
         img.position = position

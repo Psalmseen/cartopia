@@ -4,13 +4,13 @@ from urllib.parse import urlsplit
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
 
 from app.api.v1.router import api_router
 from app.core.config import settings
 from app.core.csrf import OriginCheckMiddleware
 from app.core.hardening import (
     BodyLimitMiddleware,
+    GatewayMiddleware,
     GlobalRateLimitMiddleware,
     SecurityHeadersMiddleware,
 )
@@ -21,7 +21,7 @@ from app.core.observability import (
 )
 from app.core.queue import close_queue
 from app.core.redis import redis_client
-from app.core.storage import public_storage
+from app.core.storage import StoredFiles, public_storage
 from app.db.session import SessionLocal, engine
 from app.services import domain_service
 
@@ -59,7 +59,7 @@ def create_app() -> FastAPI:
         redoc_url=None,
     )
     # Middleware added last runs first:
-    # request id → headers → CORS → rate limit → origin check → body limit.
+    # request id → gateway → headers → CORS → rate limit → origin check → body limit.
     # The body limit is innermost so its error isn't wrapped by the middleware around it.
     app.add_middleware(BodyLimitMiddleware)
     app.add_middleware(
@@ -82,11 +82,12 @@ def create_app() -> FastAPI:
         expose_headers=["X-Request-ID", "Retry-After"],
     )
     app.add_middleware(SecurityHeadersMiddleware)
+    app.add_middleware(GatewayMiddleware)
     app.add_middleware(RequestContextMiddleware)
     app.include_router(api_router, prefix=settings.api_v1_prefix)
-    # Public media (product images). In production a CDN / object storage serves these instead.
+    # Public media (product images).
     public_storage.root.mkdir(parents=True, exist_ok=True)
-    app.mount("/media", StaticFiles(directory=public_storage.root), name="media")
+    app.mount("/media", StoredFiles(public_storage), name="media")
     return app
 
 

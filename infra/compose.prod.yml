@@ -143,6 +143,8 @@ services:
     restart: unless-stopped
     environment:
       API_INTERNAL_URL: http://api:8000
+      # Set only on a private test server: a team password in front of the web app.
+      SITE_PASSWORD: ${SITE_PASSWORD:-}
       ENVIRONMENT: ${ENVIRONMENT:-production}
       SENTRY_DSN: ${WEB_SENTRY_DSN:-}
       RELEASE: ${RELEASE:-}

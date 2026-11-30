@@ -1,5 +1,6 @@
 """Problem reports: the buyer, the seller and admins (plan §5.5)."""
 
+import asyncio
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -190,9 +191,9 @@ async def _read(files: list[UploadFile]) -> list[bytes]:
     return out
 
 
-def _store(files: list[bytes], prefix: str):
+async def _store(files: list[bytes], prefix: str):
     try:
-        return disputes.store_evidence(files, prefix)
+        return await asyncio.to_thread(disputes.store_evidence, files, prefix)
     except UploadRejected as e:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(e)) from None
 
@@ -269,7 +270,7 @@ async def open_dispute(
     except ValidationError as e:
         message = e.errors()[0]["msg"].removeprefix("Value error, ")
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, message) from None
-    uploads = _store(await _read(files or []), f"disputes/{body.seller_order_id}")
+    uploads = await _store(await _read(files or []), f"disputes/{body.seller_order_id}")
     outbox = Outbox()
     try:
         d = await run(
@@ -286,7 +287,7 @@ async def open_dispute(
         )
         await finish(session, outbox)
     except Exception:
-        disputes.discard(uploads)
+        await asyncio.to_thread(disputes.discard, uploads)
         raise
     return await _detail(session, user, d.id)
 
@@ -335,7 +336,7 @@ async def evidence_file(
     item = await session.get(DisputeEvidence, evidence_id)
     if item is None or item.dispute_id != dispute_id:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "File not found")
-    path = storage.path_for(item.storage_key)
+    path = await asyncio.to_thread(storage.path_for, item.storage_key)
     if not path.exists():
         raise HTTPException(status.HTTP_404_NOT_FOUND, "File not found")
     return FileResponse(
@@ -391,7 +392,7 @@ async def add_files(
 ):
     await enforce_rate_limit(request, "dispute-evidence", str(user.id), 20)
     _, party = await _fetch(session, user, dispute_id)  # authorise before saving anything
-    uploads = _store(await _read(files), f"disputes/{dispute_id}")
+    uploads = await _store(await _read(files), f"disputes/{dispute_id}")
     try:
         d, _ = await run(disputes.load(session, dispute_id))
         try:
@@ -400,7 +401,7 @@ async def add_files(
             raise HTTPException(e.status, e.detail) from None
         await session.commit()
     except Exception:
-        disputes.discard(uploads)
+        await asyncio.to_thread(disputes.discard, uploads)
         raise
     return await _detail(session, user, dispute_id)
 

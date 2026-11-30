@@ -3,6 +3,8 @@
 One server running Docker Compose: Caddy (TLS), the web app, the API, the background worker,
 PostgreSQL and Redis. Only Caddy accepts connections from outside.
 
+For a free, private test site for your team instead, see [RENDER_STAGING.md](RENDER_STAGING.md).
+
 ## What you need
 
 - A Linux server with Docker and the Compose plugin. Start with 4 GB of memory and 2 CPUs; building
@@ -121,6 +123,14 @@ Use a separate env file with `ROOT_DOMAIN=cartopia.test`, `ENVIRONMENT=staging`,
 own (`docker compose -p cartopia_rehearsal ...`). Browse with Chrome started with
 `--ignore-certificate-errors --host-resolver-rules="MAP *.cartopia.test:443 127.0.0.1:8443, MAP cartopia.test:443 127.0.0.1:8443"`
 and a throwaway profile.
+
+## A private test server
+
+The same setup on a small server is the way to test **everything** before launch, including
+sellers' own domains. In the env file use a test domain, `ENVIRONMENT=staging`, a Paystack test
+key and a long `SITE_PASSWORD`. The password covers the web app only; the API at `api.<domain>`
+stays reachable and relies on its own sign-in checks. Testing a seller's own domain needs a second
+domain name pointed at the server.
 
 ## Not covered here
 
