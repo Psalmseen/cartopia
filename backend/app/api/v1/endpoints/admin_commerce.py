@@ -9,9 +9,12 @@ from sqlalchemy import select
 from app.api.deps import AdminUser, SessionDep
 from app.core import queue
 from app.models import (
+    OPEN_DISPUTE,
     Category,
     CommissionRule,
     CommissionScope,
+    Dispute,
+    DisputeStatus,
     Order,
     Payment,
     PaymentStatus,
@@ -154,7 +157,13 @@ async def attention(_: AdminUser, session: SessionDep):
     """Everything about money or delivery that's stuck."""
     items: list[AttentionItem] = []
     rows = await session.scalars(
-        select(SellerOrder).where(SellerOrder.not_received_at.is_not(None)).limit(100)
+        select(SellerOrder)
+        .where(
+            SellerOrder.not_received_at.is_not(None),
+            # Reports made since disputes exist are handled there.
+            ~SellerOrder.disputes.any(Dispute.status.in_(OPEN_DISPUTE)),
+        )
+        .limit(100)
     )
     items += [
         AttentionItem(
@@ -166,6 +175,20 @@ async def attention(_: AdminUser, session: SessionDep):
             created_at=so.not_received_at,
         )
         for so in rows
+    ]
+    disputes = await session.scalars(
+        select(Dispute).where(Dispute.status == DisputeStatus.ESCALATED).limit(100)
+    )
+    items += [
+        AttentionItem(
+            kind="dispute",
+            id=d.id,
+            title=f"Problem report {d.reference} needs a decision",
+            detail=d.escalation or "",
+            amount=d.claim_amount,
+            created_at=d.updated_at,
+        )
+        for d in disputes
     ]
     returns = await session.scalars(
         select(Return).where(Return.status == ReturnStatus.ESCALATED).limit(100)
@@ -242,6 +265,8 @@ async def _resolve_delivery(session, admin, seller_order_id: UUID, action) -> No
     try:
         if not so.not_received_at:
             raise order_service.OrderError("This order has no open delivery report")
+        if any(d.status in OPEN_DISPUTE for d in so.disputes):
+            raise order_service.OrderError("Decide this from the problem report")
         await action(so, outbox)
     except order_service.OrderError as e:
         raise HTTPException(e.status, e.detail) from None

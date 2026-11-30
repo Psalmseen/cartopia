@@ -7,14 +7,14 @@ from sqlalchemy import select
 
 from app.api.deps import CurrentUser, SellerUser, SessionDep
 from app.core import queue
-from app.models import FulfilmentStatus, Order, SellerOrder
+from app.models import DisputeReason, FulfilmentStatus, Order, SellerOrder
 from app.schemas.commerce import (
     OrderOut,
     ReasonIn,
     SellerOrderDetail,
     ShipIn,
 )
-from app.services import order_service, order_views
+from app.services import dispute_service, order_service, order_views
 from app.services.platform import Outbox, get_settings
 
 router = APIRouter(tags=["orders"])
@@ -81,9 +81,19 @@ async def _buyer_action(session, user, seller_order_id: UUID, action: str, note:
         if action not in order_views.buyer_actions(so):
             raise order_service.OrderError("That isn't possible for this order any more")
         if action == "confirm_received":
+            await dispute_service.order_received(session, outbox, so, user.id)
             await order_service.confirm_received(session, so, user.id, outbox)
         elif action == "report_not_received":
-            await order_service.report_not_received(session, so, user.id, note, outbox)
+            await dispute_service.open_(
+                session,
+                outbox,
+                user,
+                so.id,
+                DisputeReason.NOT_DELIVERED,
+                note,
+                {},
+                [],
+            )
         elif action == "give_up":
             await order_service.cancel_and_refund(
                 session,

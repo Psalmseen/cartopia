@@ -115,6 +115,14 @@ export default function AttentionPage() {
                   </Button>
                 </div>
               )}
+              {item.kind === "dispute" && (
+                <Link
+                  href={`/admin/disputes/${item.id}`}
+                  className={buttonVariants({ size: "sm" })}
+                >
+                  Review and decide
+                </Link>
+              )}
               {item.kind === "return" && (
                 <div className="flex flex-wrap gap-2">
                   <Link

@@ -8,7 +8,9 @@ from sqlalchemy import select
 from app.core import queue
 from app.db.session import SessionLocal
 from app.models import (
+    OPEN_DISPUTE,
     OPEN_RETURN,
+    Dispute,
     FulfilmentStatus,
     Offer,
     OfferStatus,
@@ -31,6 +33,7 @@ from app.models import (
 )
 from app.services import (
     availability_service,
+    dispute_service,
     instalment_service,
     offer_service,
     order_service,
@@ -142,6 +145,27 @@ async def advance_returns() -> int:
     return done
 
 
+async def advance_disputes() -> int:
+    """Move on every dispute whose current step has run out of time."""
+    done = 0
+    due = await _ids(
+        select(Dispute.id).where(
+            Dispute.status.in_(OPEN_DISPUTE), Dispute.deadline_at <= datetime.now(UTC)
+        )
+    )
+    for dispute_id in due:
+        async with SessionLocal() as session:
+            outbox = Outbox()
+            d, so = await dispute_service.load(session, dispute_id)
+            if not await dispute_service.advance(session, outbox, d, so):
+                await session.rollback()
+                continue
+            await session.commit()
+            await outbox.send()
+            done += 1
+    return done
+
+
 async def complete_orders() -> int:
     """Close orders whose return window has passed with nothing open, creating payouts."""
     async with SessionLocal() as session:
@@ -152,6 +176,7 @@ async def complete_orders() -> int:
             SellerOrder.delivered_at <= datetime.now(UTC) - timedelta(days=days),
             SellerOrder.not_received_at.is_(None),
             ~SellerOrder.returns.any(Return.status.in_(OPEN_RETURN)),
+            ~SellerOrder.disputes.any(Dispute.status.in_(OPEN_DISPUTE)),
         )
     )
     return await _each_seller_order(ids, payout_service.complete)
@@ -327,6 +352,7 @@ async def run_all() -> dict[str, int]:
         "instalment_reminders": await instalment_reminders(),
         "instalments_defaulted": await default_instalments(),
         "auto_delivered": await auto_confirm_deliveries(),
+        "disputes": await advance_disputes(),
         "returns": await advance_returns(),
         "completed": await complete_orders(),
         "payouts": await process_payouts(),

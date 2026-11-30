@@ -52,6 +52,25 @@ class LocalStorage:
         self._path(key).unlink(missing_ok=True)
 
 
+_VIDEO_SIGNATURES: list[tuple[bytes, int, str, str]] = [
+    (b"ftypqt", 4, "video/quicktime", "mov"),
+    (b"ftyp", 4, "video/mp4", "mp4"),
+    (b"\x1a\x45\xdf\xa3", 0, "video/webm", "webm"),
+]
+# "ftyp" files that are still pictures, not videos.
+_STILL_BRANDS = (b"heic", b"heix", b"mif1", b"msf1", b"avif")
+
+
+def sniff_video(data: bytes) -> tuple[str, str] | None:
+    """The video type of `data` from its content, or None if it isn't a supported video."""
+    if data[4:8] == b"ftyp" and data[8:12] in _STILL_BRANDS:
+        return None
+    for sig, offset, mime, ext in _VIDEO_SIGNATURES:
+        if data[offset : offset + len(sig)] == sig:
+            return mime, ext
+    return None
+
+
 def validate_upload(data: bytes) -> tuple[str, str]:
     if not data:
         raise UploadRejected("The file is empty.")

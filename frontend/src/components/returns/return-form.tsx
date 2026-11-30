@@ -70,8 +70,14 @@ export function ReturnForm() {
         >
           {start.error && <Alert tone="danger">{messageOf(start.error)}</Alert>}
           <Alert tone="info" title="For items you're not satisfied with">
-            You pay to send them back. If something arrived damaged, wrong or not as described,
-            message the seller first so you aren&apos;t charged for their mistake.
+            You pay to send them back. If something arrived damaged, wrong or not as described,{" "}
+            <Link
+              href={`/account/disputes/new?parcel=${parcel}`}
+              className="font-semibold underline"
+            >
+              report a problem instead
+            </Link>{" "}
+            so you aren&apos;t charged for the seller&apos;s mistake.
           </Alert>
           <Card className="divide-border divide-y">
             {data.items.map((item) => {
@@ -130,11 +136,13 @@ export function ReturnForm() {
               <Field label="Why are you returning it?">
                 <Select value={reason} onChange={(e) => setReason(e.target.value as ReturnReason)}>
                   <option value="">Choose a reason</option>
-                  {Object.entries(RETURN_REASONS).map(([value, label]) => (
-                    <option key={value} value={value}>
-                      {label}
-                    </option>
-                  ))}
+                  {Object.entries(RETURN_REASONS)
+                    .filter(([value]) => value !== "faulty") // that's a problem report
+                    .map(([value, label]) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
                 </Select>
               </Field>
               <Field label="Anything the seller should know" optional>

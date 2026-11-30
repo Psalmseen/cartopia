@@ -5,6 +5,7 @@ from app.models import FulfilmentStatus as F
 from app.models import Order, RefundStatus, SellerOrder
 from app.schemas.commerce import (
     CartStore,
+    OrderDispute,
     OrderItemOut,
     OrderOut,
     OrderReturn,
@@ -14,7 +15,7 @@ from app.schemas.commerce import (
     SellerPayoutInfo,
     ShippingAddress,
 )
-from app.services import order_service, return_service
+from app.services import dispute_service, order_service, return_service
 from app.services.chat_service import buyer_display_name
 
 
@@ -30,16 +31,15 @@ def buyer_actions(so: SellerOrder, window_days: int = 0) -> list[str]:
         actions.append("give_up")  # costs the cancellation fee
     elif so.status == F.PAID:
         actions.append("cancel")
-    if so.status == F.SHIPPED:
+    auto = so.status == F.DELIVERED and so.delivery_confirmed_by == "auto" and not so.returns
+    if so.status == F.SHIPPED or auto:
         actions.append("confirm_received")
-        if not so.not_received_at:
-            actions.append("report_not_received")
-    if so.status == F.DELIVERED and so.delivery_confirmed_by == "auto" and not so.returns:
-        actions.append("confirm_received")
-        if not so.not_received_at:
+        if dispute_service.can_report_missing(so):
             actions.append("report_not_received")
     if window_days and return_service.problem_with(so, window_days) is None:
         actions.append("request_return")
+    if window_days and dispute_service.problem_with(so, window_days) is None:
+        actions.append("open_dispute")
     return actions
 
 
@@ -115,6 +115,9 @@ def _fields(so: SellerOrder, actions: list[str], window_days: int, with_fees: bo
         "cancel_reason": so.cancel_reason,
         "refund_status": _refund_status(so),
         "return_by": return_service.return_by(so, window_days),
+        "disputes": [
+            OrderDispute(id=d.id, reference=d.reference, status=d.status) for d in so.disputes
+        ],
         "returns": [
             OrderReturn(id=r.id, reference=r.reference, status=r.status) for r in so.returns
         ],

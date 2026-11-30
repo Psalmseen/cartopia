@@ -161,6 +161,9 @@ class SellerOrder(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     returns: Mapped[list[Return]] = relationship(  # noqa: F821
         back_populates="seller_order", order_by="Return.created_at"
     )
+    disputes: Mapped[list[Dispute]] = relationship(  # noqa: F821
+        back_populates="seller_order", order_by="Dispute.created_at"
+    )
     plan: Mapped[PaymentPlan | None] = relationship(  # noqa: F821
         back_populates="seller_order", cascade="all, delete-orphan"
     )
@@ -241,13 +244,22 @@ class Refund(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "refunds"
     __table_args__ = (
         # At most one cancellation refund per seller order and payment (instalment orders
-        # have two payments), one per return and payment, and one whole-payment refund.
+        # have two payments), one per return or dispute and payment, one whole-payment.
         Index(
             "uq_refunds_order_payment",
             "seller_order_id",
             "payment_id",
             unique=True,
-            postgresql_where=text("seller_order_id IS NOT NULL AND return_id IS NULL"),
+            postgresql_where=text(
+                "seller_order_id IS NOT NULL AND return_id IS NULL AND dispute_id IS NULL"
+            ),
+        ),
+        Index(
+            "uq_refunds_dispute_payment",
+            "dispute_id",
+            "payment_id",
+            unique=True,
+            postgresql_where=text("dispute_id IS NOT NULL"),
         ),
         Index(
             "uq_refunds_return_payment",
@@ -270,6 +282,7 @@ class Refund(UUIDPrimaryKeyMixin, TimestampMixin, Base):
         ForeignKey("seller_orders.id", ondelete="CASCADE")
     )
     return_id: Mapped[UUID | None] = mapped_column(ForeignKey("returns.id", ondelete="CASCADE"))
+    dispute_id: Mapped[UUID | None] = mapped_column(ForeignKey("disputes.id", ondelete="CASCADE"))
     amount: Mapped[int] = mapped_column(BigInteger)
     reason: Mapped[str] = mapped_column(String(500))
     status: Mapped[RefundStatus] = mapped_column(

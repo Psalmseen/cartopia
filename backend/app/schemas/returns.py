@@ -17,6 +17,13 @@ class ReturnIn(BaseModel):
     reason: ReturnReason
     comment: str | None = Field(default=None, max_length=1000)
 
+    @field_validator("reason")
+    @classmethod
+    def _no_fault(cls, v: ReturnReason) -> ReturnReason:
+        if v == ReturnReason.FAULTY:
+            raise ValueError("Report a problem for damaged or wrong items")
+        return v
+
     @field_validator("items")
     @classmethod
     def _once(cls, v: list[ReturnLine]) -> list[ReturnLine]:
@@ -89,6 +96,8 @@ class ReturnSummary(BaseModel):
 class ReturnOut(ReturnSummary):
     reason: ReturnReason
     comment: str | None
+    fault: bool = Field(description="The seller's fault: they pay the delivery")
+    dispute_id: UUID | None
     ship_to: ShipTo | None
     carrier: str | None
     tracking_number: str | None

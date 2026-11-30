@@ -54,6 +54,7 @@ class ReturnReason(StrEnum):
     WRONG_SIZE = "wrong_size"
     NOT_NEEDED = "not_needed"
     OTHER = "other"
+    FAULTY = "faulty"  # only created by settling a dispute
 
 
 class Return(UUIDPrimaryKeyMixin, TimestampMixin, Base):
@@ -84,6 +85,10 @@ class Return(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
     reason: Mapped[ReturnReason] = mapped_column(pg_enum(ReturnReason, "return_reason"))
     comment: Mapped[str | None] = mapped_column(String(1000))
+    fault: Mapped[bool] = mapped_column(default=False, server_default="false")  # seller pays
+    dispute_id: Mapped[UUID | None] = mapped_column(
+        ForeignKey("disputes.id", ondelete="SET NULL"), index=True
+    )
     refund_amount: Mapped[int] = mapped_column(BigInteger)  # value of the items going back
     # Where to send it: the seller's address as it was when they approved.
     ship_to: Mapped[dict[str, Any] | None] = mapped_column(JSONB)

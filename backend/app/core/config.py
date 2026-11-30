@@ -48,6 +48,7 @@ class Settings(BaseSettings):
     # --- Uploads (KYC documents, later product images) ---
     media_root: str = "media"
     max_upload_mb: int = 5
+    max_video_mb: int = 30  # dispute evidence
 
     # --- Email ---
     email_backend: Literal["console", "smtp"] = "console"

@@ -6,6 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from app.models import (
     CommissionScope,
+    DisputeStatus,
     FulfilmentStatus,
     OrderStatus,
     PaymentPurpose,
@@ -173,6 +174,12 @@ class OrderReturn(BaseModel):
     status: ReturnStatus
 
 
+class OrderDispute(BaseModel):
+    id: UUID
+    reference: str
+    status: DisputeStatus
+
+
 class SellerOrderOut(BaseModel):
     id: UUID
     order_id: UUID
@@ -194,6 +201,7 @@ class SellerOrderOut(BaseModel):
     refunded_amount: int
     return_by: datetime | None = Field(description="The last moment a return can be started")
     returns: list[OrderReturn]
+    disputes: list[OrderDispute]
     is_preorder: bool
     source_by: datetime | None
     sourced_at: datetime | None
@@ -347,10 +355,13 @@ class SettingsIO(BaseModel):
     return_receive_days: int
     return_inspect_days: int
     return_appeal_days: int
+    dispute_response_hours: int
+    dispute_buyer_days: int
+    replacement_days: int
 
 
 class AttentionItem(BaseModel):
-    kind: str = Field(description="not_received | return | payout | refund | payment")
+    kind: str = Field(description="not_received | dispute | return | payout | refund | payment")
     id: UUID
     title: str
     detail: str

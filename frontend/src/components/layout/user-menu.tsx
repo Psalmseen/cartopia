@@ -1,6 +1,6 @@
 "use client";
 
-import { LogOut, Package, ShieldCheck, Store, User, Star, Undo2 } from "lucide-react";
+import { LogOut, Package, ShieldCheck, Store, User, Star, Undo2, ShieldAlert } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -106,6 +106,14 @@ export function UserMenu() {
             onClick={() => setOpen(false)}
           >
             <Undo2 /> My returns
+          </Link>
+          <Link
+            role="menuitem"
+            href="/account/disputes"
+            className={item}
+            onClick={() => setOpen(false)}
+          >
+            <ShieldAlert /> Problem reports
           </Link>
           {hasRole(me, "seller") ? (
             <Link

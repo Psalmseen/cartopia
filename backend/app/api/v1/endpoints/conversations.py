@@ -11,7 +11,14 @@ from sqlalchemy import select
 from app.api.deps import CurrentUser, SessionDep
 from app.core.rate_limit import enforce_rate_limit
 from app.core.storage import UploadRejected, storage
-from app.models import ConversationReport, Message, MessageType, UserRole
+from app.models import (
+    Conversation,
+    ConversationReport,
+    Dispute,
+    Message,
+    MessageType,
+    UserRole,
+)
 from app.schemas.chat import (
     ConversationDetail,
     ConversationStart,
@@ -155,20 +162,35 @@ async def send_image(
     return out
 
 
+async def _under_review(session, conversation_id: UUID) -> bool:
+    reported = await session.scalar(
+        select(ConversationReport.id)
+        .where(ConversationReport.conversation_id == conversation_id)
+        .limit(1)
+    )
+    disputed = await session.scalar(
+        select(Dispute.id)
+        .join(
+            Conversation,
+            (Conversation.buyer_id == Dispute.buyer_id)
+            & (Conversation.seller_id == Dispute.seller_id),
+        )
+        .where(Conversation.id == conversation_id)
+        .limit(1)
+    )
+    return bool(reported or disputed)
+
+
 @router.get("/{conversation_id}/messages/{message_id}/image", response_class=FileResponse)
 async def message_image(
     conversation_id: UUID, message_id: int, user: CurrentUser, session: SessionDep
 ):
-    """Chat photos are private: only the two participants (or an admin reviewing a report)."""
+    """Chat photos are private: the two participants, or an admin reviewing a report or a
+    dispute between them."""
     try:
         await chat.participation(session, user, conversation_id)
     except chat.ChatError as e:
-        reported = user.has_role(UserRole.ADMIN) and await session.scalar(
-            select(ConversationReport.id)
-            .where(ConversationReport.conversation_id == conversation_id)
-            .limit(1)
-        )
-        if not reported:
+        if not (user.has_role(UserRole.ADMIN) and await _under_review(session, conversation_id)):
             raise _http(e) from None
     message = await session.get(Message, message_id)
     if (

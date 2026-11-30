@@ -30,6 +30,7 @@ type Open = "sent" | "approve" | "reject" | "appeal" | "pass" | "fail" | null;
 
 /** What happens next, in the viewer's words. */
 function nextStep(r: Return, side: Side): string | null {
+  const delivery = (own: boolean) => (own ? "You pay the delivery." : "");
   const by = r.deadline_at ? deadline(r.deadline_at) : "";
   const buyer = side === "buyer";
   switch (r.status) {
@@ -39,7 +40,7 @@ function nextStep(r: Return, side: Side): string | null {
         : `Answer by ${by}, or the return is approved automatically. Your payout is on hold.`;
     case "approved":
       return buyer
-        ? `Send the items by ${by} and mark them sent, or the return is cancelled. You pay the delivery.`
+        ? `Send the items by ${by} and mark them sent, or the return is cancelled. ${r.fault ? "The seller pays the delivery: agree it with them first." : delivery(true)}`
         : `Waiting for the buyer to send the items (until ${by}).`;
     case "in_transit":
       return buyer
@@ -113,6 +114,14 @@ export function ReturnDetail({ params, side }: { params: Promise<{ id: string }>
         )}
       </p>
       {step && <Alert tone="info">{step}</Alert>}
+      {r.dispute_id && (
+        <Link
+          href={`/${side === "buyer" ? "account" : side}/disputes/${r.dispute_id}`}
+          className="text-primary text-sm font-medium"
+        >
+          See the problem report behind this return
+        </Link>
+      )}
       {r.status === "refunded" && (
         <Alert tone="success" title={`${formatNaira(r.refund_amount)} refunded`}>
           {r.refund_status === "processed"

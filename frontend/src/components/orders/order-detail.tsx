@@ -2,8 +2,10 @@
 
 import { ArrowLeft, MessageCircle, Truck } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { use, useState } from "react";
 
+import { DisputeStatusBadge } from "@/components/disputes/dispute-list";
 import { AddressBlock } from "@/components/orders/address-block";
 import { OrderItemList } from "@/components/orders/item-list";
 import { ReasonDialog } from "@/components/orders/reason-dialog";
@@ -131,6 +133,7 @@ function Reviewable({ parcel: s }: { parcel: SellerOrder }) {
 
 function Parcel({ order, parcel: s }: { order: Order; parcel: SellerOrder }) {
   const action = useBuyerAction(order.id);
+  const router = useRouter();
   const [dialog, setDialog] = useState<
     "confirm" | "cancel" | "not_received" | "give_up" | "cancel_late" | null
   >(null);
@@ -157,9 +160,19 @@ function Parcel({ order, parcel: s }: { order: Order; parcel: SellerOrder }) {
 
         {s.not_received_at && (
           <Alert tone="warning" title="You reported this as not received">
-            The seller&apos;s payout is on hold while our team looks into it.
+            The seller&apos;s payment is held while it&apos;s sorted out.
           </Alert>
         )}
+        {s.disputes.map((d) => (
+          <Link
+            key={d.id}
+            href={`/account/disputes/${d.id}`}
+            className="border-border hover:bg-surface-muted flex items-center justify-between gap-2 rounded-md border p-3 text-sm"
+          >
+            <span className="font-medium">Problem report {d.reference}</span>
+            <DisputeStatusBadge status={d.status} />
+          </Link>
+        ))}
         {s.status === "cancelled" && order.status !== "pending_payment" && (
           <Alert tone="info" title={s.cancel_reason ?? "Cancelled"}>
             {s.refund_status &&
@@ -214,6 +227,14 @@ function Parcel({ order, parcel: s }: { order: Order; parcel: SellerOrder }) {
             <Button variant="secondary" onClick={() => setDialog("not_received")}>
               Not received
             </Button>
+          )}
+          {can("open_dispute") && (
+            <Link
+              href={`/account/disputes/new?parcel=${s.id}`}
+              className={buttonVariants({ variant: "secondary" })}
+            >
+              Report a problem
+            </Link>
           )}
           {can("request_return") && (
             <Link
@@ -273,7 +294,18 @@ function Parcel({ order, parcel: s }: { order: Order; parcel: SellerOrder }) {
           loading={action.isPending}
           error={error}
           onClose={close}
-          onConfirm={(reason) => run({ type: "not_received", sellerOrderId: s.id, reason })}
+          onConfirm={(reason) =>
+            action.mutate(
+              { type: "not_received", sellerOrderId: s.id, reason },
+              {
+                // Straight to the report, where the seller will answer.
+                onSuccess: (updated) => {
+                  const report = updated.seller_orders.find((x) => x.id === s.id)?.disputes.at(-1);
+                  if (report) router.push(`/account/disputes/${report.id}`);
+                },
+              },
+            )
+          }
         />
       )}
     </Card>

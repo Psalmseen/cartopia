@@ -43,6 +43,17 @@ from app.models.deals import (
     QuoteStatus,
     RequestStatus,
 )
+from app.models.dispute import (
+    OPEN_DISPUTE,
+    Dispute,
+    DisputeEvidence,
+    DisputeItem,
+    DisputeMessage,
+    DisputeReason,
+    DisputeStatus,
+    Party,
+    Remedy,
+)
 from app.models.notification import (
     Notification,
     NotificationCategory,
@@ -72,6 +83,7 @@ from app.models.user import PasswordResetToken, RefreshToken, User, UserRole
 from app.models.user_event import EventType, UserEvent
 
 __all__ = [
+    "OPEN_DISPUTE",
     "OPEN_RETURN",
     "Address",
     "AuditLog",
@@ -82,6 +94,12 @@ __all__ = [
     "CommissionScope",
     "Conversation",
     "ConversationReport",
+    "Dispute",
+    "DisputeEvidence",
+    "DisputeItem",
+    "DisputeMessage",
+    "DisputeReason",
+    "DisputeStatus",
     "DocumentType",
     "EventType",
     "FulfilmentStatus",
@@ -98,6 +116,7 @@ __all__ = [
     "Order",
     "OrderItem",
     "OrderStatus",
+    "Party",
     "PasswordResetToken",
     "Payment",
     "PaymentPlan",
@@ -124,6 +143,7 @@ __all__ = [
     "RefreshToken",
     "Refund",
     "RefundStatus",
+    "Remedy",
     "ReportStatus",
     "RequestStatus",
     "Return",

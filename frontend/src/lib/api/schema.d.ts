@@ -981,7 +981,8 @@ export interface paths {
         };
         /**
          * Message Image
-         * @description Chat photos are private: only the two participants (or an admin reviewing a report).
+         * @description Chat photos are private: the two participants, or an admin reviewing a report or a
+         *     dispute between them.
          */
         get: operations["message_image_api_v1_conversations__conversation_id__messages__message_id__image_get"];
         put?: never;
@@ -2607,6 +2608,324 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/seller-orders/{seller_order_id}/dispute-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Options */
+        get: operations["options_api_v1_me_seller_orders__seller_order_id__dispute_options_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/disputes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open Dispute
+         * @description Report a problem, with photos or videos of it.
+         */
+        post: operations["open_dispute_api_v1_disputes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/disputes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Mine */
+        get: operations["mine_api_v1_me_disputes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seller/disputes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Seller Queue */
+        get: operations["seller_queue_api_v1_seller_disputes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/disputes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Admin Queue */
+        get: operations["admin_queue_api_v1_admin_disputes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/disputes/{dispute_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Detail */
+        get: operations["detail_api_v1_disputes__dispute_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/disputes/{dispute_id}/evidence/{evidence_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Evidence File
+         * @description Private: only the two parties and admins.
+         */
+        get: operations["evidence_file_api_v1_disputes__dispute_id__evidence__evidence_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/disputes/{dispute_id}/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Related Chat
+         * @description The buyer's chat with the seller, read-only, as evidence.
+         */
+        get: operations["related_chat_api_v1_admin_disputes__dispute_id__chat_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/disputes/{dispute_id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Post Message */
+        post: operations["post_message_api_v1_disputes__dispute_id__messages_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/disputes/{dispute_id}/evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Files */
+        post: operations["add_files_api_v1_disputes__dispute_id__evidence_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/disputes/{dispute_id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept
+         * @description Seller: accept the report. Buyer: accept the seller's offer or answer.
+         */
+        post: operations["accept_api_v1_disputes__dispute_id__accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/disputes/{dispute_id}/propose": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Propose */
+        post: operations["propose_api_v1_disputes__dispute_id__propose_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/disputes/{dispute_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject */
+        post: operations["reject_api_v1_disputes__dispute_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/disputes/{dispute_id}/escalate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Escalate */
+        post: operations["escalate_api_v1_disputes__dispute_id__escalate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/disputes/{dispute_id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw */
+        post: operations["withdraw_api_v1_disputes__dispute_id__withdraw_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/disputes/{dispute_id}/replacement-sent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Replacement Sent */
+        post: operations["replacement_sent_api_v1_disputes__dispute_id__replacement_sent_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/disputes/{dispute_id}/replacement-received": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Replacement Received */
+        post: operations["replacement_received_api_v1_disputes__dispute_id__replacement_received_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/disputes/{dispute_id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resolve */
+        post: operations["resolve_api_v1_admin_disputes__dispute_id__resolve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2796,7 +3115,7 @@ export interface components {
         AttentionItem: {
             /**
              * Kind
-             * @description not_received | return | payout | refund | payment
+             * @description not_received | dispute | return | payout | refund | payment
              */
             kind: string;
             /**
@@ -2823,10 +3142,25 @@ export interface components {
             /** Code */
             code: string;
         };
+        /** Body_add_files_api_v1_disputes__dispute_id__evidence_post */
+        Body_add_files_api_v1_disputes__dispute_id__evidence_post: {
+            /** Files */
+            files: string[];
+        };
         /** Body_add_photo_api_v1_reviews__review_id__photos_post */
         Body_add_photo_api_v1_reviews__review_id__photos_post: {
             /** File */
             file: string;
+        };
+        /** Body_open_dispute_api_v1_disputes_post */
+        Body_open_dispute_api_v1_disputes_post: {
+            /**
+             * Data
+             * @description DisputeIn as JSON
+             */
+            data: string;
+            /** Files */
+            files?: string[] | null;
         };
         /** Body_send_image_api_v1_conversations__conversation_id__images_post */
         Body_send_image_api_v1_conversations__conversation_id__images_post: {
@@ -3366,6 +3700,209 @@ export interface components {
             /** Alternative Slug */
             alternative_slug?: string | null;
         };
+        /** DisputeEvent */
+        DisputeEvent: {
+            status: components["schemas"]["DisputeStatus"];
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Note */
+            note: string | null;
+        };
+        /** DisputeMessageOut */
+        DisputeMessageOut: {
+            /** Id */
+            id: number;
+            party: components["schemas"]["Party"];
+            /** Mine */
+            mine: boolean;
+            /** Body */
+            body: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** DisputeOptions */
+        DisputeOptions: {
+            /**
+             * Seller Order Id
+             * Format: uuid
+             */
+            seller_order_id: string;
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            /** Number */
+            number: string;
+            /** Store Name */
+            store_name: string;
+            /**
+             * Problem
+             * @description Why a problem with delivered items can't be reported
+             */
+            problem: string | null;
+            /** Can Report Missing */
+            can_report_missing: boolean;
+            /** Report By */
+            report_by: string | null;
+            /** Items */
+            items: components["schemas"]["DisputeableItem"][];
+            /** Max Files */
+            max_files: number;
+            /** Max Photo Mb */
+            max_photo_mb: number;
+            /** Max Video Mb */
+            max_video_mb: number;
+        };
+        /** DisputeOut */
+        DisputeOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reference */
+            reference: string;
+            status: components["schemas"]["DisputeStatus"];
+            reason: components["schemas"]["DisputeReason"];
+            /**
+             * Seller Order Id
+             * Format: uuid
+             */
+            seller_order_id: string;
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            /** Order Number */
+            order_number: string;
+            /** Store Name */
+            store_name: string;
+            /** Buyer Name */
+            buyer_name: string;
+            /** Claim Amount */
+            claim_amount: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Deadline At */
+            deadline_at: string | null;
+            /** Items */
+            items: components["schemas"]["ReturnItemOut"][];
+            /** Description */
+            description: string;
+            proposal: components["schemas"]["Remedy"] | null;
+            /** Proposal Amount */
+            proposal_amount: number | null;
+            /** Seller Note */
+            seller_note: string | null;
+            /** Escalation */
+            escalation: string | null;
+            /** Admin Note */
+            admin_note: string | null;
+            resolution: components["schemas"]["Remedy"] | null;
+            /** Resolved Amount */
+            resolved_amount: number | null;
+            /** Replacement Carrier */
+            replacement_carrier: string | null;
+            /** Replacement Tracking */
+            replacement_tracking: string | null;
+            /** Replacement Sent At */
+            replacement_sent_at: string | null;
+            linked_return: components["schemas"]["LinkedReturn"] | null;
+            /** Messages */
+            messages: components["schemas"]["DisputeMessageOut"][];
+            /** Evidence */
+            evidence: components["schemas"]["EvidenceOut"][];
+            /** Timeline */
+            timeline: components["schemas"]["DisputeEvent"][];
+            /**
+             * Can Add
+             * @description Messages and files can still be added
+             */
+            can_add: boolean;
+            /** Actions */
+            actions: string[];
+        };
+        /**
+         * DisputeReason
+         * @enum {string}
+         */
+        DisputeReason: "damaged" | "wrong_item" | "missing_parts" | "not_as_described" | "not_delivered";
+        /**
+         * DisputeStatus
+         * @enum {string}
+         */
+        DisputeStatus: "awaiting_seller" | "awaiting_buyer" | "replacing" | "escalated" | "resolved_buyer" | "resolved_seller" | "closed";
+        /** DisputeSummary */
+        DisputeSummary: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reference */
+            reference: string;
+            status: components["schemas"]["DisputeStatus"];
+            reason: components["schemas"]["DisputeReason"];
+            /**
+             * Seller Order Id
+             * Format: uuid
+             */
+            seller_order_id: string;
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            /** Order Number */
+            order_number: string;
+            /** Store Name */
+            store_name: string;
+            /** Buyer Name */
+            buyer_name: string;
+            /** Claim Amount */
+            claim_amount: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Deadline At */
+            deadline_at: string | null;
+            /** Items */
+            items: components["schemas"]["ReturnItemOut"][];
+        };
+        /** DisputeableItem */
+        DisputeableItem: {
+            /**
+             * Order Item Id
+             * Format: uuid
+             */
+            order_item_id: string;
+            /** Title */
+            title: string;
+            /** Variant Label */
+            variant_label: string;
+            /** Thumb Url */
+            thumb_url: string | null;
+            /** Unit Price */
+            unit_price: number;
+            /**
+             * Quantity
+             * @description How many can still be reported
+             */
+            quantity: number;
+        };
         /**
          * DocumentType
          * @enum {string}
@@ -3400,6 +3937,27 @@ export interface components {
          * @enum {string}
          */
         EventType: "view_product" | "view_category" | "view_store" | "search" | "click_suggestion" | "share_product" | "wishlist_add" | "add_to_cart" | "purchase" | "review";
+        /** EvidenceOut */
+        EvidenceOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            party: components["schemas"]["Party"];
+            /**
+             * Kind
+             * @description image | video
+             */
+            kind: string;
+            /** Url */
+            url: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
         /** FacetValue */
         FacetValue: {
             /** Value */
@@ -3522,6 +4080,17 @@ export interface components {
             /** Grace Hours */
             grace_hours: number;
         };
+        /** LinkedReturn */
+        LinkedReturn: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reference */
+            reference: string;
+            status: components["schemas"]["ReturnStatus"];
+        };
         /** LiveResponse */
         LiveResponse: {
             /**
@@ -3576,6 +4145,11 @@ export interface components {
             full_name?: string | null;
             /** Phone */
             phone?: string | null;
+        };
+        /** MessageBody */
+        MessageBody: {
+            /** Body */
+            body: string;
         };
         /** MessageIn */
         MessageIn: {
@@ -3760,6 +4334,17 @@ export interface components {
             /** Values */
             values: string[];
         };
+        /** OrderDispute */
+        OrderDispute: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Reference */
+            reference: string;
+            status: components["schemas"]["DisputeStatus"];
+        };
         /** OrderItemOut */
         OrderItemOut: {
             /**
@@ -3828,6 +4413,11 @@ export interface components {
          * @enum {string}
          */
         OrderStatus: "pending_payment" | "paid" | "cancelled";
+        /**
+         * Party
+         * @enum {string}
+         */
+        Party: "buyer" | "seller" | "admin";
         /**
          * PaymentPurpose
          * @enum {string}
@@ -4228,6 +4818,14 @@ export interface components {
             /** Action */
             action: string;
         };
+        /** ProposeIn */
+        ProposeIn: {
+            remedy: components["schemas"]["Remedy"];
+            /** Amount */
+            amount?: number | null;
+            /** Note */
+            note: string;
+        };
         /**
          * PublicProductOut
          * @description Buyer-facing product. Never exposes min_offer_price, stock counts or SKUs.
@@ -4473,6 +5071,18 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /**
+         * Remedy
+         * @enum {string}
+         */
+        Remedy: "return_refund" | "refund" | "partial_refund" | "replacement";
+        /** ReplacementIn */
+        ReplacementIn: {
+            /** Carrier */
+            carrier?: string | null;
+            /** Tracking Number */
+            tracking_number?: string | null;
+        };
         /** ReplyIn */
         ReplyIn: {
             /** Body */
@@ -4701,6 +5311,13 @@ export interface components {
             reason: components["schemas"]["ReturnReason"];
             /** Comment */
             comment: string | null;
+            /**
+             * Fault
+             * @description The seller's fault: they pay the delivery
+             */
+            fault: boolean;
+            /** Dispute Id */
+            dispute_id: string | null;
             ship_to: components["schemas"]["ShipTo"] | null;
             /** Carrier */
             carrier: string | null;
@@ -4726,7 +5343,7 @@ export interface components {
          * @description No-fault reasons: the buyer pays to send it back. Faults go through disputes.
          * @enum {string}
          */
-        ReturnReason: "changed_mind" | "wrong_size" | "not_needed" | "other";
+        ReturnReason: "changed_mind" | "wrong_size" | "not_needed" | "other" | "faulty";
         /**
          * ReturnStatus
          * @enum {string}
@@ -4922,6 +5539,16 @@ export interface components {
             /** Delivered At */
             delivered_at: string | null;
         };
+        /** RulingIn */
+        RulingIn: {
+            /** Buyer Wins */
+            buyer_wins: boolean;
+            remedy?: components["schemas"]["Remedy"] | null;
+            /** Amount */
+            amount?: number | null;
+            /** Reason */
+            reason: string;
+        };
         /** SaveAccountIn */
         SaveAccountIn: {
             /** Bank Code */
@@ -5005,6 +5632,8 @@ export interface components {
             return_by: string | null;
             /** Returns */
             returns: components["schemas"]["OrderReturn"][];
+            /** Disputes */
+            disputes: components["schemas"]["OrderDispute"][];
             /** Is Preorder */
             is_preorder: boolean;
             /** Source By */
@@ -5081,6 +5710,8 @@ export interface components {
             return_by: string | null;
             /** Returns */
             returns: components["schemas"]["OrderReturn"][];
+            /** Disputes */
+            disputes: components["schemas"]["OrderDispute"][];
             /** Is Preorder */
             is_preorder: boolean;
             /** Source By */
@@ -5293,6 +5924,12 @@ export interface components {
             return_inspect_days: number;
             /** Return Appeal Days */
             return_appeal_days: number;
+            /** Dispute Response Hours */
+            dispute_response_hours: number;
+            /** Dispute Buyer Days */
+            dispute_buyer_days: number;
+            /** Replacement Days */
+            replacement_days: number;
         };
         /** ShipIn */
         ShipIn: {
@@ -10362,6 +10999,582 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    options_api_v1_me_seller_orders__seller_order_id__dispute_options_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                seller_order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisputeOptions"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    open_dispute_api_v1_disputes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_open_dispute_api_v1_disputes_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisputeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mine_api_v1_me_disputes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisputeSummary"][];
+                };
+            };
+        };
+    };
+    seller_queue_api_v1_seller_disputes_get: {
+        parameters: {
+            query?: {
+                open?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisputeSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_queue_api_v1_admin_disputes_get: {
+        parameters: {
+            query?: {
+                state?: "escalated" | "open" | "all";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisputeSummary"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    detail_api_v1_disputes__dispute_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dispute_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisputeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    evidence_file_api_v1_disputes__dispute_id__evidence__evidence_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dispute_id: string;
+                evidence_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    related_chat_api_v1_admin_disputes__dispute_id__chat_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dispute_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    post_message_api_v1_disputes__dispute_id__messages_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dispute_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MessageBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisputeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_files_api_v1_disputes__dispute_id__evidence_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dispute_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_add_files_api_v1_disputes__dispute_id__evidence_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisputeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accept_api_v1_disputes__dispute_id__accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dispute_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisputeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    propose_api_v1_disputes__dispute_id__propose_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dispute_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProposeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisputeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_api_v1_disputes__dispute_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dispute_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisputeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    escalate_api_v1_disputes__dispute_id__escalate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dispute_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisputeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    withdraw_api_v1_disputes__dispute_id__withdraw_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dispute_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisputeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    replacement_sent_api_v1_disputes__dispute_id__replacement_sent_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dispute_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReplacementIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisputeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    replacement_received_api_v1_disputes__dispute_id__replacement_received_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dispute_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisputeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resolve_api_v1_admin_disputes__dispute_id__resolve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dispute_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RulingIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisputeOut"];
+                };
             };
             /** @description Validation Error */
             422: {
