@@ -15,12 +15,84 @@ import { Dialog } from "@/components/ui/dialog";
 import { PageSpinner } from "@/components/ui/spinner";
 import { messageOf } from "@/lib/api/errors";
 import { formatNaira } from "@/lib/money";
-import { payAgain, useBuyerAction, useOrder, type Order, type SellerOrder } from "@/lib/orders";
-import { dayLabel } from "@/lib/time";
+import {
+  payAgain,
+  payBalance,
+  useBuyerAction,
+  useOrder,
+  type Order,
+  type SellerOrder,
+} from "@/lib/orders";
+import { dayLabel, dayOf } from "@/lib/time";
+
+function confirmText(dialog: "confirm" | "cancel" | "give_up" | "cancel_late", s: SellerOrder) {
+  if (dialog === "confirm") {
+    return {
+      title: "Confirm you received it?",
+      description:
+        "Only confirm once the items are in your hands. This starts the countdown to paying the seller.",
+    };
+  }
+  if (dialog === "give_up") {
+    const fee = s.plan!.fee_amount;
+    return {
+      title: "Cancel without paying the balance?",
+      description: fee
+        ? `You'll get your payment back less the ${formatNaira(fee)} cancellation fee you agreed to.`
+        : "Your payment goes back to your original payment method.",
+    };
+  }
+  return {
+    title: "Cancel this order?",
+    description: `${dialog === "cancel_late" || s.plan ? "Everything you've paid" : formatNaira(s.subtotal)} will be refunded to your original payment method.`,
+  };
+}
+
+/** What has been paid on an instalment order, and the button for the rest. */
+function BalancePanel({ order, parcel: s }: { order: Order; parcel: SellerOrder }) {
+  const [error, setError] = useState<string | null>(null);
+  const [paying, setPaying] = useState(false);
+  const plan = s.plan;
+  if (!plan || !["partially_paid", "paid"].includes(plan.status)) return null;
+  if (plan.status === "paid") {
+    return <p className="text-success text-sm font-medium">Both instalments paid.</p>;
+  }
+  return (
+    <Alert tone="warning" title={`Balance of ${formatNaira(plan.balance_amount)} to pay`}>
+      <p>
+        You&apos;ve paid {formatNaira(plan.first_amount)} of {formatNaira(plan.total)}. Pay the rest
+        by <strong>{dayOf(plan.due_at)}</strong>; the seller ships once it&apos;s paid.
+        {plan.fee_amount > 0 &&
+          ` If it isn't paid, the order is cancelled and ${formatNaira(plan.fee_amount)} is kept.`}
+      </p>
+      {error && <p className="text-danger">{error}</p>}
+      {s.actions.includes("pay_balance") && (
+        <Button
+          size="sm"
+          className="mt-2"
+          loading={paying}
+          onClick={async () => {
+            setPaying(true);
+            try {
+              window.location.assign((await payBalance(order.id)).payment_url);
+            } catch (e) {
+              setError(messageOf(e));
+              setPaying(false);
+            }
+          }}
+        >
+          Pay balance
+        </Button>
+      )}
+    </Alert>
+  );
+}
 
 function Parcel({ order, parcel: s }: { order: Order; parcel: SellerOrder }) {
   const action = useBuyerAction(order.id);
-  const [dialog, setDialog] = useState<"confirm" | "cancel" | "not_received" | null>(null);
+  const [dialog, setDialog] = useState<
+    "confirm" | "cancel" | "not_received" | "give_up" | "cancel_late" | null
+  >(null);
   const close = () => {
     setDialog(null);
     action.reset();
@@ -51,9 +123,20 @@ function Parcel({ order, parcel: s }: { order: Order; parcel: SellerOrder }) {
           <Alert tone="info" title={s.cancel_reason ?? "Cancelled"}>
             {s.refund_status &&
               (s.refund_status === "processed"
-                ? `${formatNaira(s.subtotal)} was refunded to your original payment method.`
-                : `Your refund of ${formatNaira(s.subtotal)} is on its way to your original payment method.`)}
+                ? `${formatNaira(s.refunded_amount)} was refunded to your original payment method.`
+                : `Your refund of ${formatNaira(s.refunded_amount)} is on its way to your original payment method.`)}
+            {s.plan?.status === "defaulted" &&
+              s.plan.fee_amount > 0 &&
+              ` The ${formatNaira(s.plan.fee_amount)} cancellation fee was kept.`}
           </Alert>
+        )}
+        <BalancePanel order={order} parcel={s} />
+        {s.status === "sourcing" && s.source_by && (
+          <p className="text-muted text-sm">
+            {can("cancel_late")
+              ? "The seller hasn't got your item in time. You can cancel for a full refund."
+              : `The seller is getting your item. If they haven't by ${dayOf(s.source_by)}, you can cancel for a full refund.`}
+          </p>
         )}
         {(s.carrier || s.tracking_number) && (
           <p className="flex items-center gap-2 text-sm">
@@ -83,6 +166,16 @@ function Parcel({ order, parcel: s }: { order: Order; parcel: SellerOrder }) {
               Cancel and refund
             </Button>
           )}
+          {can("cancel_late") && (
+            <Button variant="secondary" onClick={() => setDialog("cancel_late")}>
+              Cancel for a full refund
+            </Button>
+          )}
+          {can("give_up") && (
+            <Button variant="ghost" className="text-danger" onClick={() => setDialog("give_up")}>
+              Cancel order
+            </Button>
+          )}
           <Link
             href={`/inbox/new?seller=${s.store.slug}`}
             className={buttonVariants({ variant: "ghost" })}
@@ -92,24 +185,15 @@ function Parcel({ order, parcel: s }: { order: Order; parcel: SellerOrder }) {
         </div>
       </CardContent>
 
-      {(dialog === "confirm" || dialog === "cancel") && (
-        <Dialog
-          open
-          onClose={close}
-          title={dialog === "confirm" ? "Confirm you received it?" : "Cancel this order?"}
-          description={
-            dialog === "confirm"
-              ? "Only confirm once the items are in your hands. This starts the countdown to paying the seller."
-              : `${formatNaira(s.subtotal)} will be refunded to your original payment method.`
-          }
-        >
+      {dialog && dialog !== "not_received" && (
+        <Dialog open onClose={close} {...confirmText(dialog, s)}>
           {error && <Alert tone="danger">{error}</Alert>}
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={close}>
               Back
             </Button>
             <Button
-              variant={dialog === "cancel" ? "danger" : "primary"}
+              variant={dialog === "confirm" ? "primary" : "danger"}
               loading={action.isPending}
               onClick={() => run({ type: dialog, sellerOrderId: s.id })}
             >

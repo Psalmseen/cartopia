@@ -5,6 +5,7 @@ from uuid import UUID
 from pydantic import BaseModel, Field, field_validator
 
 from app.models import MessageType, ReportStatus
+from app.schemas.deals import DealCard
 
 Side = Literal["buying", "selling"]
 
@@ -37,6 +38,9 @@ class MessageOut(BaseModel):
     from_seller: bool
     body: str
     product: dict | None = None
+    card: DealCard | None = Field(
+        default=None, description="An availability request, offer or quote and its current state"
+    )
     image_url: str | None = None
     flagged: bool
     client_id: UUID | None

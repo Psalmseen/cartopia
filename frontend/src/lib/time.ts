@@ -23,3 +23,18 @@ export function shortWhen(iso: string | null | undefined) {
 export function lastSeen(iso: string | null | undefined) {
   return iso ? `Last seen ${dayLabel(iso).toLowerCase()} at ${clockTime(iso)}` : "Offline";
 }
+
+/** A date for a promise or deadline, e.g. "3 Dec". */
+export function dayOf(iso: string | null | undefined) {
+  return iso ? day.format(new Date(iso)) : "";
+}
+
+/** When something runs out: "today 14:05", "tomorrow 09:00" or "3 Dec, 09:00". */
+export function deadline(iso: string) {
+  const date = new Date(iso);
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  if (sameDay(date, new Date())) return `today ${clockTime(iso)}`;
+  if (sameDay(date, tomorrow)) return `tomorrow ${clockTime(iso)}`;
+  return `${day.format(date)}, ${clockTime(iso)}`;
+}

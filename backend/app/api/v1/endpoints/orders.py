@@ -50,11 +50,13 @@ async def my_order(order_id: UUID, user: CurrentUser, session: SessionDep):
 @router.post("/me/orders/{order_id}/cancel", response_model=OrderOut)
 async def cancel_unpaid(order_id: UUID, user: CurrentUser, session: SessionDep):
     order = await _my_order(session, user, order_id, lock=True)
+    outbox = Outbox()
     try:
-        await order_service.cancel_unpaid(session, order, user.id, "Cancelled by buyer")
+        await order_service.cancel_unpaid(session, order, user.id, "Cancelled by buyer", outbox)
     except order_service.OrderError as e:
         raise _http(e) from None
     await session.commit()
+    await outbox.send()
     return order_views.order_out(await order_service.load_order(session, order_id))
 
 
@@ -75,6 +77,19 @@ async def _buyer_action(session, user, seller_order_id: UUID, action: str, note:
             await order_service.confirm_received(session, so, user.id, outbox)
         elif action == "report_not_received":
             await order_service.report_not_received(session, so, user.id, note, outbox)
+        elif action == "give_up":
+            await order_service.cancel_and_refund(
+                session,
+                so,
+                user.id,
+                "Cancelled by buyer before paying the balance",
+                outbox,
+                keep_fee=True,
+            )
+        elif action == "cancel_late":
+            await order_service.cancel_and_refund(
+                session, so, user.id, "The seller couldn't get the item in time", outbox
+            )
         else:
             await order_service.cancel_and_refund(
                 session, so, user.id, "Cancelled by buyer before preparation", outbox
@@ -83,8 +98,9 @@ async def _buyer_action(session, user, seller_order_id: UUID, action: str, note:
         raise _http(e) from None
     await session.commit()
     await outbox.send()
-    if action == "cancel":
+    if action in ("cancel", "give_up", "cancel_late"):
         await queue.enqueue("process_refunds")
+        await queue.enqueue("process_payouts")
     return order_views.order_out(await order_service.load_order(session, order_id))
 
 
@@ -103,6 +119,18 @@ async def not_received(
 @router.post("/me/seller-orders/{seller_order_id}/cancel", response_model=OrderOut)
 async def buyer_cancel(seller_order_id: UUID, user: CurrentUser, session: SessionDep):
     return await _buyer_action(session, user, seller_order_id, "cancel")
+
+
+@router.post("/me/seller-orders/{seller_order_id}/give-up", response_model=OrderOut)
+async def give_up(seller_order_id: UUID, user: CurrentUser, session: SessionDep):
+    """Stop an instalment order: the first payment comes back, less the agreed fee."""
+    return await _buyer_action(session, user, seller_order_id, "give_up")
+
+
+@router.post("/me/seller-orders/{seller_order_id}/cancel-late", response_model=OrderOut)
+async def cancel_late(seller_order_id: UUID, user: CurrentUser, session: SessionDep):
+    """The pre-order is overdue: cancel for a full refund."""
+    return await _buyer_action(session, user, seller_order_id, "cancel_late")
 
 
 # ---------- seller ----------
@@ -188,6 +216,18 @@ async def process(seller_order_id: UUID, user: SellerUser, session: SessionDep):
     return await _seller_action(session, user, seller_order_id, action)
 
 
+@router.post("/seller/orders/{seller_order_id}/sourced", response_model=SellerOrderDetail)
+async def sourced(seller_order_id: UUID, user: SellerUser, session: SessionDep):
+    """You've bought the pre-order item. Part of the money is released to you."""
+
+    async def action(so, outbox):
+        await order_service.mark_sourced(session, so, user.id, outbox)
+
+    result = await _seller_action(session, user, seller_order_id, action)
+    await queue.enqueue("process_payouts")
+    return result
+
+
 @router.post("/seller/orders/{seller_order_id}/ship", response_model=SellerOrderDetail)
 async def ship(seller_order_id: UUID, body: ShipIn, user: SellerUser, session: SessionDep):
     async def action(so, outbox):
@@ -207,4 +247,5 @@ async def seller_cancel(
 
     result = await _seller_action(session, user, seller_order_id, action)
     await queue.enqueue("process_refunds")
+    await queue.enqueue("process_payouts")
     return result

@@ -18,6 +18,8 @@ import { cn } from "@/lib/utils";
 const TABS: [FulfilmentStatus | null, string][] = [
   [null, "All"],
   ["paid", "New"],
+  ["sourcing", "To buy"],
+  ["sourced", "Bought"],
   ["processing", "Preparing"],
   ["shipped", "Shipped"],
   ["delivered", "Delivered"],

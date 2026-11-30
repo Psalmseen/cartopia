@@ -15,6 +15,22 @@ import { messageOf, unwrap } from "@/lib/api/errors";
 type Settings = Schemas["SettingsIO"];
 
 const FIELDS: [keyof Settings, string, string][] = [
+  ["availability_response_hours", "Time to answer a request (hours)", "1 to 168."],
+  ["offer_hours", "Offer lifetime (hours)", "1 to 168."],
+  ["quote_hours", "Quote lifetime (hours)", "How long a price and its stock are held. 1 to 168."],
+  [
+    "sourcing_grace_days",
+    "Pre-order grace (days)",
+    "After the lead time, the buyer may cancel. 0 to 14.",
+  ],
+  ["early_release_pct", "Early release (%)", "Of money held, when a pre-order is bought. 0 to 80."],
+  ["max_balance_days", "Longest time to pay a balance (days)", "7 to 30."],
+  [
+    "instalment_grace_hours",
+    "Instalment grace (hours)",
+    "After the due date, before cancelling. 0 to 168.",
+  ],
+  ["max_cancellation_fee_pct", "Highest cancellation fee (%)", "0 to 20."],
   [
     "return_window_days",
     "Return window (days)",

@@ -1,7 +1,8 @@
 import { Check, CheckCheck, ShieldAlert } from "lucide-react";
 import Link from "next/link";
 
-import type { Message } from "@/lib/chat";
+import { DealCardView, type DealKind } from "@/components/offers/deal-card";
+import type { Message, Side } from "@/lib/chat";
 import { formatNaira } from "@/lib/money";
 import { clockTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
@@ -25,15 +26,20 @@ export function MessageBubble({
   message: m,
   own,
   seen,
+  side,
 }: {
   message: Message;
   own: boolean;
   seen?: boolean;
+  /** Set for a participant: request, offer and quote cards then offer actions. */
+  side?: Side;
 }) {
   const product = m.product as Product | null;
   return (
     <li className={cn("flex flex-col", own ? "items-end" : "items-start")}>
-      {product ? (
+      {m.card ? (
+        <DealCardView kind={m.type as DealKind} card={m.card} side={side} />
+      ) : product ? (
         <Link
           href={`/products/${product.slug}`}
           className="border-border bg-surface hover:bg-surface-muted flex w-64 max-w-full items-center gap-3 rounded-lg border p-2"

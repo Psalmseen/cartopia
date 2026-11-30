@@ -426,7 +426,7 @@ Global components: `PersonaSwitcher`, `BottomTabBar` (mobile), `InstallPrompt`, 
 | 3 | **Marketplace, search & tracking** ✅ | Listing + facets, search + autocomplete, product page, badges, share links, **event tracking (T0)** | A buyer finds a product in ≤ 3 interactions; events are recorded |
 | 4 | **Branded storefronts (free tier)** ✅ | Subdomain routing in `proxy.ts`, storefront route group, brand kit editor + token theming + contrast guard, default storefront layout, per-store manifest/SEO/OG, "Powered by Cartopia" | `mamanke.cartopia.ng` shows only that seller's products in their brand, and a buyer can install it |
 | 5 | **Chat & notifications** ✅ | WebSocket gateway + Redis pub/sub, conversations/messages, inbox UI, images, read receipts, Web Push, notification centre, preferences, off-platform warning | A buyer messages a seller and the seller gets a push with the app closed |
-| 6 | **Cart, checkout, escrow & orders** | Cart with price re-check (seller-scoped on storefronts), branded storefront checkout, Paystack charge + webhooks, escrow + ledger, commission rules, payouts via Transfer, shipping/delivery statuses, auto-confirm job | A full in-stock purchase from a storefront ends in payout to the seller |
+| 6 | **Cart, checkout, escrow & orders** ✅ | Cart with price re-check (seller-scoped on storefronts), branded storefront checkout, Paystack charge + webhooks, escrow + ledger, commission rules, payouts via Transfer, shipping/delivery statuses, auto-confirm job | A full in-stock purchase from a storefront ends in payout to the seller |
 | 7 | **Availability, offers & instalments** | Availability requests → quotes, offers/counters → quotes, `min_offer_price`, sourcing statuses + early release, instalment plans, reminders, default handling, cancellation fee | A pre-order item that was negotiated and paid in 2 instalments is delivered and paid out correctly |
 | 8 | **Reviews** | Review prompts + modal, reviews, seller replies | A delivered item triggers the modal |
 | 9 | **Returns** | Return state machine, wizard, seller queue, refunds (incl. per-instalment), escrow freeze | A no-fault return is refunded correctly |
@@ -480,6 +480,18 @@ Phase 5 can run alongside Phases 2–4. Phase 7 needs Phases 5 and 6. Phase 12 n
 | 2026-11-29 | Storefront customisation | Brand kit (logo, banner, colours, font) for all; section builder for premium |
 | 2026-11-29 | Cartopia branding | Subtle "Powered by Cartopia" footer and a Buyer Protection badge at checkout on every storefront |
 | 2026-11-29 | Storefront pricing | Free basics, paid premium plan (admin-set price, Paystack Subscriptions) |
+
+### Choices made while building Phase 7 (open to change)
+
+| Topic | What the app does |
+|---|---|
+| Where instalments apply | Only to quotes (a confirmed request or accepted offer), one item per quote; a cart is paid in full |
+| Cancellation fee | A percentage of the order total, fixed and agreed at checkout, never more than the first payment |
+| Buyer cancels before paying the balance | Same as a missed balance: refund less the fee |
+| Seller is overdue on a pre-order | No fee and no automatic default; the buyer can cancel for a full refund |
+| Early release | 50% by default, admin-set (0 to 80%), once, when the seller marks the item bought |
+| Refund after an early release | The seller owes the shortfall; it is taken from their next payouts |
+| Low offers | Declined automatically below the hidden minimum; three per item per day |
 
 ---
 

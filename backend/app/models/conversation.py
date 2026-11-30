@@ -29,7 +29,9 @@ class MessageType(StrEnum):
     IMAGE = "image"
     PRODUCT = "product"  # "asking about" card
     SYSTEM = "system"
-    # Availability and offer cards are added in Phase 7 (plan §5.9, §5.10).
+    REQUEST = "request"  # availability / instalment request card (plan §5.9)
+    OFFER = "offer"
+    QUOTE = "quote"
 
 
 class ReportStatus(StrEnum):

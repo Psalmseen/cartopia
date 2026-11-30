@@ -1351,6 +1351,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/orders/{order_id}/pay-balance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pay Balance
+         * @description The second instalment.
+         */
+        post: operations["pay_balance_api_v1_me_orders__order_id__pay_balance_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/payments/{reference}": {
         parameters: {
             query?: never;
@@ -1473,6 +1493,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/seller-orders/{seller_order_id}/give-up": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Give Up
+         * @description Stop an instalment order: the first payment comes back, less the agreed fee.
+         */
+        post: operations["give_up_api_v1_me_seller_orders__seller_order_id__give_up_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/seller-orders/{seller_order_id}/cancel-late": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel Late
+         * @description The pre-order is overdue: cancel for a full refund.
+         */
+        post: operations["cancel_late_api_v1_me_seller_orders__seller_order_id__cancel_late_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/seller/orders": {
         parameters: {
             query?: never;
@@ -1521,6 +1581,26 @@ export interface paths {
         put?: never;
         /** Process */
         post: operations["process_api_v1_seller_orders__seller_order_id__process_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seller/orders/{seller_order_id}/sourced": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sourced
+         * @description You've bought the pre-order item. Part of the money is released to you.
+         */
+        post: operations["sourced_api_v1_seller_orders__seller_order_id__sourced_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1822,10 +1902,275 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/availability-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask
+         * @description Ask a seller whether a pre-order item is available, or to pay in two instalments.
+         */
+        post: operations["ask_api_v1_availability_requests_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/availability-requests/{request_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel */
+        post: operations["cancel_api_v1_availability_requests__request_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seller/availability-requests/{request_id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm
+         * @description Available: lock the price (it may differ from the listing) in a quote.
+         */
+        post: operations["confirm_api_v1_seller_availability_requests__request_id__confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seller/availability-requests/{request_id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decline */
+        post: operations["decline_api_v1_seller_availability_requests__request_id__decline_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seller/requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Waiting
+         * @description Requests and buyer offers waiting for this seller's answer, oldest first.
+         */
+        get: operations["waiting_api_v1_seller_requests_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seller/policies": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Policies */
+        get: operations["policies_api_v1_seller_policies_get"];
+        /** Save Policies */
+        put: operations["save_policies_api_v1_seller_policies_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Make Offer */
+        post: operations["make_offer_api_v1_offers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/offers/{offer_id}/counter": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Counter */
+        post: operations["counter_api_v1_offers__offer_id__counter_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/offers/{offer_id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept */
+        post: operations["accept_api_v1_offers__offer_id__accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/offers/{offer_id}/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decline */
+        post: operations["decline_api_v1_offers__offer_id__decline_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/offers/{offer_id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Withdraw */
+        post: operations["withdraw_api_v1_offers__offer_id__withdraw_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quotes/{quote_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Quote */
+        get: operations["get_quote_api_v1_quotes__quote_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quotes/{quote_id}/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Checkout
+         * @description Pay the quoted price, in full or as the first of two instalments.
+         */
+        post: operations["checkout_api_v1_quotes__quote_id__checkout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/quotes/{quote_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dismiss
+         * @description The buyer doesn't want it: free the held units.
+         */
+        post: operations["dismiss_api_v1_quotes__quote_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AcceptIn */
+        AcceptIn: {
+            /**
+             * Instalments
+             * @description Seller: approve the instalment ask
+             * @default false
+             */
+            instalments: boolean;
+            /** Balance Due Days */
+            balance_due_days?: number | null;
+        };
         /** AccountIn */
         AccountIn: {
             /** Bank Code */
@@ -2070,6 +2415,15 @@ export interface components {
          * @enum {string}
          */
         BusinessType: "individual" | "registered_business";
+        /** CardProduct */
+        CardProduct: {
+            /** Slug */
+            slug: string;
+            /** Title */
+            title: string;
+            /** Thumb Url */
+            thumb_url?: string | null;
+        };
         /** CartGroup */
         CartGroup: {
             seller: components["schemas"]["CartStore"];
@@ -2298,6 +2652,21 @@ export interface components {
             /** Name */
             name: string;
         };
+        /** ConfirmIn */
+        ConfirmIn: {
+            /** Unit Price */
+            unit_price: number;
+            /** Lead Time Days */
+            lead_time_days?: number | null;
+            /**
+             * Instalments
+             * @description Approve paying in two parts
+             * @default false
+             */
+            instalments: boolean;
+            /** Balance Due Days */
+            balance_due_days?: number | null;
+        };
         /** ContentConfig */
         ContentConfig: {
             /**
@@ -2380,6 +2749,18 @@ export interface components {
             /** Unread Count */
             unread_count: number;
         };
+        /** CounterIn */
+        CounterIn: {
+            /** Amount */
+            amount: number;
+            /**
+             * Instalments
+             * @default false
+             */
+            instalments: boolean;
+            /** Balance Due Days */
+            balance_due_days?: number | null;
+        };
         /** Counterpart */
         Counterpart: {
             /** Name */
@@ -2391,6 +2772,89 @@ export interface components {
             slug: string | null;
             /** Logo Url */
             logo_url?: string | null;
+        };
+        /**
+         * DealCard
+         * @description What a request, offer or quote card shows in a chat. `status` tracks the deal.
+         */
+        DealCard: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Status */
+            status: string;
+            /** Title */
+            title: string;
+            product: components["schemas"]["CardProduct"];
+            /** Variant Label */
+            variant_label: string;
+            /** Quantity */
+            quantity: number;
+            /**
+             * List Price
+             * @description Listed unit price at the time
+             */
+            list_price?: number | null;
+            /**
+             * Unit Price
+             * @description Offered or quoted unit price
+             */
+            unit_price?: number | null;
+            /**
+             * From Seller
+             * @default false
+             */
+            from_seller: boolean;
+            /**
+             * Preorder
+             * @default false
+             */
+            preorder: boolean;
+            /**
+             * Instalments
+             * @description Asked for (request, buyer offer) or approved
+             * @default false
+             */
+            instalments: boolean;
+            /** Balance Due Days */
+            balance_due_days?: number | null;
+            /** Lead Time Days */
+            lead_time_days?: number | null;
+            /** Expires At */
+            expires_at?: string | null;
+            /** Note */
+            note?: string | null;
+            alternative?: components["schemas"]["CardProduct"] | null;
+            /** Round */
+            round?: number | null;
+            /** Order Id */
+            order_id?: string | null;
+        };
+        /** DealResult */
+        DealResult: {
+            /**
+             * Conversation Id
+             * Format: uuid
+             */
+            conversation_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Status */
+            status: string;
+            /** Quote Id */
+            quote_id?: string | null;
+        };
+        /** DeclineIn */
+        DeclineIn: {
+            /** Reason */
+            reason?: string | null;
+            /** Alternative Slug */
+            alternative_slug?: string | null;
         };
         /**
          * DocumentType
@@ -2477,7 +2941,7 @@ export interface components {
          * FulfilmentStatus
          * @enum {string}
          */
-        FulfilmentStatus: "pending_payment" | "paid" | "processing" | "shipped" | "delivered" | "completed" | "cancelled";
+        FulfilmentStatus: "pending_payment" | "paid" | "sourcing" | "sourced" | "processing" | "shipped" | "delivered" | "completed" | "cancelled";
         /**
          * FulfilmentType
          * @enum {string}
@@ -2512,6 +2976,24 @@ export interface components {
             alt: string | null;
             /** Position */
             position: number;
+        };
+        /** InstalmentTerms */
+        InstalmentTerms: {
+            /** Min Percent */
+            min_percent: number;
+            /** Max Percent */
+            max_percent: number;
+            /** Balance Due Days */
+            balance_due_days: number;
+            /** Fee Percent */
+            fee_percent: number;
+            /**
+             * Fee Amount
+             * @description Kept back if the balance isn't paid
+             */
+            fee_amount: number;
+            /** Grace Hours */
+            grace_hours: number;
         };
         /** LiveResponse */
         LiveResponse: {
@@ -2603,6 +3085,8 @@ export interface components {
             product?: {
                 [key: string]: unknown;
             } | null;
+            /** @description An availability request, offer or quote and its current state */
+            card?: components["schemas"]["DealCard"] | null;
             /** Image Url */
             image_url?: string | null;
             /** Flagged */
@@ -2629,7 +3113,7 @@ export interface components {
          * MessageType
          * @enum {string}
          */
-        MessageType: "text" | "image" | "product" | "system";
+        MessageType: "text" | "image" | "product" | "system" | "request" | "offer" | "quote";
         /**
          * NotificationCategory
          * @enum {string}
@@ -2667,6 +3151,26 @@ export interface components {
             items: components["schemas"]["NotificationOut"][];
             /** Unread */
             unread: number;
+        };
+        /** OfferIn */
+        OfferIn: {
+            /**
+             * Variant Id
+             * Format: uuid
+             */
+            variant_id: string;
+            /** Quantity */
+            quantity: number;
+            /**
+             * Amount
+             * @description Per unit, in kobo
+             */
+            amount: number;
+            /**
+             * Instalments
+             * @default false
+             */
+            instalments: boolean;
         };
         /** OptionDef */
         OptionDef: {
@@ -2727,6 +3231,11 @@ export interface components {
          * @enum {string}
          */
         OrderStatus: "pending_payment" | "paid" | "cancelled";
+        /**
+         * PaymentPurpose
+         * @enum {string}
+         */
+        PaymentPurpose: "full" | "first" | "balance";
         /** PaymentStatusOut */
         PaymentStatusOut: {
             /** Reference */
@@ -2741,6 +3250,7 @@ export interface components {
             /** Order Reference */
             order_reference: string;
             order_status: components["schemas"]["OrderStatus"];
+            purpose: components["schemas"]["PaymentPurpose"];
             /** Store Slug */
             store_slug: string | null;
         };
@@ -2758,10 +3268,13 @@ export interface components {
              */
             updated_at: string;
         };
+        /**
+         * PayoutKind
+         * @enum {string}
+         */
+        PayoutKind: "final" | "early" | "fee";
         /** PayoutRow */
         PayoutRow: {
-            /** Id */
-            id: string | null;
             /**
              * Seller Order Id
              * Format: uuid
@@ -2773,11 +3286,19 @@ export interface components {
             gross: number;
             /** Commission */
             commission: number;
-            /** Net */
+            /**
+             * Net
+             * @description Your share of the sale (0 if refunded without a fee)
+             */
             net: number;
             /**
+             * Early
+             * @description Released early, when you bought the item
+             */
+            early: number;
+            /**
              * Status
-             * @description held | refunded | or the payout status
+             * @description held | refunded | or the latest payout's status
              */
             status: string;
             /** Paid At */
@@ -2787,7 +3308,7 @@ export interface components {
          * PayoutStatus
          * @enum {string}
          */
-        PayoutStatus: "awaiting_account" | "pending" | "processing" | "success" | "failed";
+        PayoutStatus: "awaiting_account" | "pending" | "processing" | "success" | "failed" | "cancelled";
         /** PayoutSummary */
         PayoutSummary: {
             account: components["schemas"]["PayoutAccountOut"] | null;
@@ -2800,8 +3321,51 @@ export interface components {
             on_the_way: number;
             /** Paid */
             paid: number;
+            /**
+             * Owed
+             * @description To repay from future payouts, after refunds
+             */
+            owed: number;
             /** Rows */
             rows: components["schemas"]["PayoutRow"][];
+        };
+        /** PlanOut */
+        PlanOut: {
+            status: components["schemas"]["PlanStatus"];
+            /** Total */
+            total: number;
+            /** First Amount */
+            first_amount: number;
+            /** Balance Amount */
+            balance_amount: number;
+            /** Fee Amount */
+            fee_amount: number;
+            /** Fee Percent */
+            fee_percent: number;
+            /** Due At */
+            due_at: string | null;
+        };
+        /**
+         * PlanStatus
+         * @enum {string}
+         */
+        PlanStatus: "awaiting_first" | "partially_paid" | "paid" | "defaulted" | "cancelled";
+        /** PoliciesIn */
+        PoliciesIn: {
+            /** Cancellation Fee Pct */
+            cancellation_fee_pct: number;
+        };
+        /** PoliciesOut */
+        PoliciesOut: {
+            /** Cancellation Fee Pct */
+            cancellation_fee_pct: number;
+            /** Max Cancellation Fee Pct */
+            max_cancellation_fee_pct: number;
+            /**
+             * Applied Fee Pct
+             * @description Yours, or the platform's cap if lower
+             */
+            applied_fee_pct: number;
         };
         /** Preferences */
         Preferences: {
@@ -3145,6 +3709,76 @@ export interface components {
             /** Endpoint */
             endpoint: string;
         };
+        /** QuoteCheckoutIn */
+        QuoteCheckoutIn: {
+            /**
+             * Address Id
+             * Format: uuid
+             */
+            address_id: string;
+            /** Expected Total */
+            expected_total: number;
+            /**
+             * First Percent
+             * @description Set to pay in two parts
+             */
+            first_percent?: number | null;
+            /**
+             * Expected Fee
+             * @description The cancellation fee the buyer agreed to
+             */
+            expected_fee?: number | null;
+        };
+        /** QuoteOut */
+        QuoteOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Conversation Id
+             * Format: uuid
+             */
+            conversation_id: string;
+            status: components["schemas"]["QuoteStatus"];
+            source: components["schemas"]["QuoteSource"];
+            /** Store Slug */
+            store_slug: string;
+            /** Store Name */
+            store_name: string;
+            product: components["schemas"]["CardProduct"];
+            /** Variant Label */
+            variant_label: string;
+            /** Quantity */
+            quantity: number;
+            /** Unit Price */
+            unit_price: number;
+            /** Total */
+            total: number;
+            /** Preorder */
+            preorder: boolean;
+            /** Lead Time Days */
+            lead_time_days: number | null;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            instalments: components["schemas"]["InstalmentTerms"] | null;
+            /** Order Id */
+            order_id: string | null;
+        };
+        /**
+         * QuoteSource
+         * @enum {string}
+         */
+        QuoteSource: "availability" | "offer";
+        /**
+         * QuoteStatus
+         * @enum {string}
+         */
+        QuoteStatus: "active" | "checkout" | "used" | "expired" | "cancelled";
         /** ReadIn */
         ReadIn: {
             /** Last Message Id */
@@ -3255,6 +3889,23 @@ export interface components {
             /** Resolution Note */
             resolution_note: string | null;
         };
+        /** RequestIn */
+        RequestIn: {
+            /**
+             * Variant Id
+             * Format: uuid
+             */
+            variant_id: string;
+            /** Quantity */
+            quantity: number;
+            /**
+             * Instalments
+             * @default false
+             */
+            instalments: boolean;
+            /** Note */
+            note?: string | null;
+        };
         /** ResetPasswordIn */
         ResetPasswordIn: {
             /** Token */
@@ -3346,6 +3997,15 @@ export interface components {
             /** Cancel Reason */
             cancel_reason: string | null;
             refund_status: components["schemas"]["RefundStatus"] | null;
+            /** Refunded Amount */
+            refunded_amount: number;
+            /** Is Preorder */
+            is_preorder: boolean;
+            /** Source By */
+            source_by: string | null;
+            /** Sourced At */
+            sourced_at: string | null;
+            plan: components["schemas"]["PlanOut"] | null;
             /** Actions */
             actions: string[];
             /**
@@ -3364,7 +4024,8 @@ export interface components {
             you_receive: number;
             /** Not Received Note */
             not_received_note: string | null;
-            payout: components["schemas"]["SellerPayoutInfo"] | null;
+            /** Payouts */
+            payouts: components["schemas"]["SellerPayoutInfo"][];
         };
         /** SellerOrderOut */
         SellerOrderOut: {
@@ -3405,11 +4066,21 @@ export interface components {
             /** Cancel Reason */
             cancel_reason: string | null;
             refund_status: components["schemas"]["RefundStatus"] | null;
+            /** Refunded Amount */
+            refunded_amount: number;
+            /** Is Preorder */
+            is_preorder: boolean;
+            /** Source By */
+            source_by: string | null;
+            /** Sourced At */
+            sourced_at: string | null;
+            plan: components["schemas"]["PlanOut"] | null;
             /** Actions */
             actions: string[];
         };
         /** SellerPayoutInfo */
         SellerPayoutInfo: {
+            kind: components["schemas"]["PayoutKind"];
             status: components["schemas"]["PayoutStatus"];
             /** Amount */
             amount: number;
@@ -3477,6 +4148,27 @@ export interface components {
             /** Required Documents */
             required_documents: components["schemas"]["DocumentType"][];
         };
+        /** SellerRequestItem */
+        SellerRequestItem: {
+            /**
+             * Kind
+             * @description request | offer
+             */
+            kind: string;
+            /** Buyer Name */
+            buyer_name: string;
+            /**
+             * Conversation Id
+             * Format: uuid
+             */
+            conversation_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            card: components["schemas"]["DealCard"];
+        };
         /** SellerStorefront */
         SellerStorefront: {
             /** Slug */
@@ -3517,6 +4209,22 @@ export interface components {
             return_window_days: number;
             /** Payment Expiry Minutes */
             payment_expiry_minutes: number;
+            /** Availability Response Hours */
+            availability_response_hours: number;
+            /** Offer Hours */
+            offer_hours: number;
+            /** Quote Hours */
+            quote_hours: number;
+            /** Sourcing Grace Days */
+            sourcing_grace_days: number;
+            /** Early Release Pct */
+            early_release_pct: number;
+            /** Max Balance Days */
+            max_balance_days: number;
+            /** Instalment Grace Hours */
+            instalment_grace_hours: number;
+            /** Max Cancellation Fee Pct */
+            max_cancellation_fee_pct: number;
         };
         /** ShipIn */
         ShipIn: {
@@ -6350,6 +7058,37 @@ export interface operations {
             };
         };
     };
+    pay_balance_api_v1_me_orders__order_id__pay_balance_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckoutOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     payment_status_api_v1_payments__reference__get: {
         parameters: {
             query?: never;
@@ -6560,6 +7299,68 @@ export interface operations {
             };
         };
     };
+    give_up_api_v1_me_seller_orders__seller_order_id__give_up_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                seller_order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_late_api_v1_me_seller_orders__seller_order_id__cancel_late_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                seller_order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     seller_orders_api_v1_seller_orders_get: {
         parameters: {
             query?: {
@@ -6623,6 +7424,37 @@ export interface operations {
         };
     };
     process_api_v1_seller_orders__seller_order_id__process_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                seller_order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SellerOrderDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sourced_api_v1_seller_orders__seller_order_id__sourced_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -7159,6 +7991,475 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_api_v1_availability_requests_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DealResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_api_v1_availability_requests__request_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DealResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_api_v1_seller_availability_requests__request_id__confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DealResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decline_api_v1_seller_availability_requests__request_id__decline_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeclineIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DealResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    waiting_api_v1_seller_requests_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SellerRequestItem"][];
+                };
+            };
+        };
+    };
+    policies_api_v1_seller_policies_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PoliciesOut"];
+                };
+            };
+        };
+    };
+    save_policies_api_v1_seller_policies_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PoliciesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PoliciesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    make_offer_api_v1_offers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OfferIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DealResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    counter_api_v1_offers__offer_id__counter_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CounterIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DealResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accept_api_v1_offers__offer_id__accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DealResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decline_api_v1_offers__offer_id__decline_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DealResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    withdraw_api_v1_offers__offer_id__withdraw_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                offer_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DealResult"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_quote_api_v1_quotes__quote_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quote_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    checkout_api_v1_quotes__quote_id__checkout_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quote_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuoteCheckoutIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckoutOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    dismiss_api_v1_quotes__quote_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                quote_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuoteOut"];
+                };
             };
             /** @description Validation Error */
             422: {

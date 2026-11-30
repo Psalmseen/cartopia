@@ -20,6 +20,7 @@ const STATUS: Record<string, [string, "neutral" | "info" | "warning" | "success"
   processing: ["Sending", "info"],
   success: ["Paid", "success"],
   failed: ["Failed", "danger"],
+  cancelled: ["Cancelled", "neutral"],
 };
 
 export default function PayoutsPage() {
@@ -43,6 +44,12 @@ export default function PayoutsPage() {
           </Card>
         ))}
       </dl>
+      {data.owed > 0 && (
+        <Alert tone="warning" title={`You owe ${formatNaira(data.owed)}`}>
+          Money released to you for an order that was later refunded. It will be taken from your
+          next payouts.
+        </Alert>
+      )}
       <PayoutAccountCard account={data.account} />
       <Card className="overflow-x-auto">
         <table className="w-full text-sm">
@@ -75,7 +82,14 @@ export default function PayoutsPage() {
                 <td className="text-muted hidden px-4 py-3 tabular-nums sm:table-cell">
                   {formatNaira(r.commission)}
                 </td>
-                <td className="px-3 py-3 font-medium tabular-nums sm:px-4">{formatNaira(r.net)}</td>
+                <td className="px-3 py-3 font-medium tabular-nums sm:px-4">
+                  {formatNaira(r.net)}
+                  {r.early > 0 && (
+                    <span className="text-muted block text-xs font-normal">
+                      {formatNaira(r.early)} released early
+                    </span>
+                  )}
+                </td>
                 <td className="px-3 py-3 sm:px-4">
                   <Badge tone={STATUS[r.status]?.[1]}>{STATUS[r.status]?.[0] ?? r.status}</Badge>
                 </td>

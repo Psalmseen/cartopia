@@ -5,6 +5,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Query, Request, status
 from sqlalchemy import func, select
+from sqlalchemy.orm import selectinload
 
 from app.api.deps import SellerUser, SessionDep
 from app.core import queue
@@ -16,6 +17,7 @@ from app.models import (
     Order,
     Payout,
     PayoutAccount,
+    PayoutKind,
     PayoutStatus,
     SellerOrder,
     SellerProfile,
@@ -31,7 +33,7 @@ from app.schemas.commerce import (
     ResolvedAccount,
     SaveAccountIn,
 )
-from app.services import order_service, payout_service, paystack
+from app.services import ledger, order_service, payout_service, paystack
 from app.services.email_service import send_email
 from app.services.platform import commission_amount, commission_rate
 
@@ -104,32 +106,22 @@ async def save_account(
 @router.get("/payouts", response_model=PayoutSummary)
 async def payouts(user: SellerUser, session: SessionDep):
     seller = _seller(user)
-    rows = (
-        await session.execute(
-            select(SellerOrder, Payout)
+    orders = list(
+        await session.scalars(
+            select(SellerOrder)
             .join(Order, Order.id == SellerOrder.order_id)
-            .outerjoin(Payout, Payout.seller_order_id == SellerOrder.id)
             .where(SellerOrder.seller_id == seller.id, Order.paid_at.is_not(None))
+            .options(selectinload(SellerOrder.payouts))
             .order_by(Order.paid_at.desc())
             .limit(100)
         )
-    ).all()
-    open_states = (
-        FulfilmentStatus.PAID,
-        FulfilmentStatus.PROCESSING,
-        FulfilmentStatus.SHIPPED,
-        FulfilmentStatus.DELIVERED,
     )
-    held = await session.scalar(
-        select(
-            func.coalesce(func.sum(SellerOrder.subtotal - SellerOrder.commission_total), 0)
-        ).where(SellerOrder.seller_id == seller.id, SellerOrder.status.in_(open_states))
-    )
+    positions = await ledger.positions(session, seller.id)
     totals = dict(
         (
             await session.execute(
                 select(Payout.status, func.sum(Payout.amount))
-                .where(Payout.seller_id == seller.id)
+                .where(Payout.seller_id == seller.id, Payout.status != PayoutStatus.CANCELLED)
                 .group_by(Payout.status)
             )
         ).all()
@@ -137,25 +129,32 @@ async def payouts(user: SellerUser, session: SessionDep):
     paid = int(totals.pop(PayoutStatus.SUCCESS, 0) or 0)
     account = await session.get(PayoutAccount, seller.id)
 
-    def row(so: SellerOrder, payout: Payout | None) -> PayoutRow:
-        cancelled = so.status == FulfilmentStatus.CANCELLED
+    def row(so: SellerOrder) -> PayoutRow:
+        sent = [p for p in so.payouts if p.status != PayoutStatus.CANCELLED]
+        refunded = so.status == FulfilmentStatus.CANCELLED
+        final = [p for p in sent if p.kind != PayoutKind.EARLY]
+        # A cancelled order with a fee payout isn't simply "refunded".
+        unpaid = "refunded" if refunded else "held"
+        state = final[-1].status.value if final else unpaid
+        fee_kept = sum(p.amount for p in sent if p.kind == PayoutKind.FEE)
         return PayoutRow(
-            id=payout.id if payout else None,
             seller_order_id=so.id,
             number=so.number,
             gross=so.subtotal,
-            commission=0 if cancelled else so.commission_total,
-            net=0 if cancelled else so.subtotal - so.commission_total,
-            status=payout.status.value if payout else ("refunded" if cancelled else "held"),
-            paid_at=payout.paid_at if payout else None,
+            commission=0 if refunded else so.commission_total,
+            net=fee_kept if refunded else so.subtotal - so.commission_total,
+            early=sum(p.amount for p in sent if p.kind == PayoutKind.EARLY),
+            status=state,
+            paid_at=final[-1].paid_at if final else None,
         )
 
     return PayoutSummary(
         account=PayoutAccountOut.model_validate(account) if account else None,
-        held=held,
+        held=sum(v for v in positions.values() if v > 0),
         on_the_way=int(sum(v or 0 for v in totals.values())),
         paid=paid,
-        rows=[row(so, p) for so, p in rows],
+        owed=-sum(v for v in positions.values() if v < 0),
+        rows=[row(so) for so in orders],
     )
 
 

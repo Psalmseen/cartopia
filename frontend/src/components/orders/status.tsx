@@ -8,6 +8,8 @@ import { cn } from "@/lib/utils";
 const TONE: Record<FulfilmentStatus, "neutral" | "info" | "warning" | "success" | "danger"> = {
   pending_payment: "warning",
   paid: "info",
+  sourcing: "info",
+  sourced: "info",
   processing: "info",
   shipped: "warning",
   delivered: "success",
@@ -19,16 +21,22 @@ export function OrderStatusBadge({ status }: { status: FulfilmentStatus }) {
   return <Badge tone={TONE[status]}>{STATUS_LABEL[status]}</Badge>;
 }
 
-/** Paid → prepared → shipped → delivered → completed. */
+/** Paid → (bought) → packed → shipped → arrived → done. Short labels: six fit a phone. */
 export function Timeline({ order, paidAt }: { order: SellerOrder; paidAt?: string | null }) {
   if (order.status === "cancelled" || order.status === "pending_payment") return null;
-  const reached = ["paid", "processing", "shipped", "delivered", "completed"].indexOf(order.status);
+  // Pre-orders have an extra step: the seller buys the item first.
+  const preorder = order.is_preorder;
+  const path: FulfilmentStatus[] = preorder
+    ? ["sourcing", "sourced", "processing", "shipped", "delivered", "completed"]
+    : ["paid", "processing", "shipped", "delivered", "completed"];
+  const reached = path.indexOf(order.status);
   const steps = [
     { label: "Paid", at: paidAt },
-    { label: "Prepared", at: null },
+    ...(preorder ? [{ label: "Bought", at: order.sourced_at }] : []),
+    { label: "Packed", at: null },
     { label: "Shipped", at: order.shipped_at },
-    { label: "Delivered", at: order.delivered_at },
-    { label: "Completed", at: order.completed_at },
+    { label: "Arrived", at: order.delivered_at },
+    { label: "Done", at: order.completed_at },
   ];
   return (
     <ol aria-label="Order progress" className="flex">

@@ -194,6 +194,7 @@ export function Thread({ id }: { id: string }) {
                   message={m}
                   own={m.mine}
                   seen={m.id === lastOwn && m.id <= c.their_last_read_id}
+                  side={c.side}
                 />,
               ];
             })}
