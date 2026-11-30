@@ -115,6 +115,7 @@ def apply_product_input(
     for field in (
         "title", "category_id", "description", "brand", "condition", "tags",
         "fulfilment_type", "lead_time_days", "is_negotiable", "allow_instalments",
+        "is_returnable",
     ):  # fmt: skip
         setattr(product, field, getattr(body, field))
     product.options = [o.model_dump() for o in body.options]
@@ -225,6 +226,7 @@ def product_out(p: Product) -> ProductOut:
         lead_time_days=p.lead_time_days,
         is_negotiable=p.is_negotiable,
         allow_instalments=p.allow_instalments,
+        is_returnable=p.is_returnable,
         options=p.options,
         status=p.status,
         published_at=p.published_at,

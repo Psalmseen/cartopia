@@ -259,6 +259,18 @@ export function ProductEditor({ product }: { product?: Product }) {
                 />
               )}
             />
+            <Controller
+              control={control}
+              name="is_returnable"
+              render={({ field }) => (
+                <ToggleCard
+                  checked={field.value}
+                  onChange={field.onChange}
+                  title="Accept returns"
+                  body="Buyers may send it back within the return window if they're not satisfied. Turn off for items that can't be resold, like underwear or opened cosmetics."
+                />
+              )}
+            />
           </div>
         </Section>
 

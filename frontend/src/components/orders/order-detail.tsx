@@ -8,6 +8,7 @@ import { AddressBlock } from "@/components/orders/address-block";
 import { OrderItemList } from "@/components/orders/item-list";
 import { ReasonDialog } from "@/components/orders/reason-dialog";
 import { OrderStatusBadge, Timeline } from "@/components/orders/status";
+import { ReturnStatusBadge } from "@/components/returns/return-list";
 import { ReviewForm } from "@/components/reviews/review-form";
 import { Alert } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -191,6 +192,19 @@ function Parcel({ order, parcel: s }: { order: Order; parcel: SellerOrder }) {
         )}
 
         <Reviewable parcel={s} />
+        {s.returns.map((r) => (
+          <Link
+            key={r.id}
+            href={`/account/returns/${r.id}`}
+            className="border-border hover:bg-surface-muted flex items-center justify-between gap-2 rounded-md border p-3 text-sm"
+          >
+            <span className="font-medium">Return {r.reference}</span>
+            <ReturnStatusBadge status={r.status} />
+          </Link>
+        ))}
+        {can("request_return") && s.return_by && (
+          <p className="text-muted text-xs">Returns can be requested until {dayOf(s.return_by)}.</p>
+        )}
 
         <div className="flex flex-wrap gap-2">
           {can("confirm_received") && (
@@ -200,6 +214,14 @@ function Parcel({ order, parcel: s }: { order: Order; parcel: SellerOrder }) {
             <Button variant="secondary" onClick={() => setDialog("not_received")}>
               Not received
             </Button>
+          )}
+          {can("request_return") && (
+            <Link
+              href={`/account/returns/new?parcel=${s.id}`}
+              className={buttonVariants({ variant: "secondary" })}
+            >
+              Return items
+            </Link>
           )}
           {can("cancel") && (
             <Button variant="ghost" className="text-danger" onClick={() => setDialog("cancel")}>

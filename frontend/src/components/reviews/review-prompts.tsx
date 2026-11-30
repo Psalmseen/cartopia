@@ -23,6 +23,7 @@ const QUIET = [
   "/login",
   "/register",
   "/account/reviews",
+  "/account/returns",
   "/offline",
 ];
 const CLOSED_KEY = "cartopia_reviews_closed";

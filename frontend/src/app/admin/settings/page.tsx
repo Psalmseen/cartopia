@@ -31,6 +31,11 @@ const FIELDS: [keyof Settings, string, string][] = [
     "After the due date, before cancelling. 0 to 168.",
   ],
   ["max_cancellation_fee_pct", "Highest cancellation fee (%)", "0 to 20."],
+  ["return_response_hours", "Seller answers a return (hours)", "Or it's approved. 12 to 168."],
+  ["return_ship_days", "Buyer sends a return (days)", "Or it's cancelled. 1 to 14."],
+  ["return_receive_days", "Seller confirms arrival (days)", "Or an admin steps in. 3 to 30."],
+  ["return_inspect_days", "Seller inspects a return (days)", "Or an admin steps in. 1 to 14."],
+  ["return_appeal_days", "Buyer disputes an inspection (days)", "Or it closes. 1 to 14."],
   [
     "return_window_days",
     "Return window (days)",

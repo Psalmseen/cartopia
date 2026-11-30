@@ -554,7 +554,7 @@ async def test_auto_confirm_and_not_received(shop: Shop, gateway: FakeGateway) -
     assert await jobs.auto_confirm_deliveries() == 1
     mine = (await order(shop, order_id))["seller_orders"][0]
     assert mine["delivery_confirmed_by"] == "auto"
-    assert mine["actions"] == ["confirm_received", "report_not_received"]
+    assert mine["actions"] == ["confirm_received", "report_not_received", "request_return"]
 
     res = await shop.buyer.post(
         f"{API}/me/seller-orders/{so}/not-received", json={"reason": "Nothing arrived"}

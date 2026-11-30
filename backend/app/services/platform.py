@@ -38,6 +38,12 @@ SETTINGS: dict[str, tuple[int, int, int]] = {
     "quote_hours": (24, 1, 168),
     "sourcing_grace_days": (3, 0, 14),  # after the lead time, the buyer may cancel for free
     "early_release_pct": (50, 0, 80),  # paid to a pre-order seller once the item is bought
+    # Returns (plan §5.4): each waiting step has a limit
+    "return_response_hours": (48, 12, 168),  # the seller answers, or it's approved
+    "return_ship_days": (5, 1, 14),  # the buyer sends it, or it's cancelled
+    "return_receive_days": (7, 3, 30),  # the seller confirms arrival, or an admin steps in
+    "return_inspect_days": (3, 1, 14),
+    "return_appeal_days": (3, 1, 14),  # the buyer may dispute a failed inspection
     # Instalments
     "max_balance_days": (30, 7, 30),
     "instalment_grace_hours": (48, 0, 168),

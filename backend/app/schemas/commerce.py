@@ -13,6 +13,7 @@ from app.models import (
     PayoutStatus,
     PlanStatus,
     RefundStatus,
+    ReturnStatus,
 )
 from app.utils.phone import normalize_ng_phone
 
@@ -166,6 +167,12 @@ class PlanOut(BaseModel):
     due_at: datetime | None
 
 
+class OrderReturn(BaseModel):
+    id: UUID
+    reference: str
+    status: ReturnStatus
+
+
 class SellerOrderOut(BaseModel):
     id: UUID
     order_id: UUID
@@ -185,6 +192,8 @@ class SellerOrderOut(BaseModel):
     cancel_reason: str | None
     refund_status: RefundStatus | None
     refunded_amount: int
+    return_by: datetime | None = Field(description="The last moment a return can be started")
+    returns: list[OrderReturn]
     is_preorder: bool
     source_by: datetime | None
     sourced_at: datetime | None
@@ -333,10 +342,15 @@ class SettingsIO(BaseModel):
     max_balance_days: int
     instalment_grace_hours: int
     max_cancellation_fee_pct: int
+    return_response_hours: int
+    return_ship_days: int
+    return_receive_days: int
+    return_inspect_days: int
+    return_appeal_days: int
 
 
 class AttentionItem(BaseModel):
-    kind: str = Field(description="not_received | payout | refund | payment")
+    kind: str = Field(description="not_received | return | payout | refund | payment")
     id: UUID
     title: str
     detail: str

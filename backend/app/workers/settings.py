@@ -48,6 +48,7 @@ PERIODIC = {
     jobs.complete_orders: set(range(4, 60, 15)),
     jobs.process_payouts: set(range(0, 60, 5)),
     jobs.process_refunds: set(range(0, 60, 5)),
+    jobs.advance_returns: set(range(4, 60, 10)),
     jobs.remind_requests: set(range(6, 60, 15)),
     jobs.expire_requests: set(range(1, 60, 5)),
     jobs.expire_offers: set(range(2, 60, 5)),

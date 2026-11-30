@@ -8,6 +8,7 @@ import { AddressBlock } from "@/components/orders/address-block";
 import { OrderItemList } from "@/components/orders/item-list";
 import { ReasonDialog } from "@/components/orders/reason-dialog";
 import { OrderStatusBadge, Timeline } from "@/components/orders/status";
+import { ReturnStatusBadge } from "@/components/returns/return-list";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -71,6 +72,16 @@ export function SaleDetail({ params }: { params: Promise<{ id: string }> }) {
           {formatNaira(o.plan.fee_amount)} cancellation fee, less Cartopia&apos;s commission on it.
         </Alert>
       )}
+      {o.returns.map((r) => (
+        <Link
+          key={r.id}
+          href={`/seller/returns/${r.id}`}
+          className="border-border bg-surface hover:bg-surface-muted flex items-center justify-between gap-2 rounded-md border p-3 text-sm"
+        >
+          <span className="font-medium">Return {r.reference}</span>
+          <ReturnStatusBadge status={r.status} />
+        </Link>
+      ))}
       {o.status === "sourcing" && (
         <Alert tone="info" title={`Get this item by ${dayOf(o.source_by)}`}>
           Mark it bought once your supplier has been paid. After that date the buyer can cancel for

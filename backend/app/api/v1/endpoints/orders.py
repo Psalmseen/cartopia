@@ -15,13 +15,17 @@ from app.schemas.commerce import (
     ShipIn,
 )
 from app.services import order_service, order_views
-from app.services.platform import Outbox
+from app.services.platform import Outbox, get_settings
 
 router = APIRouter(tags=["orders"])
 
 
 def _http(e: order_service.OrderError) -> HTTPException:
     return HTTPException(e.status, e.detail)
+
+
+async def _window(session) -> int:
+    return (await get_settings(session))["return_window_days"]
 
 
 async def _my_order(session, user, order_id: UUID, lock: bool = False) -> Order:
@@ -39,12 +43,13 @@ async def my_orders(user: CurrentUser, session: SessionDep):
         .order_by(Order.created_at.desc())
         .limit(50)
     )
-    return [order_views.order_out(o) for o in rows]
+    window = await _window(session)
+    return [order_views.order_out(o, window) for o in rows]
 
 
 @router.get("/me/orders/{order_id}", response_model=OrderOut)
 async def my_order(order_id: UUID, user: CurrentUser, session: SessionDep):
-    return order_views.order_out(await _my_order(session, user, order_id))
+    return order_views.order_out(await _my_order(session, user, order_id), await _window(session))
 
 
 @router.post("/me/orders/{order_id}/cancel", response_model=OrderOut)
@@ -57,7 +62,9 @@ async def cancel_unpaid(order_id: UUID, user: CurrentUser, session: SessionDep):
         raise _http(e) from None
     await session.commit()
     await outbox.send()
-    return order_views.order_out(await order_service.load_order(session, order_id))
+    return order_views.order_out(
+        await order_service.load_order(session, order_id), await _window(session)
+    )
 
 
 async def _buyer_action(session, user, seller_order_id: UUID, action: str, note: str = ""):
@@ -101,7 +108,9 @@ async def _buyer_action(session, user, seller_order_id: UUID, action: str, note:
     if action in ("cancel", "give_up", "cancel_late"):
         await queue.enqueue("process_refunds")
         await queue.enqueue("process_payouts")
-    return order_views.order_out(await order_service.load_order(session, order_id))
+    return order_views.order_out(
+        await order_service.load_order(session, order_id), await _window(session)
+    )
 
 
 @router.post("/me/seller-orders/{seller_order_id}/confirm-received", response_model=OrderOut)
@@ -159,10 +168,12 @@ async def seller_orders(
             order_service.order_query().where(Order.id.in_([r.order_id for r in rows]))
         )
     }
+    window = await _window(session)
     return [
         order_views.seller_order_detail(
             orders[r.order_id],
             next(so for so in orders[r.order_id].seller_orders if so.id == r.id),
+            window,
         )
         for r in rows
     ]
@@ -186,7 +197,7 @@ async def _sale_detail(session, seller_order_id: UUID) -> SellerOrderDetail:
     )
     order = await order_service.load_order(session, order_id)
     so = next(s for s in order.seller_orders if s.id == seller_order_id)
-    return order_views.seller_order_detail(order, so)
+    return order_views.seller_order_detail(order, so, await _window(session))
 
 
 @router.get("/seller/orders/{seller_order_id}", response_model=SellerOrderDetail)

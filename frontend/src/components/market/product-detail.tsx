@@ -320,7 +320,10 @@ export function ProductDetail({
           <p className="text-muted flex items-start gap-2 text-sm">
             <ShieldCheck className="text-success mt-0.5 size-4 shrink-0" aria-hidden />
             Cartopia Buyer Protection: your payment is held until you confirm you&apos;ve received
-            your order.
+            your order.{" "}
+            {p.is_returnable
+              ? "You can request a return after delivery."
+              : "This item can't be returned if you change your mind."}
           </p>
         </div>
       </div>
