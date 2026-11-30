@@ -1,5 +1,6 @@
 """Branded storefronts: public reads for the store site, and the seller's editor."""
 
+import asyncio
 from typing import Annotated
 
 from fastapi import (
@@ -116,7 +117,7 @@ async def storefront_icon(slug: str, size: Annotated[int, Path()], session: Sess
     seller = await _public_seller(session, slug)
     config, _ = await svc.live_config(session, seller)
     return Response(
-        svc.app_icon(config, seller.store_name, size),
+        await asyncio.to_thread(svc.app_icon, config, seller.store_name, size),
         media_type="image/png",
         headers={"Cache-Control": "public, max-age=300"},
     )
@@ -201,8 +202,9 @@ async def publish(user: SellerUser, session: SessionDep) -> SellerStorefront:
     """Make the draft live. Unverified sellers can publish; the store appears once verified."""
     seller = _seller(user)
     storefront = await svc.get_or_create(session, seller)
-    svc.publish(storefront)
+    stale = svc.publish(storefront)
     await session.commit()
+    await asyncio.to_thread(svc.delete_files, stale)
     return await _editor_view(session, seller, storefront)
 
 
@@ -216,13 +218,14 @@ async def upload_asset(
     seller = _seller(user)
     storefront = await svc.get_or_create(session, seller)
     try:
-        key = svc.store_asset(await file.read(), kind, seller.id)
+        key = await asyncio.to_thread(svc.store_asset, await file.read(), kind, seller.id)
     except UploadRejected as e:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(e)) from None
     previous = storefront.draft_config
     storefront.draft_config = {**previous, svc.ASSET_KEY[kind]: key}
-    svc.delete_unreferenced(previous, storefront)
+    stale = svc.unreferenced(previous, storefront)
     await session.commit()
+    await asyncio.to_thread(svc.delete_files, stale)
     return await _editor_view(session, seller, storefront)
 
 
@@ -232,6 +235,7 @@ async def remove_asset(kind: AssetKind, user: SellerUser, session: SessionDep) -
     storefront = await svc.get_or_create(session, seller)
     previous = storefront.draft_config
     storefront.draft_config = {k: v for k, v in previous.items() if k != svc.ASSET_KEY[kind]}
-    svc.delete_unreferenced(previous, storefront)
+    stale = svc.unreferenced(previous, storefront)
     await session.commit()
+    await asyncio.to_thread(svc.delete_files, stale)
     return await _editor_view(session, seller, storefront)

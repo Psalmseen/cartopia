@@ -27,6 +27,7 @@ dependencies = [
     "dnspython>=2.6",
     "prometheus-client>=0.21",
     "sentry-sdk>=2.20,<3",
+    "boto3>=1.35",
 ]
 
 [dependency-groups]
@@ -35,6 +36,7 @@ dev = [
     "pytest-asyncio>=0.24",
     "httpx>=0.28",
     "ruff>=0.8",
+    "moto[s3]>=5",
 ]
 
 [tool.uv]

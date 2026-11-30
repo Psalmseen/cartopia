@@ -14,15 +14,22 @@ function originOf(url: string | undefined): string[] {
 /** Inline scripts stay allowed: Next streams pages with them, and per-request nonces would turn
  *  every page dynamic. Everything else is limited to this site and the API. */
 function contentSecurityPolicy() {
-  const api = originOf(process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000");
+  const configured = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+  const api = originOf(configured);
+  // Behind one web server, a store's subdomain still loads photos from the main address.
+  const root = process.env.NEXT_PUBLIC_ROOT_DOMAIN;
+  const media =
+    configured === "same-origin" && root && process.env.NEXT_PUBLIC_STOREFRONTS !== "off"
+      ? [`https://${root}`]
+      : api;
   const sockets = api.map((o) => o.replace(/^http/, "ws"));
   const errors = originOf(process.env.NEXT_PUBLIC_SENTRY_DSN);
   const policy: Record<string, string[]> = {
     "default-src": ["'self'"],
     "script-src": ["'self'", "'unsafe-inline'", ...(isDev ? ["'unsafe-eval'"] : [])],
     "style-src": ["'self'", "'unsafe-inline'"],
-    "img-src": ["'self'", "data:", "blob:", ...api],
-    "media-src": ["'self'", "blob:", ...api],
+    "img-src": ["'self'", "data:", "blob:", ...media],
+    "media-src": ["'self'", "blob:", ...media],
     "font-src": ["'self'"],
     "connect-src": ["'self'", ...api, ...sockets, ...errors],
     "worker-src": ["'self'"],
@@ -46,6 +53,10 @@ const nextConfig: NextConfig = {
   // Development only: lets a made-up domain stand in for a seller's own one.
   allowedDevOrigins: ["*.test", "*.*.test"],
   experimental: {
+    // Calls forwarded to the API (proxy.ts) may carry a dispute video, and on free hosting may
+    // wait about a minute for a sleeping API to wake.
+    proxyClientMaxBodySize: "32mb",
+    proxyTimeout: 120_000,
     // Only validate instant navigation where a segment opts in with `export const instant = true`
     // (public marketplace/storefront pages). Signed-in areas wait for the session by design.
     instantInsights: { validationLevel: "manual-warning" },

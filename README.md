@@ -92,7 +92,8 @@ In production:
 
 Deploying, backups, monitoring and how to rehearse the live setup locally are in
 [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md). What must be done before opening to the public is in
-[`docs/LAUNCH_CHECKLIST.md`](docs/LAUNCH_CHECKLIST.md).
+[`docs/LAUNCH_CHECKLIST.md`](docs/LAUNCH_CHECKLIST.md). A free, private test site on Render is
+described in [`docs/RENDER_STAGING.md`](docs/RENDER_STAGING.md).
 
 ## Local development without Docker for the apps
 

@@ -1,6 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+import { SAME_ORIGIN_API } from "@/lib/env";
+import { forwardedHeaders, withGatewaySecret } from "@/lib/gateway";
 import { safeNext } from "@/lib/safe-next";
+import { siteGate } from "@/lib/site-gate";
 import {
   customDomain,
   customDomainUrl,
@@ -49,21 +52,21 @@ const MARKETPLACE_ONLY = [...SIGNED_IN_ONLY, ...GUEST_ONLY, "/sell", "/cart"];
 const API_URL =
   process.env.API_INTERNAL_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
+/** Passes a browser's call on to the API, from this address. */
+function forwardToApi(request: NextRequest, domain?: string) {
+  const { pathname, search } = request.nextUrl;
+  // Server-to-server endpoints aren't reachable from a browser.
+  if (startsWith(pathname, ["/api/v1/internal"])) return new NextResponse(null, { status: 404 });
+  return NextResponse.rewrite(new URL(`${pathname}${search}`, API_URL), {
+    request: { headers: forwardedHeaders(request.headers, domain) },
+  });
+}
+
 /** `{store}.cartopia.ng/...` and a store's own domain render app/(storefront)/s/[store]/...
  *  (plan §5.14). */
 function storefrontProxy(request: NextRequest, store: string, domain?: string) {
   const { pathname, search } = request.nextUrl;
-  if (pathname.startsWith("/api/v1/")) {
-    // Server-to-server endpoints aren't reachable through a store's address.
-    if (startsWith(pathname, ["/api/v1/internal"])) return new NextResponse(null, { status: 404 });
-    const headers = new Headers(request.headers);
-    // Only we say which domain a request arrived on; whatever the browser sent is dropped.
-    headers.delete("x-storefront-host");
-    if (domain) headers.set("x-storefront-host", domain);
-    return NextResponse.rewrite(new URL(`${pathname}${search}`, API_URL), {
-      request: { headers },
-    });
-  }
+  if (pathname.startsWith("/api/v1/")) return forwardToApi(request, domain);
   if (startsWith(pathname, MARKETPLACE_ONLY)) {
     return NextResponse.redirect(marketplaceUrl(`${pathname}${search}`));
   }
@@ -87,9 +90,7 @@ async function resolveDomain(domain: string): Promise<Resolved> {
   if (known && known.until > Date.now()) return known.found;
   const res = await fetch(
     `${API_URL}/api/v1/storefronts/resolve?host=${encodeURIComponent(domain)}`,
-    {
-      cache: "no-store",
-    },
+    { cache: "no-store", headers: withGatewaySecret() },
   );
   if (!res.ok && res.status !== 404) throw new Error(`Domain lookup returned ${res.status}`);
   const found: Resolved = res.ok ? await res.json() : null;
@@ -119,11 +120,18 @@ async function customDomainProxy(request: NextRequest, domain: string) {
 
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
+  // The host's health check may call under any name.
+  if (pathname === "/healthz") return NextResponse.next();
+  const gated = await siteGate(request);
+  if (gated) return gated;
   const host = request.headers.get("host");
   const store = storeFromHost(host);
   if (store) return storefrontProxy(request, store);
   const domain = customDomain(host);
   if (domain) return customDomainProxy(request, domain);
+  if (SAME_ORIGIN_API && (pathname.startsWith("/api/v1/") || pathname.startsWith("/media/"))) {
+    return forwardToApi(request);
+  }
   // On the marketplace host, send internal storefront paths to the store's own address.
   const [, section, slug, ...rest] = pathname.split("/");
   if (section === "s" && slug && isStoreSlug(slug)) {
