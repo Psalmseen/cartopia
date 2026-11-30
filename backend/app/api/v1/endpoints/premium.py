@@ -2,10 +2,10 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Query, Request, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from sqlalchemy import select
 
-from app.api.deps import SellerUser, SessionDep
+from app.api.deps import SellerUser, SessionDep, internal_only
 from app.core.config import settings
 from app.core.rate_limit import enforce_rate_limit
 from app.models import (
@@ -207,7 +207,7 @@ async def remove_domain(user: SellerUser, session: SessionDep) -> SellerDomain:
     return await _my_domain(session, storefront)
 
 
-@router.get("/internal/tls/ask", include_in_schema=False)
+@router.get("/internal/tls/ask", include_in_schema=False, dependencies=[Depends(internal_only)])
 async def tls_ask(session: SessionDep, domain: Annotated[str, Query(max_length=253)]) -> Response:
     """Caddy's on-demand TLS check: 200 means "yes, get a certificate for this name"."""
     if await domain_service.may_have_certificate(session, domain):

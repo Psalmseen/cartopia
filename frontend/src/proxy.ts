@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+import { safeNext } from "@/lib/safe-next";
 import {
   customDomain,
   customDomainUrl,
@@ -137,8 +138,7 @@ export async function proxy(request: NextRequest) {
     return redirect(`/login?next=${encodeURIComponent(pathname + search)}`);
   }
   if (signedIn && startsWith(pathname, GUEST_ONLY) && pathname !== "/reset-password") {
-    const next = request.nextUrl.searchParams.get("next");
-    return redirect(next?.startsWith("/") && !next.startsWith("//") ? next : "/");
+    return redirect(safeNext(request.nextUrl.searchParams.get("next")));
   }
   if (roles && startsWith(pathname, ["/seller"]) && !roles.includes("seller")) {
     return redirect("/sell");

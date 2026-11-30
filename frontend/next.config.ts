@@ -1,9 +1,48 @@
 import type { NextConfig } from "next";
 
+const isDev = process.env.NODE_ENV === "development";
+
+/** The origin of a configured address, or nothing when it isn't set or isn't an address. */
+function originOf(url: string | undefined): string[] {
+  try {
+    return url ? [new URL(url).origin] : [];
+  } catch {
+    return [];
+  }
+}
+
+/** Inline scripts stay allowed: Next streams pages with them, and per-request nonces would turn
+ *  every page dynamic. Everything else is limited to this site and the API. */
+function contentSecurityPolicy() {
+  const api = originOf(process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000");
+  const sockets = api.map((o) => o.replace(/^http/, "ws"));
+  const errors = originOf(process.env.NEXT_PUBLIC_SENTRY_DSN);
+  const policy: Record<string, string[]> = {
+    "default-src": ["'self'"],
+    "script-src": ["'self'", "'unsafe-inline'", ...(isDev ? ["'unsafe-eval'"] : [])],
+    "style-src": ["'self'", "'unsafe-inline'"],
+    "img-src": ["'self'", "data:", "blob:", ...api],
+    "media-src": ["'self'", "blob:", ...api],
+    "font-src": ["'self'"],
+    "connect-src": ["'self'", ...api, ...sockets, ...errors],
+    "worker-src": ["'self'"],
+    "manifest-src": ["'self'"],
+    "object-src": ["'none'"],
+    "frame-src": ["'none'"],
+    "base-uri": ["'self'"],
+    "form-action": ["'self'"],
+    "frame-ancestors": ["'none'"],
+  };
+  return Object.entries(policy)
+    .map(([name, values]) => `${name} ${values.join(" ")}`)
+    .join("; ");
+}
+
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   output: "standalone",
+  poweredByHeader: false,
   // Development only: lets a made-up domain stand in for a seller's own one.
   allowedDevOrigins: ["*.test", "*.*.test"],
   experimental: {
@@ -24,9 +63,15 @@ const nextConfig: NextConfig = {
       {
         source: "/(.*)",
         headers: [
+          { key: "Content-Security-Policy", value: contentSecurityPolicy() },
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "DENY" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+          {
+            key: "Permissions-Policy",
+            value: "camera=(), microphone=(), geolocation=(), payment=()",
+          },
         ],
       },
       {

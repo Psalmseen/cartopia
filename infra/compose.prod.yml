@@ -1,0 +1,189 @@
+# The live site on one server. See docs/DEPLOYMENT.md.
+#
+#   docker compose -f infra/compose.prod.yml --env-file infra/.env.production up -d --build
+#
+# Only Caddy is reachable from outside. A different project name from development, so the two
+# never share containers or data.
+name: cartopia_prod
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "20m", max-file: "5" }
+
+x-api-env: &api-env
+  ENVIRONMENT: ${ENVIRONMENT:-production}
+  DEBUG: "false"
+  SECRET_KEY: ${SECRET_KEY:?set SECRET_KEY}
+  DATABASE_URL: postgresql+asyncpg://cartopia:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@db:5432/cartopia
+  REDIS_URL: redis://:${REDIS_PASSWORD:?set REDIS_PASSWORD}@redis:6379/0
+  FRONTEND_URL: https://${ROOT_DOMAIN:?set ROOT_DOMAIN}
+  API_PUBLIC_URL: https://api.${ROOT_DOMAIN}
+  CORS_ORIGINS: https://${ROOT_DOMAIN}
+  STOREFRONT_ROOT_DOMAIN: ${ROOT_DOMAIN}
+  COOKIE_SECURE: "true"
+  COOKIE_DOMAIN: .${ROOT_DOMAIN}
+  MEDIA_ROOT: /app/media
+  CUSTOM_DOMAIN_IPS: ${CUSTOM_DOMAIN_IPS:-}
+  PAYSTACK_SECRET_KEY: ${PAYSTACK_SECRET_KEY:?set PAYSTACK_SECRET_KEY}
+  EMAIL_BACKEND: smtp
+  EMAIL_FROM: ${EMAIL_FROM:?set EMAIL_FROM}
+  SMTP_HOST: ${SMTP_HOST:?set SMTP_HOST}
+  SMTP_PORT: ${SMTP_PORT:-587}
+  SMTP_SECURITY: ${SMTP_SECURITY:-starttls}
+  SMTP_USERNAME: ${SMTP_USERNAME:-}
+  SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+  VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+  VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+  VAPID_SUBJECT: ${VAPID_SUBJECT:-mailto:support@cartopia.ng}
+  SENTRY_DSN: ${SENTRY_DSN:-}
+  RELEASE: ${RELEASE:-}
+  # Only the containers on this private network may say which address a visitor came from.
+  FORWARDED_ALLOW_IPS: ${DOCKER_SUBNET:-172.30.0.0/24}
+
+x-api: &api
+  image: cartopia-api:${RELEASE:-latest}
+  build: { context: ../backend, target: prod }
+  environment: *api-env
+  restart: unless-stopped
+  logging: *logging
+
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    # Without an init process, a timed-out health check can crash Postgres.
+    init: true
+    shm_size: 256mb
+    environment:
+      POSTGRES_USER: cartopia
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+      POSTGRES_DB: cartopia
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "cartopia", "-d", "cartopia"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    logging: *logging
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    # The job queue lives here: keep it across restarts and never evict it.
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --maxmemory-policy
+      - noeviction
+      - --requirepass
+      - ${REDIS_PASSWORD:?set REDIS_PASSWORD}
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD}
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    logging: *logging
+
+  migrate:
+    <<: *api
+    command: alembic upgrade head
+    restart: "no"
+    depends_on:
+      db: { condition: service_healthy }
+
+  api:
+    <<: *api
+    environment:
+      <<: *api-env
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-2}
+    volumes: [media:/app/media]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen("http://127.0.0.1:8000/api/v1/health/ready", timeout=4)
+      interval: 15s
+      timeout: 6s
+      retries: 5
+      start_period: 20s
+
+  worker:
+    <<: *api
+    command: arq app.workers.settings.WorkerSettings
+    volumes: [media:/app/media]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "arq", "--check", "app.workers.settings.WorkerSettings"]
+      interval: 60s
+      timeout: 15s
+      retries: 3
+      start_period: 90s
+
+  web:
+    image: cartopia-web:${RELEASE:-latest}
+    build:
+      context: ../frontend
+      target: prod
+      args:
+        NEXT_PUBLIC_API_URL: https://api.${ROOT_DOMAIN}
+        NEXT_PUBLIC_ROOT_DOMAIN: ${ROOT_DOMAIN}
+        NEXT_PUBLIC_SENTRY_DSN: ${WEB_SENTRY_DSN:-}
+    restart: unless-stopped
+    environment:
+      API_INTERNAL_URL: http://api:8000
+      ENVIRONMENT: ${ENVIRONMENT:-production}
+      SENTRY_DSN: ${WEB_SENTRY_DSN:-}
+      RELEASE: ${RELEASE:-}
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/healthz"]
+      interval: 15s
+      timeout: 6s
+      retries: 5
+      start_period: 20s
+    logging: *logging
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      ROOT_DOMAIN: ${ROOT_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL}
+      CADDY_GLOBAL_OPTIONS: ${CADDY_GLOBAL_OPTIONS:-}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_PORT:-443}:443/udp"
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddydata:/data # certificates: keep this volume
+      - caddyconfig:/config
+    depends_on:
+      web: { condition: service_healthy }
+    logging: *logging
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${DOCKER_SUBNET:-172.30.0.0/24}
+
+volumes:
+  pgdata:
+  redisdata:
+  media:
+  caddydata:
+  caddyconfig:

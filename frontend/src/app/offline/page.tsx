@@ -9,6 +9,10 @@ export default function OfflinePage() {
       <p className="text-muted">
         Check your internet connection. Cartopia will reload when you&apos;re back online.
       </p>
+      {/* Inline, because the app's own files aren't available without a connection. */}
+      <script
+        dangerouslySetInnerHTML={{ __html: "addEventListener('online',()=>location.reload())" }}
+      />
     </main>
   );
 }

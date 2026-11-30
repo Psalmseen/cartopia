@@ -2,7 +2,7 @@ import re
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import Field, PostgresDsn, RedisDsn, model_validator
+from pydantic import Field, PostgresDsn, RedisDsn, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 PAYSTACK_API = "https://api.paystack.co"
@@ -48,7 +48,11 @@ class Settings(BaseSettings):
     # In production serve them as cartopia.ng + api.cartopia.ng and set COOKIE_DOMAIN=.cartopia.ng
     cookie_domain: str | None = None
     cookie_secure: bool = False
-    login_rate_limit_per_minute: int = 10
+    login_rate_limit_per_minute: int = 10  # per address and email
+    login_rate_limit_per_address: int = 60  # per address, across emails (carriers share IPs)
+    login_failures_per_hour: int = 50  # per email, across addresses
+    api_rate_limit_per_minute: int = 1200  # every API call from one public address
+    search_rate_limit_per_minute: int = 120
 
     # --- Uploads (KYC documents, later product images) ---
     media_root: str = "media"
@@ -59,9 +63,18 @@ class Settings(BaseSettings):
     email_backend: Literal["console", "smtp"] = "console"
     smtp_host: str = "localhost"
     smtp_port: int = 1025
+    smtp_security: Literal["none", "starttls", "tls"] = "none"  # "none" only for local testing
+    smtp_username: str = ""
+    smtp_password: SecretStr = SecretStr("")
     email_from: str = "Cartopia <no-reply@cartopia.ng>"
 
     currency: str = "NGN"
+
+    # --- Observability. Errors go to Sentry only when a DSN is set. ---
+    sentry_dsn: str = ""
+    sentry_traces_sample_rate: float = 0.0
+    release: str = ""  # the deployed version, e.g. a git commit
+    log_format: Literal["auto", "text", "json"] = "auto"  # auto: json on staging and production
 
     # --- Payments (Paystack). Use sk_test_ keys outside production. ---
     paystack_secret_key: str = ""
@@ -93,6 +106,29 @@ class Settings(BaseSettings):
             or self.paystack_base_url not in ("", PAYSTACK_API)
         ):
             raise ValueError("The test payment gateway is for local development only")
+        return self
+
+    @model_validator(mode="after")
+    def _require_safe_production(self) -> "Settings":
+        """Refuses to start a live site with development settings left on."""
+        if self.environment != "production":
+            return self
+        problems = []
+        if self.debug:
+            problems.append("DEBUG must be false")
+        if not self.cookie_secure:
+            problems.append("COOKIE_SECURE must be true")
+        urls = [self.frontend_url, self.api_public_url, *self.cors_origin_list]
+        if not all(u.startswith("https://") and "localhost" not in u for u in urls):
+            problems.append("FRONTEND_URL, API_PUBLIC_URL and CORS_ORIGINS must be https addresses")
+        if "localhost" in self.storefront_root_domain:
+            problems.append("STOREFRONT_ROOT_DOMAIN must be the real domain")
+        if self.email_backend != "smtp" or self.smtp_security == "none":
+            problems.append("EMAIL_BACKEND must be smtp with SMTP_SECURITY starttls or tls")
+        if not self.paystack_secret_key.startswith(("sk_live_", "sk_test_")):
+            problems.append("PAYSTACK_SECRET_KEY must be set")
+        if problems:
+            raise ValueError("Unsafe production settings: " + "; ".join(problems))
         return self
 
     @property

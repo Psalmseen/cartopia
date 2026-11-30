@@ -8755,6 +8755,27 @@
           }
         }
       }
+    },
+    "/api/v1/seo/sitemap": {
+      "get": {
+        "tags": [
+          "seo"
+        ],
+        "summary": "Sitemap",
+        "operationId": "sitemap_api_v1_seo_sitemap_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SitemapOut"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -18051,6 +18072,49 @@
           "street"
         ],
         "title": "ShippingAddress"
+      },
+      "SitemapOut": {
+        "properties": {
+          "categories": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Categories"
+          },
+          "products": {
+            "items": {
+              "$ref": "#/components/schemas/SitemapProduct"
+            },
+            "type": "array",
+            "title": "Products"
+          }
+        },
+        "type": "object",
+        "required": [
+          "categories",
+          "products"
+        ],
+        "title": "SitemapOut"
+      },
+      "SitemapProduct": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "updated_at"
+        ],
+        "title": "SitemapProduct"
       },
       "SlugAvailability": {
         "properties": {

@@ -88,6 +88,12 @@ In production:
 - Add the subscription events to the Paystack webhook (the same URL receives them).
 - The web app treats any other host name (not `<root>` or under it) as a seller's own domain and answers 404 if no store has connected it, so health checks and preview addresses must use the root domain or an IP address.
 
+## Production
+
+Deploying, backups, monitoring and how to rehearse the live setup locally are in
+[`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md). What must be done before opening to the public is in
+[`docs/LAUNCH_CHECKLIST.md`](docs/LAUNCH_CHECKLIST.md).
+
 ## Local development without Docker for the apps
 
 Run only the databases in Docker:
@@ -116,7 +122,7 @@ cd frontend && cp .env.example .env.local && npm install && npm run dev
 ```
 backend/    FastAPI app (api/v1, models, schemas, crud, services, ws, workers), Alembic, tests
 frontend/   Next.js app (App Router routes per persona, components, typed API client, PWA)
-infra/      Postgres init, Caddy (production TLS), Nginx (later)
+infra/      Production Compose, Caddy (TLS), backup scripts, Postgres init
 docs/       Implementation plan
 .github/    CI (lint, typecheck, migrations, tests, build)
 ```

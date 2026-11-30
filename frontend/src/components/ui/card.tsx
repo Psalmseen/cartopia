@@ -17,8 +17,13 @@ export function CardHeader({ className, ...props }: HTMLAttributes<HTMLDivElemen
   );
 }
 
-export function CardTitle({ className, ...props }: HTMLAttributes<HTMLHeadingElement>) {
-  return <h2 className={cn("text-lg font-semibold tracking-tight", className)} {...props} />;
+/** `as="h1"` when the card is the page: every page needs one top heading. */
+export function CardTitle({
+  className,
+  as: Heading = "h2",
+  ...props
+}: HTMLAttributes<HTMLHeadingElement> & { as?: "h1" | "h2" }) {
+  return <Heading className={cn("text-lg font-semibold tracking-tight", className)} {...props} />;
 }
 
 export function CardDescription({ className, ...props }: HTMLAttributes<HTMLParagraphElement>) {

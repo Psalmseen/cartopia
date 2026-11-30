@@ -14,6 +14,13 @@ from app.models import SellerProfile, User, UserRole
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
 
 
+def internal_only(request: Request) -> None:
+    """For server-to-server endpoints. The proxy already hides `/internal`; this also refuses
+    anything that arrived through a proxy, in case it is ever configured wrongly."""
+    if "x-forwarded-for" in request.headers:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Not Found")
+
+
 def _token_from_request(request: Request) -> str | None:
     if token := request.cookies.get(ACCESS_COOKIE):
         return token

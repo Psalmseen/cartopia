@@ -36,6 +36,7 @@ export function HomeRails() {
       <RecommendationRails rails={rails.filter((r) => r.key !== "for_you")} />
       <ProductRail
         title="Trending now"
+        priority
         products={trending.data?.items}
         loading={trending.isPending}
         href="/search?sort=popular"

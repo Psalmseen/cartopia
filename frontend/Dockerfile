@@ -13,19 +13,25 @@ FROM base AS build
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
+# Addresses are built into the app: rebuild when they change.
 ARG NEXT_PUBLIC_API_URL
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
-# Stores are served at {slug}.<root domain>; inlined at build time, e.g. cartopia.ng
+# Stores are served at {slug}.<root domain>, e.g. cartopia.ng
 ARG NEXT_PUBLIC_ROOT_DOMAIN
 ENV NEXT_PUBLIC_ROOT_DOMAIN=$NEXT_PUBLIC_ROOT_DOMAIN
+# Optional browser error reporting.
+ARG NEXT_PUBLIC_SENTRY_DSN
+ENV NEXT_PUBLIC_SENTRY_DSN=$NEXT_PUBLIC_SENTRY_DSN
+ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
 
-# ---- prod: minimal standalone server ----
+# ---- prod: minimal standalone server, not root ----
 FROM node:24-alpine AS prod
 WORKDIR /app
-ENV NODE_ENV=production
-COPY --from=build /app/.next/standalone ./
-COPY --from=build /app/.next/static ./.next/static
-COPY --from=build /app/public ./public
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 HOSTNAME=0.0.0.0 PORT=3000
+COPY --from=build --chown=node:node /app/.next/standalone ./
+COPY --from=build --chown=node:node /app/.next/static ./.next/static
+COPY --from=build --chown=node:node /app/public ./public
+USER node
 EXPOSE 3000
 CMD ["node", "server.js"]

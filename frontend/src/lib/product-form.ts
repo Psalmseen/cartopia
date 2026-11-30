@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 
 import type { Product, ProductInput } from "@/lib/catalog";
 

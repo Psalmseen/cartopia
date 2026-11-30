@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 
 import { FormError } from "@/components/auth/form-error";
 import { Alert } from "@/components/ui/alert";
@@ -55,7 +55,9 @@ export function ResetPasswordForm() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-2xl">Choose a new password</CardTitle>
+        <CardTitle as="h1" className="text-2xl">
+          Choose a new password
+        </CardTitle>
         <CardDescription>You&apos;ll be signed out of other devices.</CardDescription>
       </CardHeader>
       <CardContent>

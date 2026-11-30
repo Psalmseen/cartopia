@@ -127,11 +127,12 @@ export function ProductDetail({
               <img
                 src={image.url}
                 alt={image.alt ?? p.title}
+                fetchPriority="high"
                 className="size-full object-contain"
               />
             )}
             {discount >= 5 && (
-              <span className="bg-danger absolute top-3 left-3 rounded px-2 py-1 text-xs font-bold text-white">
+              <span className="bg-danger text-danger-foreground absolute top-3 left-3 rounded px-2 py-1 text-xs font-bold">
                 -{discount}%
               </span>
             )}

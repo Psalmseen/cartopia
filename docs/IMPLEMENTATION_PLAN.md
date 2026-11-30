@@ -433,7 +433,7 @@ Global components: `PersonaSwitcher`, `BottomTabBar` (mobile), `InstallPrompt`, 
 | 10 | **Disputes** ✅ | Dispute state machine, thread/evidence, escalation, admin console with chat view, dispute → return | A dent claim → accepted → return → refund |
 | 11 | **Recommendations** ✅ | T1 rails + personalized sort → T2 pgvector → T3 collaborative filtering | "For you" differs meaningfully between users |
 | 12 | **Premium storefronts** ✅ | Section builder with live preview + draft/publish, plans + Paystack Subscriptions, custom domains (DNS verification, Caddy on-demand TLS, cross-domain sign-in handoff), lapse handling | A premium seller's store runs on their own domain with a custom layout |
-| 13 | **Hardening & launch** | Rate limits, security review, perf, SEO, accessibility, observability (Sentry, logs, metrics), Lighthouse PWA audit, production deploy | Launch checklist complete |
+| 13 | **Hardening & launch** (code done; [checklist](LAUNCH_CHECKLIST.md) open) | Rate limits, security review, perf, SEO, accessibility, observability (Sentry, logs, metrics), Lighthouse PWA audit, production deploy | Launch checklist complete |
 
 Phase 5 can run alongside Phases 2–4. Phase 7 needs Phases 5 and 6. Phase 12 needs Phase 6 (billing goes through Paystack). Phase 11's T1 can start once Phase 3 has collected events.
 
@@ -543,6 +543,18 @@ Phase 5 can run alongside Phases 2–4. Phase 7 needs Phases 5 and 6. Phase 12 n
 | Lapse | The store returns to the standard layout; the domain redirects for 30 days, then stops. Sections and domain are kept |
 | Sign-in on a domain | With consent; the domain learns the first name and browsing there counts towards suggestions. No access to orders, addresses, chats or payments; ends when the shopper signs out of Cartopia. Cart and checkout stay on the marketplace |
 | Not built | "Featured slots" on the marketplace, per-store SEO text and social share image settings, a favicon upload |
+
+### Choices made while building Phase 13 (open to change)
+
+| Topic | What the app does |
+|---|---|
+| Hosting | One server with Docker Compose and Caddy ([DEPLOYMENT.md](DEPLOYMENT.md)). Nothing is deployed yet |
+| Rate limits | 1,200 calls a minute per public address; search 120; sign-in 10 per email and 60 per address a minute, 50 failures per account an hour (someone could lock an account out for up to an hour by guessing); password reset 20 per address and 5 per email an hour |
+| Content security policy | Inline scripts allowed, so pages can still be cached |
+| Error reporting | Sentry, off until a DSN is set; no cookies, headers, bodies, query strings or variables |
+| Metrics | Prometheus format on a private endpoint; no dashboard is bundled |
+| Production guards | The API won't start in production with debug on, plain-http addresses, insecure cookies, unencrypted email, a missing or test-gateway payment setup, or a weak secret |
+| Not built | Legal pages, data export and account deletion, email verification, two-factor sign-in (see the checklist) |
 
 ---
 

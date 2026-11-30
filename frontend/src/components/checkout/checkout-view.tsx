@@ -33,6 +33,7 @@ export function CheckoutPage() {
   if (!cart.groups.length || !cart.can_checkout) {
     return (
       <div className="mx-auto flex max-w-md flex-col items-center gap-3 px-4 py-16 text-center">
+        <h1 className="text-2xl font-bold tracking-tight">Checkout</h1>
         <Alert tone="warning">
           {cart.groups.length ? "Review your cart before paying." : "Your cart is empty."}
         </Alert>

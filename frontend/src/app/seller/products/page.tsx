@@ -144,7 +144,13 @@ export default function SellerProductsPage() {
                 checked={selected.has(p.id)}
                 onChange={() => toggle(p.id)}
               />
-              <Link href={`/seller/products/${p.id}`} className="shrink-0">
+              {/* The title next to it is the same link: skip this one for keyboards and readers. */}
+              <Link
+                href={`/seller/products/${p.id}`}
+                className="shrink-0"
+                tabIndex={-1}
+                aria-hidden
+              >
                 {p.thumb_url ? (
                   // eslint-disable-next-line @next/next/no-img-element -- API-served thumbnail
                   <img
@@ -184,7 +190,7 @@ export default function SellerProductsPage() {
               </div>
               <Button size="sm" variant="secondary" onClick={() => setEditing(p)}>
                 <Tags aria-hidden />
-                <span className="hidden sm:inline">Price</span>
+                <span className="sr-only sm:not-sr-only">Price</span>
               </Button>
             </div>
           ))}

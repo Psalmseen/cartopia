@@ -1,13 +1,24 @@
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, HTTPException, Request, Response, status
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response, status
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from app.api.deps import OptionalUser, SessionDep
 from app.core.config import settings
-from app.core.rate_limit import enforce_rate_limit
-from app.core.security import REFRESH_COOKIE, clear_auth_cookies, hash_password, verify_password
+from app.core.rate_limit import (
+    count_event,
+    enforce_rate_limit,
+    enforce_shared_limit,
+    over_limit,
+    too_many,
+)
+from app.core.security import (
+    REFRESH_COOKIE,
+    check_password,
+    clear_auth_cookies,
+    make_password_hash,
+)
 from app.crud.user import get_user_by_email, get_user_with_profile
 from app.models import User
 from app.schemas.auth import ForgotPasswordIn, LoginIn, RegisterIn, ResetPasswordIn
@@ -24,7 +35,7 @@ async def register(body: RegisterIn, request: Request, response: Response, sessi
         raise HTTPException(status.HTTP_409_CONFLICT, "An account with this email already exists")
     user = User(
         email=body.email,
-        password_hash=hash_password(body.password),
+        password_hash=await make_password_hash(body.password),
         full_name=body.full_name,
         phone=body.phone,
         last_login_at=datetime.now(UTC),
@@ -38,11 +49,15 @@ async def register(body: RegisterIn, request: Request, response: Response, sessi
 
 @router.post("/login", response_model=MeOut)
 async def login(body: LoginIn, request: Request, response: Response, session: SessionDep):
+    await enforce_rate_limit(request, "login-ip", "-", settings.login_rate_limit_per_address)
     await enforce_rate_limit(request, "login", body.email, settings.login_rate_limit_per_minute)
+    # Guessing one account's password from many addresses.
+    if await over_limit("login-failed", body.email, settings.login_failures_per_hour):
+        raise too_many(3600)
     user = await get_user_by_email(session, body.email)
-    if not verify_password(body.password, user.password_hash if user else None) or not (
-        user and user.is_active
-    ):
+    matches = await check_password(body.password, user.password_hash if user else None)
+    if not matches or not (user and user.is_active):
+        await count_event("login-failed", body.email, 3600)
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Incorrect email or password")
     user.last_login_at = datetime.now(UTC)
     await auth_service.start_session(session, response, user, request.headers.get("user-agent"))
@@ -105,17 +120,23 @@ async def logout(request: Request, response: Response, session: SessionDep) -> N
 
 
 @router.post("/forgot-password", status_code=status.HTTP_202_ACCEPTED)
-async def forgot_password(body: ForgotPasswordIn, request: Request, session: SessionDep) -> dict:
+async def forgot_password(
+    body: ForgotPasswordIn, request: Request, session: SessionDep, background: BackgroundTasks
+) -> dict:
+    await enforce_rate_limit(request, "forgot-ip", "-", 20, window=3600)
     await enforce_rate_limit(request, "forgot", body.email, 5)
+    # Nobody's inbox can be flooded, however many addresses the requests come from.
+    await enforce_shared_limit("forgot-email", body.email, 5, window=3600)
     user = await get_user_by_email(session, body.email)
     if user and user.is_active:
-        await auth_service.send_password_reset(session, user)
+        await auth_service.send_password_reset(session, user, background)
     # Same response either way, so the endpoint can't be used to discover accounts.
     return {"detail": "If that email has an account, we've sent a reset link."}
 
 
 @router.post("/reset-password", status_code=status.HTTP_204_NO_CONTENT)
-async def reset_password(body: ResetPasswordIn, session: SessionDep) -> None:
+async def reset_password(body: ResetPasswordIn, request: Request, session: SessionDep) -> None:
+    await enforce_rate_limit(request, "reset", "-", 10)
     if not await auth_service.reset_password(session, body.token, body.password):
         raise HTTPException(
             status.HTTP_400_BAD_REQUEST, "This reset link is invalid or has expired."

@@ -1,10 +1,11 @@
 from typing import Literal
 
-from fastapi import APIRouter, Response, status
+from fastapi import APIRouter, Depends, Response, status
 from pydantic import BaseModel
 from sqlalchemy import text
 
-from app.api.deps import SessionDep
+from app.api.deps import SessionDep, internal_only
+from app.core import metrics
 from app.core.config import settings
 from app.core.redis import redis_client
 
@@ -47,3 +48,9 @@ async def readiness(session: SessionDep, response: Response) -> ReadyResponse:
     if not ok:
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
     return ReadyResponse(status="ok" if ok else "degraded", database=db_ok, redis=redis_ok)
+
+
+@router.get("/internal/metrics", include_in_schema=False, dependencies=[Depends(internal_only)])
+async def prometheus_metrics() -> Response:
+    """Scraped from inside the private network (see docs/DEPLOYMENT.md)."""
+    return Response(await metrics.render(), media_type=metrics.CONTENT_TYPE)

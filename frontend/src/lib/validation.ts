@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@/lib/zod";
 
 /** Mirrors backend rules (app/schemas/auth.py, app/utils/phone.py) for instant feedback. */
 export const password = z
@@ -18,7 +18,4 @@ export const ngPhone = z
 
 export const optionalNgPhone = z.union([z.literal(""), ngPhone]);
 
-/** Only allow same-site relative redirects. */
-export function safeNext(next: string | null, fallback = "/") {
-  return next && next.startsWith("/") && !next.startsWith("//") ? next : fallback;
-}
+export { safeNext } from "@/lib/safe-next";

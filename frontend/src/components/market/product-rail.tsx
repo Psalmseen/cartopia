@@ -15,6 +15,7 @@ export function ProductRail({
   products,
   loading,
   showStore,
+  priority,
 }: {
   title: string;
   subtitle?: ReactNode;
@@ -22,6 +23,8 @@ export function ProductRail({
   products: Card[] | undefined;
   loading?: boolean;
   showStore?: boolean;
+  /** The first row a new visitor sees: load its first photos ahead of the rest. */
+  priority?: boolean;
 }) {
   if (!loading && !products?.length) return null;
   return (
@@ -47,9 +50,14 @@ export function ProductRail({
                 <ProductCardSkeleton />
               </div>
             ))
-          : products!.map((p) => (
+          : products!.map((p, i) => (
               <div key={p.id} className="w-40 shrink-0 snap-start sm:w-48">
-                <ProductCard product={p} className="h-full" showStore={showStore} />
+                <ProductCard
+                  product={p}
+                  className="h-full"
+                  showStore={showStore}
+                  priority={priority && i < 2}
+                />
               </div>
             ))}
       </div>
