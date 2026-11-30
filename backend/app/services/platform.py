@@ -52,6 +52,9 @@ SETTINGS: dict[str, tuple[int, int, int]] = {
     "max_balance_days": (30, 7, 30),
     "instalment_grace_hours": (48, 0, 168),
     "max_cancellation_fee_pct": (10, 0, 20),
+    # Premium storefronts (plan §5.14)
+    "premium_price_naira": (5000, 500, 500_000),  # per month, for new subscriptions
+    "premium_grace_days": (3, 0, 14),  # after a failed renewal, before premium switches off
 }
 
 

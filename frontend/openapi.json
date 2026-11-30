@@ -2394,6 +2394,50 @@
         }
       }
     },
+    "/api/v1/storefronts/resolve": {
+      "get": {
+        "tags": [
+          "storefronts"
+        ],
+        "summary": "Resolve Domain",
+        "description": "Which store a seller's own domain shows (used by the web server to route requests).",
+        "operationId": "resolve_domain_api_v1_storefronts_resolve_get",
+        "parameters": [
+          {
+            "name": "host",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 253,
+              "title": "Host"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResolvedDomain"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/storefronts/{slug}": {
       "get": {
         "tags": [
@@ -2420,6 +2464,100 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PublicStorefront"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/storefronts/{slug}/layout": {
+      "get": {
+        "tags": [
+          "storefronts"
+        ],
+        "summary": "Storefront Layout",
+        "operationId": "storefront_layout_api_v1_storefronts__slug__layout_get",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreLayoutOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/storefronts/{slug}/collections/{section_id}": {
+      "get": {
+        "tags": [
+          "storefronts"
+        ],
+        "summary": "Storefront Collection",
+        "operationId": "storefront_collection_api_v1_storefronts__slug__collections__section_id__get",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "section_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9-]{4,36}$",
+              "title": "Section Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreCollection"
                 }
               }
             }
@@ -2536,6 +2674,69 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller/storefront/preview": {
+      "post": {
+        "tags": [
+          "storefronts"
+        ],
+        "summary": "Preview Layout",
+        "description": "What unsaved sections would show. Nothing is stored.",
+        "operationId": "preview_layout_api_v1_seller_storefront_preview_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StorefrontConfigIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StoreLayoutOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller/storefront/options": {
+      "get": {
+        "tags": [
+          "storefronts"
+        ],
+        "summary": "Section Options",
+        "operationId": "section_options_api_v1_seller_storefront_options_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SectionOptions"
                 }
               }
             }
@@ -8143,10 +8344,458 @@
           }
         }
       }
+    },
+    "/api/v1/plans/premium": {
+      "get": {
+        "tags": [
+          "premium"
+        ],
+        "summary": "Premium Plan",
+        "operationId": "premium_plan_api_v1_plans_premium_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PremiumPriceOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller/subscription": {
+      "get": {
+        "tags": [
+          "premium"
+        ],
+        "summary": "Billing",
+        "operationId": "billing_api_v1_seller_subscription_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingOut"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "premium"
+        ],
+        "summary": "Subscribe",
+        "operationId": "subscribe_api_v1_seller_subscription_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutUrl"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller/subscription/confirm": {
+      "post": {
+        "tags": [
+          "premium"
+        ],
+        "summary": "Confirm",
+        "description": "Called when the seller returns from the payment page.",
+        "operationId": "confirm_api_v1_seller_subscription_confirm_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentConfirmIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller/subscription/cancel": {
+      "post": {
+        "tags": [
+          "premium"
+        ],
+        "summary": "Cancel",
+        "operationId": "cancel_api_v1_seller_subscription_cancel_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller/subscription/resume": {
+      "post": {
+        "tags": [
+          "premium"
+        ],
+        "summary": "Resume",
+        "operationId": "resume_api_v1_seller_subscription_resume_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BillingOut"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller/subscription/card": {
+      "get": {
+        "tags": [
+          "premium"
+        ],
+        "summary": "Change Card",
+        "operationId": "change_card_api_v1_seller_subscription_card_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutUrl"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller/storefront/domain": {
+      "get": {
+        "tags": [
+          "premium"
+        ],
+        "summary": "My Domain",
+        "operationId": "my_domain_api_v1_seller_storefront_domain_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerDomain"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "premium"
+        ],
+        "summary": "Connect Domain",
+        "operationId": "connect_domain_api_v1_seller_storefront_domain_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DomainIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerDomain"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "premium"
+        ],
+        "summary": "Remove Domain",
+        "operationId": "remove_domain_api_v1_seller_storefront_domain_delete",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerDomain"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seller/storefront/domain/verify": {
+      "post": {
+        "tags": [
+          "premium"
+        ],
+        "summary": "Verify Domain",
+        "operationId": "verify_domain_api_v1_seller_storefront_domain_verify_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SellerDomain"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/handoff": {
+      "get": {
+        "tags": [
+          "storefront session"
+        ],
+        "summary": "Handoff Info",
+        "operationId": "handoff_info_api_v1_me_handoff_get",
+        "parameters": [
+          {
+            "name": "domain",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 253,
+              "title": "Domain"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandoffInfo"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "storefront session"
+        ],
+        "summary": "Approve Handoff",
+        "description": "The shopper agreed to be signed in on the store's domain. Returns where to go.",
+        "operationId": "approve_handoff_api_v1_me_handoff_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandoffIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutUrl"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/storefront-session": {
+      "get": {
+        "tags": [
+          "storefront session"
+        ],
+        "summary": "Current",
+        "operationId": "current_api_v1_storefront_session_get",
+        "parameters": [
+          {
+            "name": "x-storefront-host",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 253
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Storefront-Host"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorefrontShopper"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "storefront session"
+        ],
+        "summary": "Sign Out",
+        "operationId": "sign_out_api_v1_storefront_session_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "AboutSection": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{4,36}$",
+            "title": "Id"
+          },
+          "hidden": {
+            "type": "boolean",
+            "title": "Hidden",
+            "default": false
+          },
+          "type": {
+            "type": "string",
+            "const": "about",
+            "title": "Type"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Title",
+            "default": ""
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Body",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "type"
+        ],
+        "title": "AboutSection"
+      },
       "AcceptIn": {
         "properties": {
           "instalments": {
@@ -8657,6 +9306,37 @@
         ],
         "title": "AdminSellerListItem"
       },
+      "AnnouncementSection": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{4,36}$",
+            "title": "Id"
+          },
+          "hidden": {
+            "type": "boolean",
+            "title": "Hidden",
+            "default": false
+          },
+          "type": {
+            "type": "string",
+            "const": "announcement",
+            "title": "Type"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 160,
+            "title": "Text",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "type"
+        ],
+        "title": "AnnouncementSection"
+      },
       "ApproveIn": {
         "properties": {
           "instructions": {
@@ -8733,6 +9413,61 @@
           "code"
         ],
         "title": "Bank"
+      },
+      "BillingOut": {
+        "properties": {
+          "premium": {
+            "type": "boolean",
+            "title": "Premium"
+          },
+          "premium_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Premium Until"
+          },
+          "price": {
+            "type": "integer",
+            "title": "Price"
+          },
+          "verified": {
+            "type": "boolean",
+            "title": "Verified"
+          },
+          "subscription": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SubscriptionOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "charges": {
+            "items": {
+              "$ref": "#/components/schemas/ChargeOut"
+            },
+            "type": "array",
+            "title": "Charges"
+          }
+        },
+        "type": "object",
+        "required": [
+          "premium",
+          "premium_until",
+          "price",
+          "verified",
+          "subscription",
+          "charges"
+        ],
+        "title": "BillingOut"
       },
       "Body_add_files_api_v1_disputes__dispute_id__evidence_post": {
         "properties": {
@@ -9435,6 +10170,30 @@
         ],
         "title": "CategoryRef"
       },
+      "ChargeOut": {
+        "properties": {
+          "reference": {
+            "type": "string",
+            "title": "Reference"
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          },
+          "paid_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Paid At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reference",
+          "amount",
+          "paid_at"
+        ],
+        "title": "ChargeOut"
+      },
       "CheckoutIn": {
         "properties": {
           "address_id": {
@@ -9491,6 +10250,82 @@
           "payment_url"
         ],
         "title": "CheckoutOut"
+      },
+      "CheckoutUrl": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "title": "CheckoutUrl"
+      },
+      "CollectionSection": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{4,36}$",
+            "title": "Id"
+          },
+          "hidden": {
+            "type": "boolean",
+            "title": "Hidden",
+            "default": false
+          },
+          "type": {
+            "type": "string",
+            "const": "collection",
+            "title": "Type"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Title",
+            "default": "Collection"
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9-]{1,80}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "tag": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 30
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tag"
+          },
+          "limit": {
+            "type": "integer",
+            "maximum": 12.0,
+            "minimum": 4.0,
+            "title": "Limit",
+            "default": 8
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "type"
+        ],
+        "title": "CollectionSection",
+        "description": "Everything in one category, or everything with one tag."
       },
       "CommissionRuleIn": {
         "properties": {
@@ -9676,6 +10511,37 @@
           "unit_price"
         ],
         "title": "ConfirmIn"
+      },
+      "ContactSection": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{4,36}$",
+            "title": "Id"
+          },
+          "hidden": {
+            "type": "boolean",
+            "title": "Hidden",
+            "default": false
+          },
+          "type": {
+            "type": "string",
+            "const": "contact",
+            "title": "Type"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Title",
+            "default": "Get in touch"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "type"
+        ],
+        "title": "ContactSection"
       },
       "ContentConfig": {
         "properties": {
@@ -10721,6 +11587,33 @@
         ],
         "title": "DisputeableItem"
       },
+      "DnsRecord": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "CNAME",
+              "TXT"
+            ],
+            "title": "Type"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "value": {
+            "type": "string",
+            "title": "Value"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "name",
+          "value"
+        ],
+        "title": "DnsRecord"
+      },
       "DocumentType": {
         "type": "string",
         "enum": [
@@ -10730,6 +11623,82 @@
           "proof_of_address"
         ],
         "title": "DocumentType"
+      },
+      "DomainIn": {
+        "properties": {
+          "hostname": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Hostname"
+          }
+        },
+        "type": "object",
+        "required": [
+          "hostname"
+        ],
+        "title": "DomainIn"
+      },
+      "DomainOut": {
+        "properties": {
+          "hostname": {
+            "type": "string",
+            "title": "Hostname"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending_dns",
+              "active",
+              "failed"
+            ],
+            "title": "Status"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
+          "records": {
+            "items": {
+              "$ref": "#/components/schemas/DnsRecord"
+            },
+            "type": "array",
+            "title": "Records"
+          },
+          "last_checked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Checked At"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "hostname",
+          "status",
+          "problem",
+          "records",
+          "last_checked_at",
+          "url"
+        ],
+        "title": "DomainOut"
       },
       "EventBatch": {
         "properties": {
@@ -10956,6 +11925,105 @@
         ],
         "title": "Facets"
       },
+      "FaqItem": {
+        "properties": {
+          "question": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Question"
+          },
+          "answer": {
+            "type": "string",
+            "maxLength": 600,
+            "title": "Answer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "question",
+          "answer"
+        ],
+        "title": "FaqItem"
+      },
+      "FaqSection": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{4,36}$",
+            "title": "Id"
+          },
+          "hidden": {
+            "type": "boolean",
+            "title": "Hidden",
+            "default": false
+          },
+          "type": {
+            "type": "string",
+            "const": "faq",
+            "title": "Type"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Title",
+            "default": "Questions"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FaqItem"
+            },
+            "type": "array",
+            "maxItems": 12,
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "type"
+        ],
+        "title": "FaqSection"
+      },
+      "FeaturedSection": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{4,36}$",
+            "title": "Id"
+          },
+          "hidden": {
+            "type": "boolean",
+            "title": "Hidden",
+            "default": false
+          },
+          "type": {
+            "type": "string",
+            "const": "featured",
+            "title": "Type"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Title",
+            "default": "Featured"
+          },
+          "product_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 12,
+            "title": "Product Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "type"
+        ],
+        "title": "FeaturedSection"
+      },
       "FeePreview": {
         "properties": {
           "percent": {
@@ -11033,6 +12101,93 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "HandoffIn": {
+        "properties": {
+          "domain": {
+            "type": "string",
+            "maxLength": 253,
+            "title": "Domain"
+          },
+          "state": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "State"
+          },
+          "return_path": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Return Path",
+            "default": "/"
+          }
+        },
+        "type": "object",
+        "required": [
+          "domain",
+          "state"
+        ],
+        "title": "HandoffIn"
+      },
+      "HandoffInfo": {
+        "properties": {
+          "domain": {
+            "type": "string",
+            "title": "Domain"
+          },
+          "store_name": {
+            "type": "string",
+            "title": "Store Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "domain",
+          "store_name"
+        ],
+        "title": "HandoffInfo"
+      },
+      "HeroSection": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{4,36}$",
+            "title": "Id"
+          },
+          "hidden": {
+            "type": "boolean",
+            "title": "Hidden",
+            "default": false
+          },
+          "type": {
+            "type": "string",
+            "const": "hero",
+            "title": "Type"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "Title",
+            "default": ""
+          },
+          "subtitle": {
+            "type": "string",
+            "maxLength": 160,
+            "title": "Subtitle",
+            "default": ""
+          },
+          "button_label": {
+            "type": "string",
+            "maxLength": 30,
+            "title": "Button Label",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "type"
+        ],
+        "title": "HeroSection"
       },
       "HideIn": {
         "properties": {
@@ -12030,6 +13185,21 @@
         ],
         "title": "Party"
       },
+      "PaymentConfirmIn": {
+        "properties": {
+          "reference": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Reference"
+          }
+        },
+        "type": "object",
+        "required": [
+          "reference"
+        ],
+        "title": "PaymentConfirmIn"
+      },
       "PaymentPurpose": {
         "type": "string",
         "enum": [
@@ -12396,6 +13566,19 @@
           "preferences"
         ],
         "title": "Preferences"
+      },
+      "PremiumPriceOut": {
+        "properties": {
+          "price": {
+            "type": "integer",
+            "title": "Price"
+          }
+        },
+        "type": "object",
+        "required": [
+          "price"
+        ],
+        "title": "PremiumPriceOut"
       },
       "PriceHistoryOut": {
         "properties": {
@@ -13065,6 +14248,44 @@
         ],
         "title": "ProductStatus"
       },
+      "ProductsSection": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{4,36}$",
+            "title": "Id"
+          },
+          "hidden": {
+            "type": "boolean",
+            "title": "Hidden",
+            "default": false
+          },
+          "type": {
+            "type": "string",
+            "const": "products",
+            "title": "Type"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Title",
+            "default": "Our products"
+          },
+          "limit": {
+            "type": "integer",
+            "maximum": 24.0,
+            "minimum": 4.0,
+            "title": "Limit",
+            "default": 12
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "type"
+        ],
+        "title": "ProductsSection"
+      },
       "PromptAction": {
         "properties": {
           "action": {
@@ -13307,6 +14528,21 @@
               }
             ],
             "title": "Updated At"
+          },
+          "premium": {
+            "type": "boolean",
+            "title": "Premium"
+          },
+          "domain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Domain"
           }
         },
         "type": "object",
@@ -13318,7 +14554,9 @@
           "config",
           "categories",
           "product_count",
-          "updated_at"
+          "updated_at",
+          "premium",
+          "domain"
         ],
         "title": "PublicStorefront"
       },
@@ -14157,6 +15395,110 @@
           "account_name"
         ],
         "title": "ResolvedAccount"
+      },
+      "ResolvedDomain": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "redirect": {
+            "type": "boolean",
+            "title": "Redirect"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "redirect"
+        ],
+        "title": "ResolvedDomain"
+      },
+      "ResolvedSection": {
+        "properties": {
+          "section": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/HeroSection"
+              },
+              {
+                "$ref": "#/components/schemas/AnnouncementSection"
+              },
+              {
+                "$ref": "#/components/schemas/FeaturedSection"
+              },
+              {
+                "$ref": "#/components/schemas/CollectionSection"
+              },
+              {
+                "$ref": "#/components/schemas/ProductsSection"
+              },
+              {
+                "$ref": "#/components/schemas/AboutSection"
+              },
+              {
+                "$ref": "#/components/schemas/ReviewsSection"
+              },
+              {
+                "$ref": "#/components/schemas/ContactSection"
+              },
+              {
+                "$ref": "#/components/schemas/FaqSection"
+              }
+            ],
+            "title": "Section",
+            "discriminator": {
+              "propertyName": "type",
+              "mapping": {
+                "about": "#/components/schemas/AboutSection",
+                "announcement": "#/components/schemas/AnnouncementSection",
+                "collection": "#/components/schemas/CollectionSection",
+                "contact": "#/components/schemas/ContactSection",
+                "faq": "#/components/schemas/FaqSection",
+                "featured": "#/components/schemas/FeaturedSection",
+                "hero": "#/components/schemas/HeroSection",
+                "products": "#/components/schemas/ProductsSection",
+                "reviews": "#/components/schemas/ReviewsSection"
+              }
+            }
+          },
+          "products": {
+            "items": {
+              "$ref": "#/components/schemas/ProductCard"
+            },
+            "type": "array",
+            "title": "Products"
+          },
+          "reviews": {
+            "items": {
+              "$ref": "#/components/schemas/StoreReview"
+            },
+            "type": "array",
+            "title": "Reviews"
+          },
+          "rating_average": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating Average"
+          },
+          "rating_count": {
+            "type": "integer",
+            "title": "Rating Count",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "section"
+        ],
+        "title": "ResolvedSection",
+        "description": "A section with what it shows filled in."
       },
       "ReturnEvent": {
         "properties": {
@@ -15037,6 +16379,44 @@
         ],
         "title": "ReviewedItem"
       },
+      "ReviewsSection": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9-]{4,36}$",
+            "title": "Id"
+          },
+          "hidden": {
+            "type": "boolean",
+            "title": "Hidden",
+            "default": false
+          },
+          "type": {
+            "type": "string",
+            "const": "reviews",
+            "title": "Type"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Title",
+            "default": "What buyers say"
+          },
+          "limit": {
+            "type": "integer",
+            "maximum": 6.0,
+            "minimum": 2.0,
+            "title": "Limit",
+            "default": 3
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "type"
+        ],
+        "title": "ReviewsSection"
+      },
       "RulingIn": {
         "properties": {
           "buyer_wins": {
@@ -15109,6 +16489,70 @@
         ],
         "title": "SaveAccountIn"
       },
+      "SectionOptionProduct": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "thumb_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thumb Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "thumb_url"
+        ],
+        "title": "SectionOptionProduct"
+      },
+      "SectionOptions": {
+        "properties": {
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/StoreCategory"
+            },
+            "type": "array",
+            "title": "Categories"
+          },
+          "tags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tags"
+          },
+          "products": {
+            "items": {
+              "$ref": "#/components/schemas/SectionOptionProduct"
+            },
+            "type": "array",
+            "title": "Products"
+          }
+        },
+        "type": "object",
+        "required": [
+          "categories",
+          "tags",
+          "products"
+        ],
+        "title": "SectionOptions",
+        "description": "What a seller can point a section at."
+      },
       "SellerDocumentOut": {
         "properties": {
           "id": {
@@ -15147,6 +16591,38 @@
           "created_at"
         ],
         "title": "SellerDocumentOut"
+      },
+      "SellerDomain": {
+        "properties": {
+          "premium": {
+            "type": "boolean",
+            "title": "Premium"
+          },
+          "domain": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DomainOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "addresses": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Addresses"
+          }
+        },
+        "type": "object",
+        "required": [
+          "premium",
+          "domain",
+          "addresses"
+        ],
+        "title": "SellerDomain"
       },
       "SellerOrderDetail": {
         "properties": {
@@ -16124,12 +17600,12 @@
             "title": "Verified"
           },
           "draft": {
-            "$ref": "#/components/schemas/StorefrontConfigOut"
+            "$ref": "#/components/schemas/SellerStorefrontConfig"
           },
           "published": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/StorefrontConfigOut"
+                "$ref": "#/components/schemas/SellerStorefrontConfig"
               },
               {
                 "type": "null"
@@ -16151,6 +17627,21 @@
           "has_unpublished_changes": {
             "type": "boolean",
             "title": "Has Unpublished Changes"
+          },
+          "premium": {
+            "type": "boolean",
+            "title": "Premium"
+          },
+          "domain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Domain"
           }
         },
         "type": "object",
@@ -16161,9 +17652,97 @@
           "draft",
           "published",
           "published_at",
-          "has_unpublished_changes"
+          "has_unpublished_changes",
+          "premium",
+          "domain"
         ],
         "title": "SellerStorefront"
+      },
+      "SellerStorefrontConfig": {
+        "properties": {
+          "brand": {
+            "$ref": "#/components/schemas/BrandConfig"
+          },
+          "content": {
+            "$ref": "#/components/schemas/ContentConfig"
+          },
+          "social": {
+            "$ref": "#/components/schemas/SocialConfig"
+          },
+          "logo_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Url"
+          },
+          "banner_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Banner Url"
+          },
+          "sections": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/HeroSection"
+                },
+                {
+                  "$ref": "#/components/schemas/AnnouncementSection"
+                },
+                {
+                  "$ref": "#/components/schemas/FeaturedSection"
+                },
+                {
+                  "$ref": "#/components/schemas/CollectionSection"
+                },
+                {
+                  "$ref": "#/components/schemas/ProductsSection"
+                },
+                {
+                  "$ref": "#/components/schemas/AboutSection"
+                },
+                {
+                  "$ref": "#/components/schemas/ReviewsSection"
+                },
+                {
+                  "$ref": "#/components/schemas/ContactSection"
+                },
+                {
+                  "$ref": "#/components/schemas/FaqSection"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "type",
+                "mapping": {
+                  "about": "#/components/schemas/AboutSection",
+                  "announcement": "#/components/schemas/AnnouncementSection",
+                  "collection": "#/components/schemas/CollectionSection",
+                  "contact": "#/components/schemas/ContactSection",
+                  "faq": "#/components/schemas/FaqSection",
+                  "featured": "#/components/schemas/FeaturedSection",
+                  "hero": "#/components/schemas/HeroSection",
+                  "products": "#/components/schemas/ProductsSection",
+                  "reviews": "#/components/schemas/ReviewsSection"
+                }
+              }
+            },
+            "type": "array",
+            "title": "Sections"
+          }
+        },
+        "type": "object",
+        "title": "SellerStorefrontConfig"
       },
       "SellerSummary": {
         "properties": {
@@ -16319,6 +17898,14 @@
           "replacement_days": {
             "type": "integer",
             "title": "Replacement Days"
+          },
+          "premium_price_naira": {
+            "type": "integer",
+            "title": "Premium Price Naira"
+          },
+          "premium_grace_days": {
+            "type": "integer",
+            "title": "Premium Grace Days"
           }
         },
         "type": "object",
@@ -16341,7 +17928,9 @@
           "return_appeal_days",
           "dispute_response_hours",
           "dispute_buyer_days",
-          "replacement_days"
+          "replacement_days",
+          "premium_price_naira",
+          "premium_grace_days"
         ],
         "title": "SettingsIO"
       },
@@ -16569,6 +18158,83 @@
         ],
         "title": "StoreCategory"
       },
+      "StoreCollection": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "products": {
+            "items": {
+              "$ref": "#/components/schemas/ProductCard"
+            },
+            "type": "array",
+            "title": "Products"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "products"
+        ],
+        "title": "StoreCollection"
+      },
+      "StoreLayoutOut": {
+        "properties": {
+          "sections": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ResolvedSection"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sections"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sections"
+        ],
+        "title": "StoreLayoutOut"
+      },
+      "StoreReview": {
+        "properties": {
+          "rating": {
+            "type": "integer",
+            "title": "Rating"
+          },
+          "comment": {
+            "type": "string",
+            "title": "Comment"
+          },
+          "reviewer": {
+            "type": "string",
+            "title": "Reviewer"
+          },
+          "product_title": {
+            "type": "string",
+            "title": "Product Title"
+          },
+          "product_slug": {
+            "type": "string",
+            "title": "Product Slug"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rating",
+          "comment",
+          "reviewer",
+          "product_title",
+          "product_slug"
+        ],
+        "title": "StoreReview"
+      },
       "StorefrontConfigIn": {
         "properties": {
           "brand": {
@@ -16579,6 +18245,63 @@
           },
           "social": {
             "$ref": "#/components/schemas/SocialConfig"
+          },
+          "sections": {
+            "anyOf": [
+              {
+                "items": {
+                  "oneOf": [
+                    {
+                      "$ref": "#/components/schemas/HeroSection"
+                    },
+                    {
+                      "$ref": "#/components/schemas/AnnouncementSection"
+                    },
+                    {
+                      "$ref": "#/components/schemas/FeaturedSection"
+                    },
+                    {
+                      "$ref": "#/components/schemas/CollectionSection"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ProductsSection"
+                    },
+                    {
+                      "$ref": "#/components/schemas/AboutSection"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ReviewsSection"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ContactSection"
+                    },
+                    {
+                      "$ref": "#/components/schemas/FaqSection"
+                    }
+                  ],
+                  "discriminator": {
+                    "propertyName": "type",
+                    "mapping": {
+                      "about": "#/components/schemas/AboutSection",
+                      "announcement": "#/components/schemas/AnnouncementSection",
+                      "collection": "#/components/schemas/CollectionSection",
+                      "contact": "#/components/schemas/ContactSection",
+                      "faq": "#/components/schemas/FaqSection",
+                      "featured": "#/components/schemas/FeaturedSection",
+                      "hero": "#/components/schemas/HeroSection",
+                      "products": "#/components/schemas/ProductsSection",
+                      "reviews": "#/components/schemas/ReviewsSection"
+                    }
+                  }
+                },
+                "type": "array",
+                "maxItems": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sections"
           }
         },
         "type": "object",
@@ -16621,6 +18344,64 @@
         },
         "type": "object",
         "title": "StorefrontConfigOut"
+      },
+      "StorefrontShopper": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "StorefrontShopper"
+      },
+      "SubscriptionOut": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "active",
+              "non_renewing",
+              "past_due",
+              "ended"
+            ],
+            "title": "Status"
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          },
+          "current_period_end": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Period End"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "amount",
+          "current_period_end"
+        ],
+        "title": "SubscriptionOut"
       },
       "Suggestion": {
         "properties": {

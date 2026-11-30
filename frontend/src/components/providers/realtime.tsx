@@ -9,7 +9,7 @@ import { addMessage, chatKeys, unreadKey, useUnread, type Message } from "@/lib/
 import { env } from "@/lib/env";
 import { syncPush } from "@/lib/push";
 import { setSocket, setTyping } from "@/lib/realtime";
-import { storeFromHost } from "@/lib/storefront-host";
+import { isStorefrontHost } from "@/lib/storefront-host";
 
 type LiveEvent =
   | { type: "ready" | "pong" | "notification" | "notifications_read" }
@@ -109,10 +109,10 @@ function Connection() {
   return null;
 }
 
-/** Marketplace only: store subdomains don't hold a signed-in session of their own. */
+/** Marketplace only: store sites don't hold a full signed-in session. */
 export function Realtime() {
   const [enabled] = useState(
-    () => typeof window !== "undefined" && !storeFromHost(window.location.host),
+    () => typeof window !== "undefined" && !isStorefrontHost(window.location.host),
   );
   return enabled ? <Connection /> : null;
 }

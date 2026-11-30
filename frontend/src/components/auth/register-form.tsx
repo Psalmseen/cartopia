@@ -52,7 +52,13 @@ export function RegisterForm({
   });
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-4" noValidate>
+    <form
+      // If it's sent before the page's script is ready, the details must not go in the URL.
+      method="post"
+      onSubmit={onSubmit}
+      className="flex flex-col gap-4"
+      noValidate
+    >
       <FormError message={formError} />
       <Field label="Full name" error={errors.full_name?.message}>
         <Input autoComplete="name" {...form.register("full_name")} />

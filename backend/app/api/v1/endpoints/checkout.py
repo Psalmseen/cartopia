@@ -11,7 +11,13 @@ from app.api.deps import CurrentUser, SessionDep
 from app.core.rate_limit import enforce_rate_limit
 from app.models import Order, OrderStatus, Payment, PaymentStatus
 from app.schemas.commerce import CheckoutIn, CheckoutOut, PaymentStatusOut
-from app.services import order_service, payment_service, payout_service, paystack
+from app.services import (
+    order_service,
+    payment_service,
+    payout_service,
+    paystack,
+    subscription_service,
+)
 from app.services.platform import Outbox
 
 logger = logging.getLogger("cartopia.checkout")
@@ -159,9 +165,17 @@ async def webhook(request: Request, session: SessionDep) -> dict:
 
     if name == "charge.success":
         # Only the reference is trusted; the amount and status are re-read from Paystack.
-        await payment_service.confirm(session, str(data.get("reference") or ""))
+        # It pays for an order, a first month of Premium, or a monthly renewal.
+        reference = str(data.get("reference") or "")
+        if (
+            await payment_service.confirm(session, reference) is None
+            and await subscription_service.confirm(session, reference) is None
+        ):
+            await subscription_service.renewal(session, reference)
     elif name in ("transfer.success", "transfer.failed", "transfer.reversed"):
         await payout_service.transfer_event(session, name, data)
     elif name in ("refund.processed", "refund.failed"):
         await payment_service.refund_event(session, name, data)
+    elif name.startswith(("subscription.", "invoice.")):
+        await subscription_service.event(session, data)
     return {"received": True}

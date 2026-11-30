@@ -58,21 +58,61 @@ async def _request(method: str, path: str, **kwargs: Any) -> Any:
 
 
 async def initialize(
-    email: str, amount: int, reference: str, callback_url: str, metadata: dict
+    email: str,
+    amount: int,
+    reference: str,
+    callback_url: str,
+    metadata: dict,
+    plan: str | None = None,
 ) -> str:
-    data = await _request(
+    body = {
+        "email": email,
+        "amount": amount,
+        "reference": reference,
+        "currency": settings.currency,
+        "callback_url": callback_url,
+        "metadata": metadata,
+    }
+    if plan:  # paying this also starts a subscription; only cards can be charged again
+        body |= {"plan": plan, "channels": ["card"]}
+    data = await _request("POST", "/transaction/initialize", json=body)
+    return data["authorization_url"]
+
+
+# ---------- subscriptions ----------
+
+
+async def create_plan(name: str, amount: int) -> dict:
+    return await _request(
         "POST",
-        "/transaction/initialize",
+        "/plan",
         json={
-            "email": email,
+            "name": name,
             "amount": amount,
-            "reference": reference,
+            "interval": "monthly",
             "currency": settings.currency,
-            "callback_url": callback_url,
-            "metadata": metadata,
         },
     )
-    return data["authorization_url"]
+
+
+async def subscription(code: str) -> dict:
+    return await _request("GET", f"/subscription/{quote(code, safe='')}")
+
+
+async def subscriptions(customer_id: str, plan_id: str) -> list[dict]:
+    params = {"customer": customer_id, "plan": plan_id}
+    return await _request("GET", "/subscription", params=params) or []
+
+
+async def set_subscription(code: str, email_token: str, *, enabled: bool) -> None:
+    action = "enable" if enabled else "disable"
+    await _request("POST", f"/subscription/{action}", json={"code": code, "token": email_token})
+
+
+async def subscription_manage_link(code: str) -> str:
+    """The provider's page where the subscriber can change the card being charged."""
+    data = await _request("GET", f"/subscription/{quote(code, safe='')}/manage/link")
+    return data["link"]
 
 
 async def verify(reference: str) -> dict:

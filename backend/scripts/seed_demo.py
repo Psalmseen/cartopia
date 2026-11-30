@@ -133,7 +133,7 @@ async def seed_storefronts(session) -> None:
                 "about": seller.description or "",
             },
             social={"instagram": slug.replace("-", "."), "whatsapp": "08030000000"},
-        ).model_dump()
+        ).model_dump(exclude={"sections"})
         storefront = Storefront(seller_id=seller.id, draft_config=config)
         publish(storefront)
         session.add(storefront)

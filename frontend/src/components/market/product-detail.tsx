@@ -35,10 +35,13 @@ type Product = Schemas["PublicProductOut"];
 export function ProductDetail({
   initial,
   storefront,
+  storefrontShareUrl,
 }: {
   initial: Product;
   /** Store slug when shown on that seller's own site: links and suggestions stay in the store. */
   storefront?: string;
+  /** The product's address on the store's main site (its own domain, if it has one). */
+  storefrontShareUrl?: string;
 }) {
   const { data: p } = usePublicProduct(initial.slug, initial);
   const [imageIndex, setImageIndex] = useState(0);
@@ -92,7 +95,7 @@ export function ProductDetail({
   };
   // Built from the product, not window.location, so server and browser render the same link.
   const shareUrl = storefront
-    ? storefrontUrl(storefront, `/products/${p.slug}`)
+    ? (storefrontShareUrl ?? storefrontUrl(storefront, `/products/${p.slug}`))
     : marketplaceUrl(`/products/${p.slug}`);
   const chatPath = `/inbox/new?seller=${p.seller.slug}&product=${p.slug}`;
   const chatClass = buttonVariants({ size: "lg", variant: "secondary" });

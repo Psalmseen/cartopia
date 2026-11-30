@@ -7,7 +7,8 @@ plain "test payment" page, and sends signed webhooks like the real service.
     python -m scripts.fake_paystack        # port 8027
 
 Test behaviour: bank account 0000000000 can't be resolved; transfers to accounts ending 9999
-fail.
+fail. Subscriptions don't charge on their own: POST /test/subscriptions/{code}/renew (or /fail)
+plays a month passing.
 """
 
 import hashlib
@@ -19,7 +20,7 @@ import secrets
 import threading
 import time
 import urllib.request
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, unquote, urlencode, urlsplit
 
@@ -41,6 +42,9 @@ class FakeGateway:
         self.refunds: list[dict] = []
         self.recipients: dict[str, dict] = {}
         self.transfers: dict[str, dict] = {}
+        self.plans: list[dict] = []
+        self.customers: dict[str, dict] = {}  # email -> customer
+        self.subscriptions: dict[str, dict] = {}
         self.calls: list[tuple[str, str]] = []
         self.fail_next: dict[str, int] = {}  # path prefix -> HTTP status, for tests
         self.lose_next: set[str] = set()  # act on the request, then lose the response
@@ -82,6 +86,56 @@ class FakeGateway:
         tx["paid_at"] = datetime.now(UTC).isoformat()
         if status == "success":
             self.emit("charge.success", {"reference": reference, "amount": tx["amount"]})
+            if tx.get("plan"):
+                self._subscribe(tx)
+
+    # ----- subscriptions -----
+
+    def _customer(self, email: str) -> dict:
+        if email not in self.customers:
+            number = len(self.customers) + 9000
+            self.customers[email] = {"id": number, "customer_code": f"CUS_{number}", "email": email}
+        return self.customers[email]
+
+    def _plan(self, code: str) -> dict | None:
+        return next((p for p in self.plans if p["plan_code"] == code), None)
+
+    def _subscribe(self, tx: dict) -> None:
+        code = f"SUB_{secrets.token_hex(8)}"
+        now = datetime.now(UTC)
+        self.subscriptions[code] = {
+            "subscription_code": code,
+            "email_token": secrets.token_hex(8),
+            "status": "active",
+            "next_payment_date": (now + timedelta(days=30)).isoformat(),
+            "createdAt": now.isoformat(),
+            "customer": self._customer(tx["email"]),
+            "plan": self._plan(tx["plan"]),
+        }
+        self.emit("subscription.create", {"subscription_code": code}, delay=0.8)
+
+    def renew(self, code: str) -> str:
+        """The next month's charge succeeds. Returns the charge's reference."""
+        sub = self.subscriptions[code]
+        reference = f"renew-{secrets.token_hex(8)}"
+        self.transactions[reference] = {
+            "id": len(self.transactions) + 1000,
+            "reference": reference,
+            "amount": sub["plan"]["amount"],
+            "currency": sub["plan"]["currency"],
+            "email": sub["customer"]["email"],
+            "plan": sub["plan"]["plan_code"],
+            "status": "success",
+            "paid_at": datetime.now(UTC).isoformat(),
+        }
+        sub["status"] = "active"
+        sub["next_payment_date"] = (datetime.now(UTC) + timedelta(days=30)).isoformat()
+        self.emit("charge.success", {"reference": reference})
+        return reference
+
+    def fail_renewal(self, code: str) -> None:
+        self.subscriptions[code]["status"] = "attention"
+        self.emit("invoice.payment_failed", {"subscription": {"subscription_code": code}})
 
     # ----- API -----
 
@@ -101,6 +155,11 @@ class FakeGateway:
                 "id": len(self.transactions) + 1000,
                 "status": "abandoned",
             }
+            if body.get("plan"):
+                plan = self._plan(body["plan"])
+                if not plan:
+                    return error(400, "Plan not found")
+                self.transactions[ref]["amount"] = plan["amount"]
             return ok({"authorization_url": f"{self.public_url}/pay/{ref}", "reference": ref})
         if method == "GET" and path.startswith("/transaction/verify/"):
             tx = self.transactions.get(unquote(path.rsplit("/", 1)[1]))
@@ -114,6 +173,9 @@ class FakeGateway:
                     "amount": tx["amount"],
                     "currency": tx["currency"],
                     "channel": "card",
+                    "paid_at": tx.get("paid_at"),
+                    "plan": tx.get("plan"),
+                    "customer": self._customer(tx["email"]),
                 }
             )
         if method == "POST" and path == "/refund":
@@ -179,6 +241,38 @@ class FakeGateway:
         if method == "GET" and path.startswith("/transfer/verify/"):
             record = self.transfers.get(unquote(path.rsplit("/", 1)[1]))
             return ok(record) if record else error(404, "Transfer not found")
+        if method == "POST" and path == "/plan":
+            number = len(self.plans) + 70
+            plan = {**body, "id": number, "plan_code": f"PLN_{secrets.token_hex(8)}"}
+            self.plans.append(plan)
+            return ok(plan)
+        if method == "GET" and path == "/subscription":
+            customer = query.get("customer", [""])[0]
+            plan = query.get("plan", [""])[0]
+            return ok(
+                [
+                    s
+                    for s in self.subscriptions.values()
+                    if str(s["customer"]["id"]) == customer and str(s["plan"]["id"]) == plan
+                ]
+            )
+        if method == "POST" and path in ("/subscription/disable", "/subscription/enable"):
+            sub = self.subscriptions.get(body.get("code"))
+            if not sub or sub["email_token"] != body.get("token"):
+                return error(404, "Subscription with code and token not found")
+            enable = path.endswith("enable")
+            sub["status"] = "active" if enable else "non-renewing"
+            event = "subscription.create" if enable else "subscription.not_renew"
+            self.emit(event, {"subscription_code": sub["subscription_code"]})
+            return ok(None, "Subscription updated")
+        if method == "GET" and path.startswith("/subscription/"):
+            code, _, rest = unquote(path.removeprefix("/subscription/")).partition("/")
+            sub = self.subscriptions.get(code)
+            if not sub:
+                return error(404, "Subscription not found")
+            if rest == "manage/link":
+                return ok({"link": f"{self.public_url}/manage/{code}"})
+            return ok(dict(sub))
         return error(404, "Unknown endpoint")
 
     # ----- HTTP -----
@@ -206,6 +300,17 @@ class FakeGateway:
                 raw = self.rfile.read(length) if length else b""
                 if url.path.startswith("/pay/"):
                     return self._checkout(method, url.path.rsplit("/", 1)[1], raw)
+                if url.path.startswith("/test/subscriptions/") and method == "POST":
+                    code, _, action = url.path.removeprefix("/test/subscriptions/").partition("/")
+                    if code not in gateway.subscriptions or action not in ("renew", "fail"):
+                        return self._send(404, {"status": False})
+                    gateway.renew(code) if action == "renew" else gateway.fail_renewal(code)
+                    return self._send(200, {"status": True})
+                if url.path.startswith("/manage/"):
+                    page = (
+                        b"<!doctype html><title>Test card</title><p>TEST page for changing a card."
+                    )
+                    return self._send(200, page, "text/html; charset=utf-8")
                 if url.path == "/health":
                     return self._send(200, {"ok": True})
                 if self.headers.get("authorization") != f"Bearer {gateway.secret}":
@@ -244,7 +349,8 @@ class FakeGateway:
 <body style="font-family:system-ui;max-width:26rem;margin:3rem auto;padding:0 1rem">
 <p style="background:#fef3c7;padding:.75rem;border-radius:.5rem">
 <strong>TEST payment page.</strong> Local development stand-in. No money moves.</p>
-<h1>Pay NGN {naira}</h1><p>{html.escape(tx["email"])}<br>
+<h1>Pay NGN {naira}{" every month" if tx.get("plan") else ""}</h1>
+<p>{html.escape(tx["email"])}<br>
 <small>{html.escape(reference)}</small></p>
 <form method="post" style="display:flex;gap:.75rem">
 <button name="action" value="pay" style="padding:.75rem 1.25rem">Pay (test)</button>

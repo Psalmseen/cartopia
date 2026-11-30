@@ -62,11 +62,31 @@ PAYSTACK_SECRET_KEY=sk_test_...
 - Point the Paystack dashboard's webhook at `<API URL>/api/v1/payments/webhook`. Paystack can't reach `localhost`, so use a tunnel; without one, the scheduled reconcile job still picks payments up.
 - Turn off OTP for transfers in the Paystack dashboard, or automatic payouts will stall.
 
-Scheduled jobs (payment reconciliation, order expiry, auto-confirm, order completion, payouts, refunds, recommendation builds) run in the worker. To run them all once:
+Scheduled jobs (payment reconciliation, order expiry, auto-confirm, order completion, payouts, refunds, recommendation builds, subscription sync, domain checks) run in the worker. To run them all once:
 
 ```bash
 docker compose exec api python -m scripts.run_jobs
 ```
+
+## Premium storefronts
+
+Verified sellers subscribe under **Storefront → Plan & billing** (price and grace period are admin settings). Premium adds page sections and a custom domain.
+
+Try it locally with `fakepay` and pretend DNS:
+
+1. Subscribe as a demo seller and pay on the test page. A renewal or a failed charge can be played with `curl -X POST localhost:8027/test/subscriptions/<code>/renew` (or `/fail`); codes are in the `seller_subscriptions` table.
+2. Under **Domain**, connect a made-up name such as `shop.mamankechi.test`, then add its records:
+   ```bash
+   docker compose exec api python -m scripts.fake_dns shop.mamankechi.test
+   ```
+3. Add `127.0.0.1 shop.mamankechi.test` to your hosts file, press **Check now**, and open http://shop.mamankechi.test:3000.
+
+In production:
+
+- Run Caddy with [`infra/caddy/Caddyfile`](infra/caddy/Caddyfile). It gets certificates for store addresses on first visit, only for names the API approves.
+- Point `stores.<root>` at the same server; sellers add a CNAME to it plus a TXT record proving ownership.
+- Add the subscription events to the Paystack webhook (the same URL receives them).
+- The web app treats any other host name (not `<root>` or under it) as a seller's own domain and answers 404 if no store has connected it, so health checks and preview addresses must use the root domain or an IP address.
 
 ## Local development without Docker for the apps
 
@@ -96,7 +116,7 @@ cd frontend && cp .env.example .env.local && npm install && npm run dev
 ```
 backend/    FastAPI app (api/v1, models, schemas, crud, services, ws, workers), Alembic, tests
 frontend/   Next.js app (App Router routes per persona, components, typed API client, PWA)
-infra/      Postgres init, Nginx (later)
+infra/      Postgres init, Caddy (production TLS), Nginx (later)
 docs/       Implementation plan
 .github/    CI (lint, typecheck, migrations, tests, build)
 ```

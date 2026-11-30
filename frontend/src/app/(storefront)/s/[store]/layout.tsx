@@ -6,7 +6,7 @@ import { StoreClient } from "@/components/storefront/store-client";
 import { StoreFrame } from "@/components/storefront/store-frame";
 import { PageSpinner } from "@/components/ui/spinner";
 import { getStorefront } from "@/lib/storefront-data";
-import { storefrontUrl } from "@/lib/storefront-host";
+import { storeUrl } from "@/lib/storefront-host";
 import { buildTheme, type Brand } from "@/lib/theme";
 
 export async function generateMetadata({ params }: LayoutProps<"/s/[store]">): Promise<Metadata> {
@@ -20,9 +20,9 @@ export async function generateMetadata({ params }: LayoutProps<"/s/[store]">): P
     `Shop ${store.store_name} in ${store.city}, ${store.state}.`
   ).slice(0, 200);
   const icon = (size: number) => `/api/v1/storefronts/${slug}/icon/${size}.png`;
-  const image = banner_url ?? storefrontUrl(slug, icon(512));
+  const image = banner_url ?? storeUrl(store, icon(512));
   return {
-    metadataBase: new URL(storefrontUrl(slug)),
+    metadataBase: new URL(storeUrl(store)),
     title: { default: store.store_name, template: `%s · ${store.store_name}` },
     description,
     applicationName: store.store_name,

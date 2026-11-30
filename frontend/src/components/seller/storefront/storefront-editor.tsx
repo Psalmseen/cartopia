@@ -1,11 +1,13 @@
 "use client";
 
-import { Check, Copy, ExternalLink } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import { Check, Copy, ExternalLink, Sparkles } from "lucide-react";
+import Link from "next/link";
+import { useDeferredValue, useState, type ReactNode } from "react";
 
 import { FormError } from "@/components/auth/form-error";
 import { AssetUpload } from "@/components/seller/storefront/asset-upload";
 import { ColorField } from "@/components/seller/storefront/color-field";
+import { SectionBuilder } from "@/components/seller/storefront/section-builder";
 import { StorePreview } from "@/components/seller/storefront/store-preview";
 import { Alert } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -17,10 +19,13 @@ import { STORE_FONTS, type StoreFont } from "@/lib/fonts";
 import {
   usePublishStorefront,
   useSaveStorefront,
+  useSectionOptions,
+  useSectionPreview,
+  type Section as PageSection,
   type SellerStorefront,
   type StorefrontInput,
 } from "@/lib/storefront";
-import { storefrontUrl } from "@/lib/storefront-host";
+import { storeUrl } from "@/lib/storefront-host";
 import { buildTheme, type Brand } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 
@@ -28,6 +33,7 @@ type Form = {
   brand: Brand;
   content: { tagline: string; announcement: string; about: string };
   social: { whatsapp: string; instagram: string; tiktok: string; facebook: string };
+  sections: PageSection[];
 };
 
 function toForm({ draft }: SellerStorefront): Form {
@@ -44,10 +50,13 @@ function toForm({ draft }: SellerStorefront): Form {
       tiktok: draft.social?.tiktok ?? "",
       facebook: draft.social?.facebook ?? "",
     },
+    sections: draft.sections ?? [],
   };
 }
 
-const toInput = (f: Form): StorefrontInput => ({
+/** Sections are only sent while premium; leaving them out keeps what's saved. */
+const toInput = (f: Form, premium: boolean): StorefrontInput => ({
+  ...(premium ? { sections: f.sections } : {}),
   brand: f.brand as StorefrontInput["brand"],
   content: f.content,
   social: {
@@ -116,7 +125,11 @@ export function StorefrontEditor({ data }: { data: SellerStorefront }) {
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const dirty = JSON.stringify(form) !== saved;
-  const url = storefrontUrl(data.slug);
+  const url = storeUrl(data);
+  const options = useSectionOptions(data.premium);
+  const custom = data.premium && form.sections.length > 0;
+  // Deferred, so typing stays quick while the preview catches up.
+  const preview = useSectionPreview(useDeferredValue(form.sections), custom);
   const warnings = buildTheme(form.brand).warnings;
   const canPublish = dirty || data.has_unpublished_changes;
 
@@ -132,7 +145,7 @@ export function StorefrontEditor({ data }: { data: SellerStorefront }) {
     setNotice(null);
     try {
       const mutation = action === "save" ? save : publish;
-      const result = await mutation.mutateAsync(toInput(form));
+      const result = await mutation.mutateAsync(toInput(form, data.premium));
       const next = toForm(result);
       setForm(next);
       setSaved(JSON.stringify(next));
@@ -188,8 +201,32 @@ export function StorefrontEditor({ data }: { data: SellerStorefront }) {
         </Alert>
       )}
 
-      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,28rem)]">
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,28rem)]">
         <div className="flex flex-col gap-5">
+          <Section title="Page layout">
+            {data.premium ? (
+              <SectionBuilder
+                sections={form.sections}
+                options={options.data}
+                onChange={(sections) => setForm((f) => ({ ...f, sections }))}
+              />
+            ) : (
+              <div className="flex flex-col items-start gap-3">
+                <p className="text-muted text-sm">
+                  With Premium you choose your store&apos;s sections (featured products,
+                  collections, reviews, questions and more) and connect your own domain.
+                  {form.sections.length > 0 && " The layout you made before is saved."}
+                </p>
+                <Link
+                  href="/seller/storefront/plan"
+                  className={buttonVariants({ variant: "secondary" })}
+                >
+                  <Sparkles aria-hidden /> See Premium
+                </Link>
+              </div>
+            )}
+          </Section>
+
           <Section title="Logo and banner">
             <AssetUpload kind="logo" url={data.draft.logo_url} />
             <AssetUpload kind="banner" url={data.draft.banner_url} />
@@ -315,6 +352,7 @@ export function StorefrontEditor({ data }: { data: SellerStorefront }) {
 
         <div className="xl:sticky xl:top-20">
           <StorePreview
+            sections={custom ? (preview.data?.sections ?? null) : null}
             store={{
               slug: data.slug,
               store_name: data.store_name,
@@ -323,7 +361,7 @@ export function StorefrontEditor({ data }: { data: SellerStorefront }) {
               categories: [],
               config: {
                 ...form,
-                social: toInput(form).social,
+                social: toInput(form, data.premium).social,
                 logo_url: data.draft.logo_url,
                 banner_url: data.draft.banner_url,
               } as never,

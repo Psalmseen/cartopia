@@ -17,6 +17,8 @@ x-api-env: &api-env
   PAYSTACK_SECRET_KEY: ${PAYSTACK_SECRET_KEY:-sk_test_local_fake_gateway}
   PAYSTACK_FAKE_URL: http://fakepay:8027
   MEDIA_ROOT: /app/media
+  # Custom domains in development: DNS answers come from this file (see scripts/fake_dns.py).
+  DNS_FAKE_FILE: /app/media/fake-dns.json
   EMAIL_BACKEND: smtp
   SMTP_HOST: mailpit
   SMTP_PORT: "1025"
@@ -24,6 +26,9 @@ x-api-env: &api-env
 services:
   db:
     image: pgvector/pgvector:pg17 # Postgres 17 + pgvector
+    # Without an init process, a health check that times out leaves an orphan for Postgres to
+    # collect; it reads that as a crashed backend and restarts, dropping every connection.
+    init: true
     environment:
       POSTGRES_USER: cartopia
       POSTGRES_PASSWORD: cartopia

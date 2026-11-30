@@ -15,6 +15,16 @@ import { messageOf, unwrap } from "@/lib/api/errors";
 type Settings = Schemas["SettingsIO"];
 
 const FIELDS: [keyof Settings, string, string][] = [
+  [
+    "premium_price_naira",
+    "Premium storefront price (₦ a month)",
+    "For new subscriptions. 500 to 500,000.",
+  ],
+  [
+    "premium_grace_days",
+    "Premium grace (days)",
+    "After a failed renewal, before Premium switches off. 0 to 14.",
+  ],
   ["availability_response_hours", "Time to answer a request (hours)", "1 to 168."],
   ["offer_hours", "Offer lifetime (hours)", "1 to 168."],
   ["quote_hours", "Quote lifetime (hours)", "How long a price and its stock are held. 1 to 168."],

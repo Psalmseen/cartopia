@@ -30,6 +30,11 @@ class Settings(BaseSettings):
 
     # Storefronts live at {slug}.<root domain> (plan §5.14). Production: cartopia.ng
     storefront_root_domain: str = "localhost:3000"
+    # A seller's own domain points here with a CNAME to stores.<root> or, for domains that can't
+    # use one, an A record to one of these addresses (comma-separated).
+    custom_domain_ips: str = ""
+    # Local testing only: DNS answers read from this JSON file instead of the internet.
+    dns_fake_file: str = ""
 
     # Comma-separated in env: CORS_ORIGINS=http://localhost:3000,https://staging.cartopia.ng
     cors_origins: str = "http://localhost:3000"
@@ -78,6 +83,8 @@ class Settings(BaseSettings):
             raise ValueError("Set a random SECRET_KEY of at least 32 characters")
         if self.environment in ("staging", "production") and self.push_extra_allowed_hosts:
             raise ValueError("PUSH_EXTRA_ALLOWED_HOSTS is for local testing only")
+        if self.environment in ("staging", "production") and self.dns_fake_file:
+            raise ValueError("DNS_FAKE_FILE is for local testing only")
         # Real money moves only in production, and production never talks to a stand-in.
         if self.environment != "production" and self.paystack_secret_key.startswith("sk_live_"):
             raise ValueError("Live Paystack keys are only allowed when ENVIRONMENT=production")
@@ -99,6 +106,17 @@ class Settings(BaseSettings):
     @property
     def cors_origin_list(self) -> list[str]:
         return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
+    @property
+    def custom_domain_target(self) -> str:
+        """The name sellers point their CNAME record at."""
+        return f"stores.{self.storefront_root_domain.split(':')[0]}"
+
+    def host_url(self, hostname: str, path: str = "") -> str:
+        """An address on a store's own domain (development keeps the local port)."""
+        secure = self.environment in ("staging", "production")
+        _, _, port = self.storefront_root_domain.partition(":")
+        return f"{'https' if secure else 'http'}://{hostname}{f':{port}' if port else ''}{path}"
 
     @property
     def storefront_origin_pattern(self) -> str:

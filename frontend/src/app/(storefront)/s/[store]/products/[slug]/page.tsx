@@ -5,6 +5,8 @@ import { Suspense } from "react";
 import { ProductDetail, ProductDetailSkeleton } from "@/components/market/product-detail";
 import { formatNaira } from "@/lib/money";
 import { getProduct } from "@/lib/product-data";
+import { getStorefront } from "@/lib/storefront-data";
+import { storeUrl } from "@/lib/storefront-host";
 
 type Params = PageProps<"/s/[store]/products/[slug]">["params"];
 
@@ -46,6 +48,13 @@ export default function StoreProductPage({ params }: PageProps<"/s/[store]/produ
 
 async function Content({ params }: { params: Params }) {
   const found = await storeProduct(params);
-  if (!found) notFound();
-  return <ProductDetail initial={found.product} storefront={found.store} />;
+  const store = found && (await getStorefront(found.store));
+  if (!found || !store) notFound();
+  return (
+    <ProductDetail
+      initial={found.product}
+      storefront={found.store}
+      storefrontShareUrl={storeUrl(store, `/products/${found.product.slug}`)}
+    />
+  );
 }

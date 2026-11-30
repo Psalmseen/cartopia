@@ -25,3 +25,30 @@ export const storefrontUrl = (slug: string, path = "/", root = ROOT_DOMAIN) =>
 
 export const marketplaceUrl = (path = "/", root = ROOT_DOMAIN) =>
   `${scheme(root)}://${root}${path}`;
+
+/** "shop.mamankechi.com:443" → "shop.mamankechi.com" when it's a seller's own domain: a real
+ *  name that isn't Cartopia's. IP addresses and bare names are the marketplace. */
+export function customDomain(host: string | null | undefined, root = ROOT_DOMAIN): string | null {
+  const name = host?.toLowerCase().split(":")[0].replace(/\.$/, "");
+  const ours = root.toLowerCase().split(":")[0];
+  if (!name || !name.includes(".") || name.startsWith("[") || /^[\d.]+$/.test(name)) return null;
+  return name === ours || name.endsWith(`.${ours}`) || name.endsWith(".localhost") ? null : name;
+}
+
+/** Any address that serves a single store: its subdomain or its own domain. */
+export const isStorefrontHost = (host: string | null | undefined, root = ROOT_DOMAIN) =>
+  !!(storeFromHost(host, root) || customDomain(host, root));
+
+/** An address on a seller's own domain (development keeps the local port). */
+export function customDomainUrl(domain: string, path = "/", root = ROOT_DOMAIN) {
+  const port = root.split(":")[1];
+  return `${scheme(root)}://${domain}${port ? `:${port}` : ""}${path}`;
+}
+
+/** The store's main address: its own domain while that works, otherwise its subdomain. */
+export const storeUrl = (
+  store: { slug: string; domain?: string | null },
+  path = "/",
+  root = ROOT_DOMAIN,
+) =>
+  store.domain ? customDomainUrl(store.domain, path, root) : storefrontUrl(store.slug, path, root);

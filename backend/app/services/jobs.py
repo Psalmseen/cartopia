@@ -10,6 +10,7 @@ from app.db.session import SessionLocal
 from app.models import (
     OPEN_DISPUTE,
     OPEN_RETURN,
+    CustomDomain,
     Dispute,
     FulfilmentStatus,
     Offer,
@@ -30,10 +31,15 @@ from app.models import (
     RequestStatus,
     Return,
     SellerOrder,
+    SellerSubscription,
+    Storefront,
+    StorefrontPlan,
+    SubscriptionStatus,
 )
 from app.services import (
     availability_service,
     dispute_service,
+    domain_service,
     instalment_service,
     offer_service,
     order_service,
@@ -43,6 +49,7 @@ from app.services import (
     quote_service,
     recommendation_service,
     return_service,
+    subscription_service,
 )
 from app.services.errors import OrderError
 from app.services.platform import Outbox, get_settings
@@ -359,6 +366,74 @@ async def build_recommendations() -> int:
         return await recommendation_service.build_collaborative(session)
 
 
+# ---------- premium storefronts ----------
+
+
+async def sync_subscriptions() -> int:
+    """Catch up on first payments and renewals whose webhooks never reached us."""
+    now = datetime.now(UTC)
+    references = await _ids(
+        select(SellerSubscription.reference).where(
+            SellerSubscription.status == SubscriptionStatus.PENDING,
+            SellerSubscription.authorization_url.is_not(None),
+            SellerSubscription.created_at <= now - timedelta(minutes=2),
+            SellerSubscription.created_at >= now - timedelta(days=2),
+        )
+    )
+    for reference in references:
+        async with SessionLocal() as session:
+            try:
+                await subscription_service.confirm(session, reference)
+            except paystack.PaymentError as e:
+                logger.warning("Could not verify %s: %s", reference, e)
+    due = await _ids(
+        select(SellerSubscription.id).where(
+            SellerSubscription.status.in_(subscription_service.LIVE),
+            SellerSubscription.code.is_(None)
+            | (SellerSubscription.current_period_end <= now + timedelta(days=1)),
+        )
+    )
+    for subscription_id in due:
+        async with SessionLocal() as session:
+            try:
+                await subscription_service.sync(session, subscription_id)
+            except paystack.PaymentError as e:
+                logger.warning("Could not sync subscription %s: %s", subscription_id, e)
+    return len(references) + len(due)
+
+
+async def lapse_premium() -> int:
+    """Tell sellers whose premium has run out (visitors' pages already treat it as over)."""
+    sellers = await _ids(
+        select(Storefront.seller_id).where(
+            Storefront.plan == StorefrontPlan.PREMIUM,
+            Storefront.premium_until <= datetime.now(UTC),
+        )
+    )
+    for seller_id in sellers:
+        async with SessionLocal() as session:
+            outbox = Outbox()
+            await subscription_service.apply(session, seller_id, outbox)
+            await session.commit()
+            await outbox.send()
+    return len(sellers)
+
+
+async def check_domains() -> int:
+    async with SessionLocal() as session:
+        due = await domain_service.due_for_check(session)
+    for domain_id in due:
+        async with SessionLocal() as session:
+            outbox = Outbox()
+            domain = await session.get(CustomDomain, domain_id, with_for_update=True)
+            if domain is None:
+                continue
+            await domain_service.check(session, outbox, domain, scheduled=True)
+            await session.commit()
+            await outbox.send()
+    return len(due)
+
+
 async def run_all() -> dict[str, int]:
     """In dependency order, for the ops script and tests."""
     return {
@@ -377,4 +452,7 @@ async def run_all() -> dict[str, int]:
         "payouts": await process_payouts(),
         "refunds": await process_refunds(),
         "recommendations": await build_recommendations(),
+        "subscriptions": await sync_subscriptions(),
+        "premium_lapsed": await lapse_premium(),
+        "domains": await check_domains(),
     }

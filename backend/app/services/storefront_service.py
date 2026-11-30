@@ -19,32 +19,51 @@ from app.models import (
 )
 from app.schemas.storefront import (
     AssetKind,
+    Section,
+    SellerStorefrontConfig,
     StoreCategory,
     StorefrontConfigIn,
     StorefrontConfigOut,
 )
+from app.services.errors import OrderError
 
 ASSET_KEY = {"logo": "logo_key", "banner": "banner_key"}
 
 
 def default_config(seller: SellerProfile) -> dict:
     """A live, sensible storefront before the seller customises anything."""
-    config = StorefrontConfigIn().model_dump()
+    config = StorefrontConfigIn().model_dump(exclude={"sections"})
     config["content"]["about"] = seller.description or ""
     return config
 
 
-def config_out(config: dict) -> StorefrontConfigOut:
+def _public_parts(config: dict) -> dict:
     logo, banner = config.get("logo_key"), config.get("banner_key")
-    return StorefrontConfigOut(
+    return {
         **{k: config.get(k, {}) for k in ("brand", "content", "social")},
-        logo_url=public_url(logo) if logo else None,
-        banner_url=public_url(banner) if banner else None,
-    )
+        "logo_url": public_url(logo) if logo else None,
+        "banner_url": public_url(banner) if banner else None,
+    }
+
+
+def config_out(config: dict) -> StorefrontConfigOut:
+    return StorefrontConfigOut(**_public_parts(config))
+
+
+def seller_config_out(config: dict) -> SellerStorefrontConfig:
+    return SellerStorefrontConfig(**_public_parts(config), sections=config.get("sections", []))
+
+
+def sections_of(config: dict) -> list[Section]:
+    return seller_config_out(config).sections
+
+
+async def find(session: AsyncSession, seller_id: UUID) -> Storefront | None:
+    return await session.scalar(select(Storefront).where(Storefront.seller_id == seller_id))
 
 
 async def get_or_create(session: AsyncSession, seller: SellerProfile) -> Storefront:
-    storefront = await session.scalar(select(Storefront).where(Storefront.seller_id == seller.id))
+    storefront = await find(session, seller.id)
     if storefront is None:
         storefront = Storefront(seller_id=seller.id, draft_config=default_config(seller))
         session.add(storefront)
@@ -52,9 +71,20 @@ async def get_or_create(session: AsyncSession, seller: SellerProfile) -> Storefr
     return storefront
 
 
-def save_draft(storefront: Storefront, body: StorefrontConfigIn) -> None:
+def merge_draft(storefront: Storefront, body: StorefrontConfigIn, *, premium: bool) -> dict:
+    """The draft as it would be after saving `body`. Sections are a premium feature: without
+    it, what's saved stays as it is (so nothing is lost when a plan lapses)."""
     assets = {k: storefront.draft_config.get(k) for k in ASSET_KEY.values()}
-    storefront.draft_config = {**body.model_dump(), **{k: v for k, v in assets.items() if v}}
+    saved = storefront.draft_config.get("sections", [])
+    config = body.model_dump(mode="json", exclude={"sections"})
+    sections = saved
+    if body.sections is not None:
+        sections = [s.model_dump(mode="json") for s in body.sections]
+        if not premium and sections != saved:
+            raise OrderError("Arranging your store's sections is part of Premium.", 403)
+    if sections:
+        config["sections"] = sections
+    return {**config, **{k: v for k, v in assets.items() if v}}
 
 
 def has_unpublished_changes(storefront: Storefront) -> bool:
@@ -152,7 +182,7 @@ async def verified_seller(session: AsyncSession, slug: str) -> SellerProfile | N
 
 
 async def live_config(session: AsyncSession, seller: SellerProfile) -> tuple[dict, datetime | None]:
-    storefront = await session.scalar(select(Storefront).where(Storefront.seller_id == seller.id))
+    storefront = await find(session, seller.id)
     if storefront is None or storefront.published_config is None:
         return default_config(seller), None
     return storefront.published_config, storefront.published_at
