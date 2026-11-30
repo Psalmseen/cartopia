@@ -59,21 +59,35 @@ export function StoreFrame({
       {/* Safe: themeCss only emits values validated against a hex pattern or a fixed list. */}
       <style dangerouslySetInnerHTML={{ __html: themeCss(brand) }} />
       {content?.announcement && (
-        <p className="bg-accent text-accent-foreground px-4 py-2 text-center text-sm font-medium">
-          {content.announcement}
-        </p>
+        <aside aria-label="Announcement">
+          <p className="bg-accent text-accent-foreground px-4 py-2 text-center text-sm font-medium">
+            {content.announcement}
+          </p>
+        </aside>
       )}
       <header className={cn("border-border bg-surface z-40 border-b", !preview && "sticky top-0")}>
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
-          <Link href="/" className="flex min-w-0 items-center gap-2.5">
+          <Link
+            prefetch={preview ? false : undefined}
+            href="/"
+            className="flex min-w-0 items-center gap-2.5"
+          >
             <StoreLogo store={store} />
             <span className="truncate text-lg font-bold">{store.store_name}</span>
           </Link>
           <nav aria-label="Store" className="ml-auto flex items-center gap-1 text-sm font-medium">
-            <Link href="/search" className="hover:bg-surface-muted rounded-md px-3 py-2">
+            <Link
+              prefetch={preview ? false : undefined}
+              href="/search"
+              className="hover:bg-surface-muted rounded-md px-3 py-2"
+            >
               Shop
             </Link>
-            <Link href="/about" className="hover:bg-surface-muted rounded-md px-3 py-2">
+            <Link
+              prefetch={preview ? false : undefined}
+              href="/about"
+              className="hover:bg-surface-muted rounded-md px-3 py-2"
+            >
               About
             </Link>
             <StoreAccount />
@@ -90,7 +104,8 @@ export function StoreFrame({
         </div>
       </header>
 
-      <main className="flex-1">{children}</main>
+      {/* A screen tall while content streams in, so the footer doesn't jump down the page. */}
+      <main className={cn("flex-1", !preview && "min-h-svh")}>{children}</main>
 
       <footer className="border-border bg-surface mt-10 border-t">
         <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8">

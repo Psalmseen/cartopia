@@ -12,7 +12,7 @@ from sqlalchemy import case, delete, func, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core import queue, realtime
+from app.core import metrics, queue, realtime
 from app.core.config import settings
 from app.core.redis import redis_client
 from app.models import (
@@ -211,17 +211,21 @@ async def _push_all(session: AsyncSession, n: Notification) -> int:
         except WebPushException as e:
             status = getattr(e.response, "status_code", None)
             if status in (404, 410):  # the browser unsubscribed: forget it
+                await metrics.record_outcome("push", "web", "expired")
                 await session.execute(delete(PushSubscription).where(PushSubscription.id == sub.id))
             else:
+                await metrics.record_outcome("push", "web", "failed")
                 sub.failure_count += 1
                 logger.warning("Push failed (%s) for subscription %s", status, sub.id)
         except Exception:
+            await metrics.record_outcome("push", "web", "failed")
             sub.failure_count += 1
             logger.exception("Push failed for subscription %s", sub.id)
         else:
             sub.last_success_at = datetime.now(UTC)
             sub.failure_count = 0
             sent += 1
+    await metrics.record_outcome("push", "web", "sent", sent)
     return sent
 
 

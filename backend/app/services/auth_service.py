@@ -1,15 +1,15 @@
 from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
-from fastapi import Response
+from fastapi import BackgroundTasks, Response
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import settings
 from app.core.security import (
     create_access_token,
-    hash_password,
     hash_token,
+    make_password_hash,
     new_opaque_token,
     set_auth_cookies,
 )
@@ -116,7 +116,11 @@ async def revoke_all_sessions(session: AsyncSession, user_id: UUID) -> None:
     )
 
 
-async def send_password_reset(session: AsyncSession, user: User) -> None:
+async def send_password_reset(
+    session: AsyncSession, user: User, background: BackgroundTasks
+) -> None:
+    """The email goes out after the response, so how long a request takes doesn't reveal
+    whether an account exists."""
     raw, digest = new_opaque_token()
     session.add(
         PasswordResetToken(
@@ -127,7 +131,8 @@ async def send_password_reset(session: AsyncSession, user: User) -> None:
     )
     await session.commit()
     link = f"{settings.frontend_url}/reset-password?token={raw}"
-    await send_email(
+    background.add_task(
+        send_email,
         user.email,
         "Reset your Cartopia password",
         f"Hi {user.full_name.split()[0]},\n\n"
@@ -148,7 +153,7 @@ async def reset_password(session: AsyncSession, raw: str, new_password: str) -> 
     user = await session.get(User, token.user_id)
     if user is None:
         return False
-    user.password_hash = hash_password(new_password)
+    user.password_hash = await make_password_hash(new_password)
     token.used_at = _now()
     await revoke_all_sessions(session, user.id)
     await session.commit()

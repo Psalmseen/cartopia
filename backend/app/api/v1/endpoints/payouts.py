@@ -10,7 +10,7 @@ from sqlalchemy.orm import selectinload
 from app.api.deps import SellerUser, SessionDep
 from app.core import queue
 from app.core.rate_limit import enforce_rate_limit
-from app.core.security import verify_password
+from app.core.security import check_password
 from app.models import (
     Category,
     FulfilmentStatus,
@@ -80,7 +80,7 @@ async def save_account(
     """Changing where money goes needs the password again, and the owner is emailed."""
     await enforce_rate_limit(request, "payout-account", str(user.id), 5)
     seller = _seller(user)
-    if not verify_password(body.password, user.password_hash):
+    if not await check_password(body.password, user.password_hash):
         raise HTTPException(status.HTTP_403_FORBIDDEN, "That password isn't correct")
     try:
         account = await payout_service.save_account(

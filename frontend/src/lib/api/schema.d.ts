@@ -3250,6 +3250,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/seo/sitemap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Sitemap */
+        get: operations["sitemap_api_v1_seo_sitemap_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -6728,6 +6745,23 @@ export interface components {
             street: string;
             /** Note */
             note?: string | null;
+        };
+        /** SitemapOut */
+        SitemapOut: {
+            /** Categories */
+            categories: string[];
+            /** Products */
+            products: components["schemas"]["SitemapProduct"][];
+        };
+        /** SitemapProduct */
+        SitemapProduct: {
+            /** Slug */
+            slug: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /** SlugAvailability */
         SlugAvailability: {
@@ -13015,6 +13049,26 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    sitemap_api_v1_seo_sitemap_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SitemapOut"];
+                };
             };
         };
     };

@@ -12,7 +12,9 @@ export function RegisterCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-2xl">Create your account</CardTitle>
+        <CardTitle as="h1" className="text-2xl">
+          Create your account
+        </CardTitle>
         <CardDescription>Shop from trusted sellers across Nigeria.</CardDescription>
       </CardHeader>
       <CardContent>

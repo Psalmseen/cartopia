@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 
 import { FormError } from "@/components/auth/form-error";
 import { Alert } from "@/components/ui/alert";
@@ -47,7 +47,9 @@ export function LoginForm() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-2xl">Welcome back</CardTitle>
+        <CardTitle as="h1" className="text-2xl">
+          Welcome back
+        </CardTitle>
         <CardDescription>Sign in to shop, chat with sellers and track orders.</CardDescription>
       </CardHeader>
       <CardContent>

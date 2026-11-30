@@ -55,7 +55,11 @@ export function SellerShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-dvh">
       <aside className="border-border bg-surface sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r md:flex">
-        <Link href="/seller" className="flex h-16 items-center px-5" aria-label="Seller dashboard">
+        <Link
+          href="/seller"
+          className="flex h-16 items-center px-5"
+          aria-label="Cartopia seller dashboard"
+        >
           <Logo />
         </Link>
         <nav aria-label="Seller" className="flex flex-1 flex-col gap-1 px-3 py-2">
@@ -95,7 +99,7 @@ export function SellerShell({ children }: { children: ReactNode }) {
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="border-border bg-surface/95 sticky top-0 z-30 flex h-16 items-center gap-3 border-b px-4 backdrop-blur">
-          <Link href="/seller" className="md:hidden" aria-label="Seller dashboard">
+          <Link href="/seller" className="md:hidden" aria-label="Cartopia seller dashboard">
             <Logo withText={false} />
           </Link>
           <span className="hidden font-semibold min-[27rem]:inline md:hidden">Seller</span>

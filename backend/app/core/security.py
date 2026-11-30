@@ -1,5 +1,6 @@
 """Password hashing, JWT access tokens, opaque refresh/reset tokens, and auth cookies."""
 
+import asyncio
 import hashlib
 import secrets
 from datetime import UTC, datetime, timedelta
@@ -31,6 +32,15 @@ def verify_password(password: str, password_hash: str | None) -> bool:
         return _hasher.verify(password_hash or _DUMMY_HASH, password) and password_hash is not None
     except (VerifyMismatchError, InvalidHashError):
         return False
+
+
+async def make_password_hash(password: str) -> str:
+    """Hashing is deliberately slow; on a thread it doesn't stall everyone else's requests."""
+    return await asyncio.to_thread(hash_password, password)
+
+
+async def check_password(password: str, password_hash: str | None) -> bool:
+    return await asyncio.to_thread(verify_password, password, password_hash)
 
 
 def create_access_token(user_id: UUID, roles: list[str]) -> str:

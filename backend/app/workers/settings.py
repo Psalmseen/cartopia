@@ -4,7 +4,9 @@ Background jobs (push/email, quote/offer/instalment expiry, payouts, recommendat
 are registered here as the phases land.
 """
 
+import contextlib
 import logging
+from collections.abc import AsyncIterator
 from datetime import UTC, datetime
 from typing import Any, ClassVar
 from uuid import UUID
@@ -12,7 +14,9 @@ from uuid import UUID
 from arq import cron
 from arq.connections import RedisSettings
 
+from app.core import metrics
 from app.core.config import settings
+from app.core.observability import configure_logging, init_error_reporting, report_error
 from app.db.session import SessionLocal
 from app.services import jobs, notification_service
 
@@ -20,22 +24,42 @@ logger = logging.getLogger("cartopia.worker")
 
 
 async def heartbeat(ctx: dict[str, Any]) -> str:
-    """Example cron job. Proves the worker is alive and scheduling works."""
+    """Records that the worker is alive and scheduling works (see metrics)."""
     now = datetime.now(UTC).isoformat()
+    await metrics.record_heartbeat()
     logger.info("worker heartbeat %s", now)
     return now
 
 
+@contextlib.asynccontextmanager
+async def watched(name: str) -> AsyncIterator[None]:
+    """Counts a job's outcome and reports a failure. ARQ still sees the error."""
+    try:
+        yield
+    except Exception as error:
+        await metrics.record_outcome("jobs", name, "failed")
+        report_error(error)
+        raise
+    await metrics.record_outcome("jobs", name, "ok")
+
+
 async def deliver_notification(ctx: dict[str, Any], notification_id: str) -> dict:
-    async with SessionLocal() as session:
+    async with watched("deliver_notification"), SessionLocal() as session:
         return await notification_service.deliver(session, UUID(notification_id))
+
+
+async def startup(ctx: dict[str, Any]) -> None:
+    configure_logging()
+    init_error_reporting("worker")
+    await metrics.record_heartbeat()
 
 
 def _job(fn):
     """Adapt a job to ARQ's `(ctx)` signature, keeping its name."""
 
     async def run(ctx: dict[str, Any]) -> int:
-        return await fn()
+        async with watched(fn.__name__):
+            return await fn()
 
     run.__name__ = run.__qualname__ = fn.__name__
     return run
@@ -65,6 +89,8 @@ PERIODIC = {
 
 class WorkerSettings:
     redis_settings = RedisSettings.from_dsn(str(settings.redis_url))
+    on_startup = startup
+    health_check_interval = 60  # `arq --check` reads this; used as the container health check
     functions: ClassVar[list[Any]] = [
         heartbeat,
         deliver_notification,

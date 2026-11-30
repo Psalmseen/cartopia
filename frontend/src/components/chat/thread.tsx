@@ -17,6 +17,7 @@ import { PageSpinner } from "@/components/ui/spinner";
 import { api } from "@/lib/api/client";
 import { messageOf, unwrap } from "@/lib/api/errors";
 import { markRead, useConversation, useMessages } from "@/lib/chat";
+import { followsNewest } from "@/lib/follow-scroll";
 import { usePersona } from "@/lib/persona";
 import { useIsTyping } from "@/lib/realtime";
 import { storefrontUrl } from "@/lib/storefront-host";
@@ -71,10 +72,14 @@ export function Thread({ id }: { id: string }) {
   // Stick to the newest message; keep position when earlier ones are loaded.
   const fromBottom = useRef(0);
   const pinned = useRef(true); // false once the reader scrolls up
+  const lastTop = useRef(0);
+  function scrollToNewest(el: HTMLDivElement) {
+    el.scrollTop = el.scrollHeight;
+    lastTop.current = el.scrollTop;
+  }
   useLayoutEffect(() => {
     pinned.current = true;
-    const el = scroller.current;
-    if (el) el.scrollTop = el.scrollHeight;
+    if (scroller.current) scrollToNewest(scroller.current);
   }, [newest]);
   // Photos loading, the typing line or a banner appearing all change the height afterwards.
   const ready = !!c && !messages.isPending;
@@ -82,7 +87,7 @@ export function Thread({ id }: { id: string }) {
     const el = scroller.current;
     if (!el) return;
     const observer = new ResizeObserver(() => {
-      if (pinned.current) el.scrollTop = el.scrollHeight;
+      if (pinned.current) scrollToNewest(el);
     });
     observer.observe(el);
     if (el.firstElementChild) observer.observe(el.firstElementChild);
@@ -150,7 +155,8 @@ export function Thread({ id }: { id: string }) {
         data-testid="thread-scroll"
         onScroll={(e) => {
           const el = e.currentTarget;
-          pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
+          pinned.current = followsNewest(el, lastTop.current, pinned.current);
+          lastTop.current = el.scrollTop;
         }}
         className="bg-background min-h-0 flex-1 overflow-y-auto"
       >

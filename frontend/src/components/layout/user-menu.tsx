@@ -75,7 +75,7 @@ export function UserMenu() {
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-haspopup="menu"
-        aria-label="Account menu"
+        aria-label={`${initials}, account menu`}
         className="bg-primary-soft text-primary-soft-foreground focus-visible:ring-ring flex size-9 items-center justify-center rounded-full text-sm font-semibold focus-visible:ring-2 focus-visible:outline-none"
       >
         {initials}

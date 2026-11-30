@@ -8,6 +8,7 @@ export const metadata: Metadata = {
   title: "Sell on Cartopia",
   description:
     "Turn your social media hustle into a proper store with chat, offers and protected payments.",
+  alternates: { canonical: "/sell" },
 };
 
 const benefits = [

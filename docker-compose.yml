@@ -58,7 +58,7 @@ services:
     ports: ["8026:8025"] # SMTP (1025) stays inside the Docker network
 
   fakepay: # LOCAL stand-in for Paystack (payment page, transfers, refunds, signed webhooks)
-    build: ./backend
+    build: { context: ./backend, target: dev }
     command: python -m scripts.fake_paystack
     environment:
       PAYSTACK_SECRET_KEY: sk_test_local_fake_gateway
@@ -68,7 +68,7 @@ services:
     volumes: [./backend:/app]
 
   migrate:
-    build: ./backend
+    build: { context: ./backend, target: dev }
     command: alembic upgrade head
     environment: *api-env
     volumes: [./backend:/app] # use the current migrations, not the ones baked into the image
@@ -76,7 +76,7 @@ services:
       db: { condition: service_healthy }
 
   api:
-    build: ./backend
+    build: { context: ./backend, target: dev }
     command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
     environment: *api-env
     ports: ["8000:8000"]
@@ -87,7 +87,7 @@ services:
       mailpit: { condition: service_started }
 
   worker:
-    build: ./backend
+    build: { context: ./backend, target: dev }
     command: arq app.workers.settings.WorkerSettings --watch app
     restart: on-failure # arq's file watcher can crash while reloading after many quick edits
     environment: *api-env

@@ -36,8 +36,8 @@ async function Content({ params }: { params: Params }) {
       <h1 className="text-2xl font-bold">{collection.title}</h1>
       {collection.products.length ? (
         <StoreProductGrid>
-          {collection.products.map((p) => (
-            <ProductCard key={p.id} product={p} showStore={false} />
+          {collection.products.map((p, i) => (
+            <ProductCard key={p.id} product={p} showStore={false} priority={i < 2} />
           ))}
         </StoreProductGrid>
       ) : (

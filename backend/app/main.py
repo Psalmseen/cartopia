@@ -9,6 +9,16 @@ from fastapi.staticfiles import StaticFiles
 from app.api.v1.router import api_router
 from app.core.config import settings
 from app.core.csrf import OriginCheckMiddleware
+from app.core.hardening import (
+    BodyLimitMiddleware,
+    GlobalRateLimitMiddleware,
+    SecurityHeadersMiddleware,
+)
+from app.core.observability import (
+    RequestContextMiddleware,
+    configure_logging,
+    init_error_reporting,
+)
 from app.core.queue import close_queue
 from app.core.redis import redis_client
 from app.core.storage import public_storage
@@ -35,15 +45,23 @@ async def is_store_domain(origin: str) -> bool:
 
 
 def create_app() -> FastAPI:
+    configure_logging()
+    init_error_reporting("api")
+    # The interactive API reference is for development; the live site doesn't publish it.
+    public_docs = not settings.is_production
     app = FastAPI(
         title=settings.app_name,
         version="0.1.0",
         debug=settings.debug,
         lifespan=lifespan,
-        openapi_url=f"{settings.api_v1_prefix}/openapi.json",
-        docs_url=f"{settings.api_v1_prefix}/docs",
+        openapi_url=f"{settings.api_v1_prefix}/openapi.json" if public_docs else None,
+        docs_url=f"{settings.api_v1_prefix}/docs" if public_docs else None,
         redoc_url=None,
     )
+    # Middleware added last runs first:
+    # request id → headers → CORS → rate limit → origin check → body limit.
+    # The body limit is innermost so its error isn't wrapped by the middleware around it.
+    app.add_middleware(BodyLimitMiddleware)
     app.add_middleware(
         OriginCheckMiddleware,
         allowed_origins=settings.cors_origin_list,
@@ -54,13 +72,17 @@ def create_app() -> FastAPI:
         },
         is_store_domain=is_store_domain,
     )
+    app.add_middleware(GlobalRateLimitMiddleware)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origin_list,
         allow_credentials=True,  # cookie-based auth (see plan §3)
         allow_methods=["*"],
         allow_headers=["*"],
+        expose_headers=["X-Request-ID", "Retry-After"],
     )
+    app.add_middleware(SecurityHeadersMiddleware)
+    app.add_middleware(RequestContextMiddleware)
     app.include_router(api_router, prefix=settings.api_v1_prefix)
     # Public media (product images). In production a CDN / object storage serves these instead.
     public_storage.root.mkdir(parents=True, exist_ok=True)

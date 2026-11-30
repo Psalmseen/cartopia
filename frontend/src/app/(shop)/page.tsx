@@ -1,4 +1,5 @@
 import { BadgePercent, MessageCircle, ShieldCheck, Wallet } from "lucide-react";
+import type { Metadata } from "next";
 import Link from "next/link";
 
 import { DepartmentStrip } from "@/components/market/department-strip";
@@ -29,6 +30,8 @@ const features = [
     body: "Your money is held until you confirm you've received your order.",
   },
 ];
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default function Home() {
   return (

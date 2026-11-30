@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { CheckCircle2, XCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 
 import { FormError } from "@/components/auth/form-error";
 import { Button } from "@/components/ui/button";
@@ -164,6 +164,7 @@ export function StoreDetailsForm({
       >
         <div className="border-input bg-surface focus-within:border-ring focus-within:ring-ring/30 flex items-stretch overflow-hidden rounded-md border focus-within:ring-2">
           <input
+            aria-label="Store link"
             className="h-11 min-w-0 flex-1 bg-transparent px-3 text-right text-base outline-none md:text-sm"
             {...form.register("slug", { onChange: () => setSlugTouched(true) })}
           />

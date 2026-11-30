@@ -39,8 +39,8 @@ async function Content({ params }: { params: Promise<{ store: string }> }) {
       products={
         items.length ? (
           <StoreProductGrid>
-            {items.map((p) => (
-              <ProductCard key={p.id} product={p} showStore={false} />
+            {items.map((p, i) => (
+              <ProductCard key={p.id} product={p} showStore={false} priority={i < 2} />
             ))}
           </StoreProductGrid>
         ) : (

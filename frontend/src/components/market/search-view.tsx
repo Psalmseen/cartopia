@@ -180,6 +180,8 @@ export function SearchView({
         </aside>
         <div className="flex flex-col gap-5">
           {error && <Alert tone="danger">{messageOf(error)}</Alert>}
+          {/* Product names are third-level headings; this sits between them and the title. */}
+          {(isPending || !!data?.items.length) && <h2 className="sr-only">Products</h2>}
           {isPending ? (
             <ProductGrid>
               {Array.from({ length: 8 }).map((_, i) => (
@@ -205,8 +207,8 @@ export function SearchView({
           ) : (
             <div className={isFetching ? "opacity-60 transition-opacity" : undefined}>
               <ProductGrid>
-                {data?.items.map((p) => (
-                  <ProductCard key={p.id} product={p} showStore={!fixedStore} />
+                {data?.items.map((p, i) => (
+                  <ProductCard key={p.id} product={p} showStore={!fixedStore} priority={i < 2} />
                 ))}
               </ProductGrid>
             </div>

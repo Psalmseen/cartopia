@@ -53,6 +53,8 @@
   --danger-soft: #fde8e8;
   --info: #1d4ed8;
   --info-soft: #e0ebff;
+  --danger-foreground: #ffffff;
+  --info-foreground: #ffffff;
 
   --radius: 0.75rem;
   --shadow-card: 0 1px 2px rgb(16 24 20 / 0.04), 0 4px 16px rgb(16 24 20 / 0.06);
@@ -86,6 +88,8 @@
     --danger-soft: #2d1010;
     --info: #93b4ff;
     --info-soft: #101c38;
+    --danger-foreground: #2d0a0a;
+    --info-foreground: #0a1330;
     --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 16px rgb(0 0 0 / 0.25);
   }
 }
@@ -118,6 +122,8 @@
   --danger-soft: #2d1010;
   --info: #93b4ff;
   --info-soft: #101c38;
+  --danger-foreground: #2d0a0a;
+  --info-foreground: #0a1330;
   --shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 16px rgb(0 0 0 / 0.25);
 }
 
@@ -151,6 +157,8 @@
   --color-danger-soft: var(--danger-soft);
   --color-info: var(--info);
   --color-info-soft: var(--info-soft);
+  --color-danger-foreground: var(--danger-foreground);
+  --color-info-foreground: var(--info-foreground);
 
   --radius-sm: calc(var(--radius) - 0.25rem);
   --radius-md: var(--radius);

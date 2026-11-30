@@ -3,11 +3,13 @@
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Header, HTTPException, Query, status
+from fastapi import APIRouter, Header, HTTPException, Query, Request, status
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
 from app.api.deps import OptionalUser, SessionDep
+from app.core.config import settings
+from app.core.rate_limit import limit_visitor
 from app.models import (
     Category,
     FulfilmentType,
@@ -94,6 +96,7 @@ async def category_detail(slug: str, session: SessionDep) -> CategoryPage:
 
 @router.get("/products", response_model=ProductSearchResult)
 async def list_products(
+    request: Request,
     session: SessionDep,
     user: OptionalUser,
     q: Annotated[str | None, Query(max_length=100)] = None,
@@ -115,6 +118,8 @@ async def list_products(
 ) -> ProductSearchResult:
     """Marketplace listing and search. Default order is personalised ("recommended") when the
     visitor has browsing history, otherwise by popularity; with `q` it's by relevance."""
+    if q:
+        await limit_visitor(request, "search", settings.search_rate_limit_per_minute)
     category_ids: list[UUID] = []
     if category:
         found, category_ids = await search_service.category_ids_for_slug(session, category)
@@ -144,9 +149,13 @@ async def list_products(
 
 @router.get("/search/suggest", response_model=list[Suggestion])
 async def suggest(
-    session: SessionDep, q: Annotated[str, Query(max_length=100)], store: str | None = None
+    request: Request,
+    session: SessionDep,
+    q: Annotated[str, Query(max_length=100)],
+    store: str | None = None,
 ) -> list[Suggestion]:
     """Autocomplete: products (typo-tolerant), categories and stores."""
+    await limit_visitor(request, "suggest", settings.search_rate_limit_per_minute)
     return await search_service.suggest(session, q, store)
 
 

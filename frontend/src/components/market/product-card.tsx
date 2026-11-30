@@ -14,11 +14,14 @@ export function ProductCard({
   product: p,
   className,
   showStore = true,
+  priority = false,
 }: {
   product: Card;
   className?: string;
   /** Hidden on a storefront, where every product is from the same store. */
   showStore?: boolean;
+  /** For the cards visible as the page opens: their photos load first, not lazily. */
+  priority?: boolean;
 }) {
   const discount =
     p.compare_at_price && p.compare_at_price > p.price_min
@@ -38,7 +41,8 @@ export function ProductCard({
           <img
             src={p.thumb_url}
             alt=""
-            loading="lazy"
+            loading={priority ? "eager" : "lazy"}
+            fetchPriority={priority ? "high" : "auto"}
             className="size-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
           />
         ) : (
@@ -46,12 +50,12 @@ export function ProductCard({
         )}
         <div className="absolute top-2 left-2 flex flex-col items-start gap-1">
           {discount >= 5 && (
-            <span className="bg-danger rounded px-1.5 py-0.5 text-[11px] font-bold text-white">
+            <span className="bg-danger text-danger-foreground rounded px-1.5 py-0.5 text-[11px] font-bold">
               -{discount}%
             </span>
           )}
           {p.fulfilment_type === "on_request" && (
-            <span className="bg-info inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-semibold text-white">
+            <span className="bg-info text-info-foreground inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-semibold">
               <Clock className="size-3" aria-hidden /> Pre-order
               {p.lead_time_days ? ` · ~${p.lead_time_days}d` : ""}
             </span>

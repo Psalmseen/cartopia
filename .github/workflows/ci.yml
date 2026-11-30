@@ -62,3 +62,41 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+
+  production: # the images and configuration used to deploy must build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Check the Compose and Caddy configuration
+        run: |
+          sed 's/=$/=ci-placeholder/' infra/.env.production.example > "$RUNNER_TEMP/env"
+          docker compose -f infra/compose.prod.yml --env-file "$RUNNER_TEMP/env" config -q
+          docker run --rm -e ROOT_DOMAIN=cartopia.test -e ACME_EMAIL=ci@cartopia.test \
+            -v "$PWD/infra/caddy/Caddyfile:/etc/caddy/Caddyfile:ro" \
+            caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+      - name: Build the API image
+        run: docker build --target prod -t cartopia-api backend
+      - name: Build the web image (without a running API)
+        run: |
+          docker build --target prod -t cartopia-web \
+            --build-arg NEXT_PUBLIC_API_URL=https://api.cartopia.ng \
+            --build-arg NEXT_PUBLIC_ROOT_DOMAIN=cartopia.ng frontend
+
+  dependencies: # known security problems in what we ship
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v7
+        with:
+          version: "0.10.11"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Python
+        working-directory: backend
+        run: |
+          uv export --frozen --no-dev --no-emit-project > "$RUNNER_TEMP/requirements.txt"
+          uvx pip-audit --disable-pip -r "$RUNNER_TEMP/requirements.txt"
+      - name: JavaScript
+        working-directory: frontend
+        run: npm audit --omit=dev --audit-level=high

@@ -19,6 +19,7 @@ export async function generateMetadata({
   return {
     title: p.title,
     description,
+    alternates: { canonical: `/products/${p.slug}` },
     openGraph: {
       title: `${p.title} · ${price}`,
       description,

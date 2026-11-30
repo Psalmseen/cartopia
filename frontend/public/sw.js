@@ -3,7 +3,7 @@
  * - Web Push: show notifications (grouped per chat), badge the app icon, open on tap
  * Full runtime caching (Serwist) arrives with the offline catalogue/inbox work.
  */
-const CACHE = "cartopia-shell-v2";
+const CACHE = "cartopia-shell-v3";
 const OFFLINE_URL = "/offline";
 const PRECACHE = [OFFLINE_URL, "/icons/icon-192.png", "/icons/badge-96.png"];
 
