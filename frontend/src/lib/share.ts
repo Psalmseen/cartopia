@@ -40,3 +40,40 @@ export async function fetchPicture(p: Shareable, format: ShareFormat): Promise<F
   if (!res.ok) throw new Error("Couldn't make the picture. Try again in a moment.");
   return new File([await res.blob()], `${p.slug}-${format}.jpg`, { type: "image/jpeg" });
 }
+
+/** Pictures sent together, and products listed in one message (WhatsApp takes about this many). */
+export const MAX_PICTURES = 10;
+export const MAX_LISTED = 30;
+
+const priceOf = (p: Shareable) => {
+  const prices = p.variants.filter((v) => v.is_active !== false).map((v) => v.price);
+  if (!prices.length) return "";
+  const low = Math.min(...prices);
+  return `${low !== Math.max(...prices) ? "from " : ""}${formatNaira(low)}`;
+};
+
+/** One message for several products: name, price and link each, easy to post to a group. */
+export function shareListText(products: Shareable[]): string {
+  return products
+    .slice(0, MAX_LISTED)
+    .map((p) => `${p.title}${priceOf(p) ? ` · ${priceOf(p)}` : ""}\n${shortLink(p)}`)
+    .join("\n\n");
+}
+
+export async function fetchPictures(products: Shareable[], format: ShareFormat): Promise<File[]> {
+  return Promise.all(products.slice(0, MAX_PICTURES).map((p) => fetchPicture(p, format)));
+}
+
+export const canShareAll = (files: File[]) =>
+  typeof navigator !== "undefined" && !!navigator.canShare?.({ files });
+
+/** Keeps the files on a device with no share menu (a computer). */
+export function saveFiles(files: File[]) {
+  for (const file of files) {
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(file);
+    link.download = file.name;
+    link.click();
+    URL.revokeObjectURL(link.href);
+  }
+}

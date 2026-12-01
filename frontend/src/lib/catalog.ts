@@ -1,6 +1,12 @@
 "use client";
 
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 
 import { api, apiUrl, refreshSession, type Schemas } from "@/lib/api/client";
 import { ApiError, unwrap } from "@/lib/api/errors";
@@ -43,6 +49,23 @@ export function useSellerProduct(id: string) {
       unwrap(
         api.GET("/api/v1/seller/products/{product_id}", { params: { path: { product_id: id } } }),
       ),
+  });
+}
+
+/** Several of the seller's products by id, sharing the cache with each product's own page. */
+export function useSellerProductsById(ids: string[]) {
+  return useQueries({
+    queries: ids.map((id) => ({
+      queryKey: productKey(id),
+      queryFn: () =>
+        unwrap(
+          api.GET("/api/v1/seller/products/{product_id}", { params: { path: { product_id: id } } }),
+        ),
+    })),
+    combine: (results) => ({
+      products: results.flatMap((r) => (r.data ? [r.data] : [])),
+      loading: results.some((r) => r.isPending),
+    }),
   });
 }
 

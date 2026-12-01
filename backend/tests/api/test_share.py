@@ -102,6 +102,15 @@ async def test_short_links_find_their_product(client: AsyncClient, product: dict
     assert (await client.get(f"{API}/products/short/{code}")).status_code == 404
 
 
+async def test_the_seller_list_carries_the_short_code_for_bulk_sharing(
+    client: AsyncClient, product: dict
+) -> None:
+    listed = (await client.get(f"{API}/seller/products")).json()["items"]
+    assert [(p["slug"], p["short_code"]) for p in listed] == [
+        (product["slug"], product["short_code"])
+    ]
+
+
 async def test_every_product_gets_its_own_code(client: AsyncClient) -> None:
     await make_seller(client)
     for n in range(5):

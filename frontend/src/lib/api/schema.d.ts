@@ -5371,6 +5371,8 @@ export interface components {
             title: string;
             /** Slug */
             slug: string;
+            /** Short Code */
+            short_code: string;
             status: components["schemas"]["ProductStatus"];
             fulfilment_type: components["schemas"]["FulfilmentType"];
             /** Is Negotiable */

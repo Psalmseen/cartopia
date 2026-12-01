@@ -1,10 +1,11 @@
 "use client";
 
-import { ImageOff, Images, PackagePlus, Plus, Search, Tags } from "lucide-react";
+import { ImageOff, Images, PackagePlus, Plus, Search, Share2, Tags } from "lucide-react";
 import Link from "next/link";
 import { useDeferredValue, useState } from "react";
 
 import { BulkPriceDialog } from "@/components/seller/products/bulk-price-dialog";
+import { BulkShareDialog } from "@/components/seller/products/bulk-share-dialog";
 import { StatusBadge, TypeBadges } from "@/components/seller/products/product-badges";
 import { QuickEditDialog } from "@/components/seller/products/quick-edit-dialog";
 import { Alert } from "@/components/ui/alert";
@@ -32,6 +33,7 @@ export default function SellerProductsPage() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [editing, setEditing] = useState<ProductListItem | null>(null);
   const [bulkOpen, setBulkOpen] = useState(false);
+  const [sharing, setSharing] = useState(false);
 
   const items = data?.items ?? [];
   const counts = data?.counts;
@@ -106,6 +108,9 @@ export default function SellerProductsPage() {
           <span className="text-primary-soft-foreground font-medium">{selected.size} selected</span>
           <Button size="sm" onClick={() => setBulkOpen(true)}>
             <Tags aria-hidden /> Change prices
+          </Button>
+          <Button size="sm" variant="secondary" onClick={() => setSharing(true)}>
+            <Share2 aria-hidden /> Share
           </Button>
           <Button
             size="sm"
@@ -202,6 +207,12 @@ export default function SellerProductsPage() {
         </Card>
       )}
 
+      {sharing && (
+        <BulkShareDialog
+          productIds={selectedItems.map((p) => p.id)}
+          onClose={() => setSharing(false)}
+        />
+      )}
       {editing && <QuickEditDialog product={editing} onClose={() => setEditing(null)} />}
       {bulkOpen && (
         <BulkPriceDialog

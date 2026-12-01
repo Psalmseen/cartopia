@@ -250,6 +250,7 @@ def list_item(p: Product) -> ProductListItem:
         id=p.id,
         title=p.title,
         slug=p.slug,
+        short_code=p.short_code,
         status=p.status,
         fulfilment_type=p.fulfilment_type,
         is_negotiable=p.is_negotiable,

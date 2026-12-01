@@ -191,6 +191,7 @@ class ProductListItem(BaseModel):
     id: UUID
     title: str
     slug: str
+    short_code: str
     status: ProductStatus
     fulfilment_type: FulfilmentType
     is_negotiable: bool
