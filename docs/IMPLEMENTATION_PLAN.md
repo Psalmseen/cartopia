@@ -572,7 +572,7 @@ Phase 5 can run alongside Phases 2–4. Phase 7 needs Phases 5 and 6. Phase 12 n
 | Step | What | State |
 |---|---|---|
 | 1. Size ranges | "38-42" or "S-XL" makes separate sizes; ready-made sets; fill price and stock for all, or per size or colour; over 100 combinations is refused instead of silently cut | Built |
-| 2. Quick add | Several photos at once, shared settings, pasted vendor message fills price, sizes and colours; Android "share to Cartopia"; saves drafts, then publish all | Not built |
+| 2. Quick add | "Add from photos": up to 30 products at once, one per photo (up to 10 photos can be merged into one), shared settings, a pasted vendor message fills name, price, sizes and colours (never published as written), a starter description, photos shrunk before upload; saves drafts, then publish all. Android "share to Cartopia" for the installed app | Built; sharing from WhatsApp not tried on a phone |
 | 3. Sharing | Status-sized share image with price, short link and QR code; small link preview image; product preview details allowed past the test site password | Not built |
 | Later | Suggested title and category from a photo (paid service) | Not decided |
 

@@ -100,29 +100,31 @@ export function useDeleteProduct() {
   });
 }
 
+export async function uploadProductImage(id: string, file: File): Promise<Product> {
+  const form = new FormData();
+  form.append("file", file);
+  const send = () =>
+    fetch(apiUrl(`/api/v1/seller/products/${id}/images`), {
+      method: "POST",
+      body: form,
+      credentials: "include",
+    });
+  let res: Response;
+  try {
+    res = await send();
+    if (res.status === 401 && (await refreshSession())) res = await send();
+  } catch {
+    throw new ApiError(0, { detail: "Upload failed. Check your connection and try again." });
+  }
+  const body = await res.json().catch(() => undefined);
+  if (!res.ok) throw new ApiError(res.status, body);
+  return body as Product;
+}
+
 export function useUploadProductImage(id: string) {
   const update = useProductCache();
   return useMutation({
-    mutationFn: async (file: File) => {
-      const form = new FormData();
-      form.append("file", file);
-      const send = () =>
-        fetch(apiUrl(`/api/v1/seller/products/${id}/images`), {
-          method: "POST",
-          body: form,
-          credentials: "include",
-        });
-      let res: Response;
-      try {
-        res = await send();
-        if (res.status === 401 && (await refreshSession())) res = await send();
-      } catch {
-        throw new ApiError(0, { detail: "Upload failed. Check your connection and try again." });
-      }
-      const body = await res.json().catch(() => undefined);
-      if (!res.ok) throw new ApiError(res.status, body);
-      return body as Product;
-    },
+    mutationFn: (file: File) => uploadProductImage(id, file),
     onSuccess: update,
   });
 }
