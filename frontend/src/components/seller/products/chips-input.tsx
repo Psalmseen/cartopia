@@ -10,16 +10,20 @@ export function ChipsInput({
   placeholder,
   label,
   max = 30,
+  onTyped,
 }: {
   values: string[];
   onChange: (values: string[]) => void;
   placeholder?: string;
   label: string;
   max?: number;
+  /** May handle what was typed itself (e.g. a range): return true to skip adding one chip. */
+  onTyped?: (text: string) => boolean;
 }) {
   const [draft, setDraft] = useState("");
   const add = (raw: string) => {
     const v = raw.trim().replace(/\s+/g, " ").slice(0, 30);
+    if (v && onTyped?.(v)) return setDraft("");
     if (v && values.length < max && !values.some((x) => x.toLowerCase() === v.toLowerCase())) {
       onChange([...values, v]);
     }

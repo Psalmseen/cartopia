@@ -567,6 +567,15 @@ Phase 5 can run alongside Phases 2–4. Phase 7 needs Phases 5 and 6. Phase 12 n
 | Open pages | Reports, returns and orders refresh when their notification arrives |
 | Passwords | A show/hide button; hidden by default |
 
+### Selling from WhatsApp and social media (agreed 2026-12-01)
+
+| Step | What | State |
+|---|---|---|
+| 1. Size ranges | "38-42" or "S-XL" makes separate sizes; ready-made sets; fill price and stock for all, or per size or colour; over 100 combinations is refused instead of silently cut | Built |
+| 2. Quick add | Several photos at once, shared settings, pasted vendor message fills price, sizes and colours; Android "share to Cartopia"; saves drafts, then publish all | Not built |
+| 3. Sharing | Status-sized share image with price, short link and QR code; small link preview image; product preview details allowed past the test site password | Not built |
+| Later | Suggested title and category from a photo (paid service) | Not decided |
+
 ---
 
 ## 12. Future (post-v1) ideas

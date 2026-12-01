@@ -2,6 +2,17 @@ import { z } from "@/lib/zod";
 
 import type { Product, ProductInput } from "@/lib/catalog";
 
+/** The API's limit on combinations of option values. */
+export const MAX_VARIANTS = 100;
+
+type Options = { name: string; values: string[] }[];
+
+/** How many variants the options make (those still being filled in don't count). */
+export const combinationCount = (options: Options) =>
+  options
+    .filter((o) => o.name.trim() && o.values.length)
+    .reduce((total, o) => total * o.values.length, 1);
+
 /** Client-side mirror of app/schemas/product.py for instant feedback. */
 export const variantSchema = z.object({
   id: z.string().optional(),
@@ -38,6 +49,12 @@ export const productSchema = z
     variants: z.array(variantSchema).min(1),
   })
   .superRefine((v, ctx) => {
+    if (combinationCount(v.options) > MAX_VARIANTS)
+      ctx.addIssue({
+        code: "custom",
+        path: ["options"],
+        message: `Remove some values: the limit is ${MAX_VARIANTS} combinations`,
+      });
     if (v.fulfilment_type === "on_request") {
       const n = Number(v.lead_time_days);
       if (!Number.isInteger(n) || n < 1 || n > 60)
@@ -180,10 +197,30 @@ export function regenerateVariants(
   }
   const existing = new Map(current.map((row) => [key(row.option_values, names), row]));
   const defaultPrice = current.find((r) => r.price != null)?.price ?? null;
-  return combos.slice(0, 100).map((combo) => {
+  return combos.slice(0, MAX_VARIANTS).map((combo) => {
     const match = existing.get(key(combo, names));
     return match ? { ...match, option_values: combo } : emptyVariant(combo, defaultPrice);
   });
+}
+
+export type BulkFill = Partial<
+  Pick<
+    VariantRow,
+    "price" | "compare_at_price" | "min_offer_price" | "stock_quantity" | "is_active"
+  >
+>;
+
+/** Which variants a bulk change covers: all, or those with one option value (e.g. size 40). */
+export const inScope = (row: VariantRow, only?: { option: string; value: string }) =>
+  !only || row.option_values[only.option] === only.value;
+
+/** Sets the given fields on every variant in scope; fields left out stay as they are. */
+export function fillVariants(
+  rows: VariantRow[],
+  changes: BulkFill,
+  only?: { option: string; value: string },
+): VariantRow[] {
+  return rows.map((row) => (inScope(row, only) ? { ...row, ...changes } : row));
 }
 
 export const variantLabel = (
