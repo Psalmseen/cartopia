@@ -14044,6 +14044,10 @@
             "type": "string",
             "title": "Slug"
           },
+          "short_code": {
+            "type": "string",
+            "title": "Short Code"
+          },
           "status": {
             "$ref": "#/components/schemas/ProductStatus"
           },
@@ -14102,6 +14106,7 @@
           "id",
           "title",
           "slug",
+          "short_code",
           "status",
           "fulfilment_type",
           "is_negotiable",

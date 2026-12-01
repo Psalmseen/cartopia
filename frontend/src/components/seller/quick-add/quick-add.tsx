@@ -5,6 +5,7 @@ import { ArrowLeft, Check, ImagePlus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { BulkShareDialog } from "@/components/seller/products/bulk-share-dialog";
 import { ShareDialog } from "@/components/seller/products/share-dialog";
 import { SharedDetails } from "@/components/seller/quick-add/shared-details";
 import { Alert } from "@/components/ui/alert";
@@ -55,6 +56,7 @@ export function QuickAdd() {
   const input = useRef<HTMLInputElement>(null);
   const nextId = () => ++ids.current;
   const [sharing, setSharing] = useState<string | null>(null);
+  const [sharingAll, setSharingAll] = useState(false);
 
   const addPhotos = useCallback((files: File[]) => {
     setItems((current) => {
@@ -406,6 +408,11 @@ export function QuickAdd() {
               </>
             ) : (
               <>
+                {items.filter((i) => i.live).length > 1 && (
+                  <Button variant="secondary" onClick={() => setSharingAll(true)}>
+                    Share all
+                  </Button>
+                )}
                 <Button variant="ghost" onClick={startAgain}>
                   Add more products
                 </Button>
@@ -418,6 +425,12 @@ export function QuickAdd() {
         </>
       )}
       {sharing && <ShareDialog productId={sharing} onClose={() => setSharing(null)} />}
+      {sharingAll && (
+        <BulkShareDialog
+          productIds={items.flatMap((i) => (i.live && i.productId ? [i.productId] : []))}
+          onClose={() => setSharingAll(false)}
+        />
+      )}
     </div>
   );
 }
