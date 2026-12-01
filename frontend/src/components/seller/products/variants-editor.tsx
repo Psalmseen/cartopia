@@ -1,15 +1,26 @@
 "use client";
 
 import { Plus, Trash2 } from "lucide-react";
+import { useState } from "react";
 import { Controller, useFormContext, useWatch } from "react-hook-form";
 
+import { BulkFillPanel } from "@/components/seller/products/bulk-fill";
 import { ChipsInput } from "@/components/seller/products/chips-input";
 import { FeeHint } from "@/components/seller/products/fee-hint";
+import { SizeHelpers } from "@/components/seller/products/size-helpers";
+import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
-import { regenerateVariants, variantLabel, type ProductFormValues } from "@/lib/product-form";
+import {
+  combinationCount,
+  MAX_VARIANTS,
+  regenerateVariants,
+  variantLabel,
+  type ProductFormValues,
+} from "@/lib/product-form";
+import { addValues, expandRange, isSizeOption, MAX_VALUES } from "@/lib/size-ranges";
 import { cn } from "@/lib/utils";
 
 const SUGGESTED = ["Size", "Colour", "Material", "Storage", "Length"];
@@ -30,40 +41,92 @@ export function VariantsEditor() {
 
   const unusedName =
     SUGGESTED.find((s) => !options.some((o) => o.name.toLowerCase() === s.toLowerCase())) ?? "";
+  const combinations = combinationCount(options);
+
+  // What the last quick add did, with a way back if "38-42" was meant as one size.
+  const [added, setAdded] = useState<{
+    option: number;
+    message: string;
+    typed?: string;
+    before: string[];
+  } | null>(null);
+
+  const setValues = (i: number, values: string[]) =>
+    setOptions(options.map((o, j) => (j === i ? { ...o, values } : o)));
+
+  const addSizes = (i: number, sizes: string[], typed?: string) => {
+    const before = options[i].values;
+    const { values, dropped } = addValues(before, sizes);
+    setValues(i, values);
+    const count = values.length - before.length;
+    const message = `Added ${count} ${count === 1 ? "size" : "sizes"}${typed ? ` from “${typed}”` : ""}.`;
+    const full = dropped ? ` ${dropped} didn't fit: the limit is ${MAX_VALUES}.` : "";
+    setAdded({ option: i, message: message + full, typed, before });
+  };
 
   return (
     <div className="flex flex-col gap-5">
       {/* Options */}
       <div className="flex flex-col gap-3">
         {options.map((opt, i) => (
-          <div
-            key={i}
-            className="border-border grid gap-2 rounded-md border p-3 sm:grid-cols-[10rem_1fr_auto]"
-          >
-            <Input
-              aria-label={`Option ${i + 1} name`}
-              placeholder="e.g. Size"
-              value={opt.name}
-              onChange={(e) =>
-                setOptions(options.map((o, j) => (j === i ? { ...o, name: e.target.value } : o)))
-              }
-            />
-            <ChipsInput
-              label={`${opt.name || "Option"} values`}
-              placeholder="Type a value, press Enter"
-              values={opt.values}
-              onChange={(values) =>
-                setOptions(options.map((o, j) => (j === i ? { ...o, values } : o)))
-              }
-            />
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label={`Remove option ${opt.name || i + 1}`}
-              onClick={() => setOptions(options.filter((_, j) => j !== i))}
-            >
-              <Trash2 />
-            </Button>
+          <div key={i} className="border-border flex flex-col gap-2 rounded-md border p-3">
+            <div className="grid gap-2 sm:grid-cols-[10rem_1fr_auto]">
+              <Input
+                aria-label={`Option ${i + 1} name`}
+                placeholder="e.g. Size"
+                value={opt.name}
+                onChange={(e) =>
+                  setOptions(options.map((o, j) => (j === i ? { ...o, name: e.target.value } : o)))
+                }
+              />
+              <ChipsInput
+                label={`${opt.name || "Option"} values`}
+                placeholder={
+                  isSizeOption(opt.name)
+                    ? "Type a size or a range like 38-42"
+                    : "Type a value, press Enter"
+                }
+                values={opt.values}
+                onChange={(values) => {
+                  setAdded(null);
+                  setValues(i, values);
+                }}
+                onTyped={(text) => {
+                  const sizes = isSizeOption(opt.name) ? expandRange(text) : null;
+                  if (sizes) addSizes(i, sizes, text);
+                  return !!sizes;
+                }}
+              />
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={`Remove option ${opt.name || i + 1}`}
+                onClick={() => {
+                  setAdded(null);
+                  setOptions(options.filter((_, j) => j !== i));
+                }}
+              >
+                <Trash2 />
+              </Button>
+            </div>
+            {isSizeOption(opt.name) && <SizeHelpers onAdd={(sizes) => addSizes(i, sizes)} />}
+            {added?.option === i && (
+              <p className="text-muted text-xs" role="status">
+                {added.message}{" "}
+                {added.typed && (
+                  <button
+                    type="button"
+                    className="text-primary font-medium underline"
+                    onClick={() => {
+                      setValues(i, addValues(added.before, [added.typed!]).values);
+                      setAdded(null);
+                    }}
+                  >
+                    Keep “{added.typed}” as one size
+                  </button>
+                )}
+              </p>
+            )}
           </div>
         ))}
         {options.length < 3 && (
@@ -79,7 +142,16 @@ export function VariantsEditor() {
         )}
       </div>
 
+      {combinations > MAX_VARIANTS && (
+        <Alert tone="danger" title="Too many combinations">
+          These options make {combinations}; the limit is {MAX_VARIANTS}. Remove some values, or
+          split this into two products.
+        </Alert>
+      )}
+
       <FeeHint />
+
+      {variants.length > 1 && <BulkFillPanel />}
 
       {/* Variant rows */}
       <div className="border-border overflow-x-auto rounded-md border">
