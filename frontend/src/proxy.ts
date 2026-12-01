@@ -132,6 +132,22 @@ export async function proxy(request: NextRequest) {
   if (SAME_ORIGIN_API && (pathname.startsWith("/api/v1/") || pathname.startsWith("/media/"))) {
     return forwardToApi(request);
   }
+  // A short link from a share picture or a message: /p/ab12cd → the product page.
+  const short = /^\/p\/([a-z0-9]{4,8})$/i.exec(pathname);
+  if (short) {
+    const res = await fetch(`${API_URL}/api/v1/products/short/${short[1]}`, {
+      cache: "no-store",
+      headers: withGatewaySecret(),
+    }).catch(() => null);
+    if (res?.ok) {
+      const { slug } = (await res.json()) as { slug: string };
+      return NextResponse.redirect(
+        new URL(`/products/${encodeURIComponent(slug)}`, request.url),
+        307,
+      );
+    }
+    if (res && res.status !== 404) return plain("Please try this link again in a moment.", 503);
+  }
   // On the marketplace host, send internal storefront paths to the store's own address.
   const [, section, slug, ...rest] = pathname.split("/");
   if (section === "s" && slug && isStoreSlug(slug)) {

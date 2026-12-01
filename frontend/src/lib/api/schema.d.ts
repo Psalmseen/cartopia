@@ -755,6 +755,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/products/short/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Short Link
+         * @description Which product a short link (cartopia.ng/p/abc123) points to.
+         */
+        get: operations["short_link_api_v1_products_short__code__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/{slug}/share-image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Share Picture
+         * @description A picture of the product to share: tall for a WhatsApp Status, square, or the small
+         *     preview shown under a pasted link. Drawn once, then served from storage.
+         */
+        get: operations["share_picture_api_v1_products__slug__share_image_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/products/{slug}": {
         parameters: {
             query?: never;
@@ -5364,6 +5405,8 @@ export interface components {
             title: string;
             /** Slug */
             slug: string;
+            /** Short Code */
+            short_code: string;
             /** Description */
             description: string;
             /** Brand */
@@ -5508,6 +5551,8 @@ export interface components {
             title: string;
             /** Slug */
             slug: string;
+            /** Short Code */
+            short_code: string;
             /** Description */
             description: string;
             /** Brand */
@@ -6763,6 +6808,11 @@ export interface components {
             street: string;
             /** Note */
             note?: string | null;
+        };
+        /** ShortLinkOut */
+        ShortLinkOut: {
+            /** Slug */
+            slug: string;
         };
         /** SitemapOut */
         SitemapOut: {
@@ -8452,6 +8502,68 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["Suggestion"][];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    short_link_api_v1_products_short__code__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShortLinkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    share_picture_api_v1_products__slug__share_image_get: {
+        parameters: {
+            query?: {
+                format?: "story" | "square" | "link";
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

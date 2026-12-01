@@ -573,7 +573,7 @@ Phase 5 can run alongside Phases 2–4. Phase 7 needs Phases 5 and 6. Phase 12 n
 |---|---|---|
 | 1. Size ranges | "38-42" or "S-XL" makes separate sizes; ready-made sets; fill price and stock for all, or per size or colour; over 100 combinations is refused instead of silently cut | Built |
 | 2. Quick add | "Add from photos": up to 30 products at once, one per photo (up to 10 photos can be merged into one), shared settings, a pasted vendor message fills name, price, sizes and colours (never published as written), a starter description, photos shrunk before upload; saves drafts, then publish all. Android "share to Cartopia" for the installed app | Built; sharing from WhatsApp not tried on a phone |
-| 3. Sharing | Status-sized share image with price, short link and QR code; small link preview image; product preview details allowed past the test site password | Not built |
+| 3. Sharing | Seller's **Share** (also offered right after publishing, and for live items in quick add): a tall Status picture or a square one with the product, price, store, short link `/p/abc123` and a QR code, sent through the phone's share menu, with copy link and a text-Status link. Each product has a 6-letter short code. The product page's link preview uses a 1200×630 picture under 250 KB. Link-preview crawlers (WhatsApp, Facebook and similar) may read product pages through the test site's password | Built; not tried on real WhatsApp or phones |
 | Later | Suggested title and category from a photo (paid service) | Not decided |
 
 ---

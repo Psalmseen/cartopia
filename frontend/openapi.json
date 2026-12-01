@@ -2252,6 +2252,100 @@
         }
       }
     },
+    "/api/v1/products/short/{code}": {
+      "get": {
+        "tags": [
+          "catalogue"
+        ],
+        "summary": "Short Link",
+        "description": "Which product a short link (cartopia.ng/p/abc123) points to.",
+        "operationId": "short_link_api_v1_products_short__code__get",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Code"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShortLinkOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/products/{slug}/share-image": {
+      "get": {
+        "tags": [
+          "catalogue"
+        ],
+        "summary": "Share Picture",
+        "description": "A picture of the product to share: tall for a WhatsApp Status, square, or the small\npreview shown under a pasted link. Drawn once, then served from storage.",
+        "operationId": "share_picture_api_v1_products__slug__share_image_get",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "story",
+                "square",
+                "link"
+              ],
+              "type": "string",
+              "default": "story",
+              "title": "Format"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/products/{slug}": {
       "get": {
         "tags": [
@@ -14035,6 +14129,10 @@
             "type": "string",
             "title": "Slug"
           },
+          "short_code": {
+            "type": "string",
+            "title": "Short Code"
+          },
           "description": {
             "type": "string",
             "title": "Description"
@@ -14148,6 +14246,7 @@
           "id",
           "title",
           "slug",
+          "short_code",
           "description",
           "brand",
           "condition",
@@ -14397,6 +14496,10 @@
             "type": "string",
             "title": "Slug"
           },
+          "short_code": {
+            "type": "string",
+            "title": "Short Code"
+          },
           "description": {
             "type": "string",
             "title": "Description"
@@ -14489,6 +14592,7 @@
           "id",
           "title",
           "slug",
+          "short_code",
           "description",
           "brand",
           "condition",
@@ -18116,6 +18220,19 @@
           "street"
         ],
         "title": "ShippingAddress"
+      },
+      "ShortLinkOut": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug"
+        ],
+        "title": "ShortLinkOut"
       },
       "SitemapOut": {
         "properties": {

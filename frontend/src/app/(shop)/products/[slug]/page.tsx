@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { ProductDetail, ProductDetailSkeleton } from "@/components/market/product-detail";
+import { SAME_ORIGIN_API } from "@/lib/env";
 import { formatNaira } from "@/lib/money";
 import { getProduct } from "@/lib/product-data";
 
@@ -24,8 +25,17 @@ export async function generateMetadata({
       title: `${p.title} · ${price}`,
       description,
       type: "website",
+      url: `/products/${p.slug}`,
+      // The picture drawn for sharing: product, price and store, small enough for WhatsApp.
       images: p.images[0]
-        ? [{ url: p.images[0].url, width: p.images[0].width, height: p.images[0].height }]
+        ? [
+            {
+              url: `${SAME_ORIGIN_API ? "" : (process.env.NEXT_PUBLIC_API_URL ?? "")}/api/v1/products/${encodeURIComponent(p.slug)}/share-image?format=link`,
+              width: 1200,
+              height: 630,
+              alt: p.title,
+            },
+          ]
         : [],
     },
     twitter: { card: "summary_large_image" },

@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowLeft, Archive, Eye, EyeOff, PackageCheck, Store, Trash2 } from "lucide-react";
+import { Archive, ArrowLeft, Eye, EyeOff, PackageCheck, Share2, Store, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -11,6 +11,7 @@ import { FormError } from "@/components/auth/form-error";
 import { CategorySelect } from "@/components/seller/products/category-select";
 import { ChipsInput } from "@/components/seller/products/chips-input";
 import { ImageManager } from "@/components/seller/products/image-manager";
+import { ShareDialog } from "@/components/seller/products/share-dialog";
 import { StatusBadge } from "@/components/seller/products/product-badges";
 import { LeadTimeField, VariantsEditor } from "@/components/seller/products/variants-editor";
 import { Alert } from "@/components/ui/alert";
@@ -297,6 +298,7 @@ function StatusPanel({ product, dirty }: { product: Product; dirty: boolean }) {
   const del = useDeleteProduct();
   const router = useRouter();
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const blockers = product.publish_blockers;
   const unverified = blockers.some((b) => b.includes("verified"));
 
@@ -310,6 +312,9 @@ function StatusPanel({ product, dirty }: { product: Product; dirty: boolean }) {
             <p className="flex-1 text-sm">
               <strong>Live.</strong> Buyers can find this product.
             </p>
+            <Button size="sm" onClick={() => setSharing(true)}>
+              <Share2 aria-hidden /> Share
+            </Button>
             <Button
               variant="secondary"
               size="sm"
@@ -340,7 +345,7 @@ function StatusPanel({ product, dirty }: { product: Product; dirty: boolean }) {
                 size="sm"
                 disabled={blockers.length > 0 || dirty}
                 loading={action.isPending}
-                onClick={() => action.mutate("publish")}
+                onClick={() => action.mutate("publish", { onSuccess: () => setSharing(true) })}
               >
                 <Eye aria-hidden /> Publish
               </Button>
@@ -363,6 +368,7 @@ function StatusPanel({ product, dirty }: { product: Product; dirty: boolean }) {
           </div>
         )}
       </CardContent>
+      {sharing && <ShareDialog productId={product.id} onClose={() => setSharing(false)} />}
       <Dialog
         open={confirmDelete}
         onClose={() => setConfirmDelete(false)}

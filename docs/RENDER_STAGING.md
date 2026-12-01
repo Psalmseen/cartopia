@@ -37,6 +37,10 @@ except the web app, apart from health checks and Paystack's signed payment repor
 - Free allowances are shared and limited (instance hours, bandwidth, build minutes). Don't keep
   the site awake around the clock: it uses up the month's hours.
 - Redis forgets everything on a restart; queued notifications can be lost.
+- **Link previews:** WhatsApp, Facebook and similar crawlers are let past the team password for
+  product pages, short links and share pictures only, so a pasted product link shows a preview.
+  Anyone can fake the crawler name, so the product titles, prices and photos on a test site are
+  readable by a determined stranger who has the link.
 - Rate limits trust the visitor address the host reports, which is fine for a password-protected
   test and not for a public site.
 

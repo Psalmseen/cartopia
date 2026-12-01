@@ -166,6 +166,7 @@ class ProductOut(BaseModel):
     id: UUID
     title: str
     slug: str
+    short_code: str
     description: str
     brand: str | None
     condition: ProductCondition
@@ -270,6 +271,7 @@ class PublicProductOut(BaseModel):
     id: UUID
     title: str
     slug: str
+    short_code: str
     description: str
     brand: str | None
     condition: ProductCondition
@@ -285,3 +287,7 @@ class PublicProductOut(BaseModel):
     rating_avg: float | None
     rating_count: int
     seller: PublicSeller
+
+
+class ShortLinkOut(BaseModel):
+    slug: str

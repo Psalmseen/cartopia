@@ -12,6 +12,22 @@ const THIRTY_DAYS = 30 * 24 * 60 * 60;
 // Browsers fetch the manifest without cookies; the health check comes from the host.
 const ALWAYS_OPEN = new Set(["/healthz", "/manifest.webmanifest"]);
 
+/** Link previews: WhatsApp, Facebook and the like open a shared product link without the team
+ *  password, so without this a pasted link would show nothing. Only the product page, its short
+ *  link and its share picture are opened, and only to these crawlers. */
+const PREVIEW_BOTS =
+  /whatsapp|facebookexternalhit|facebot|twitterbot|telegrambot|linkedinbot|slackbot|discordbot/i;
+const PREVIEW_PATHS = [
+  /^\/products\/[^/]+$/,
+  /^\/p\/[a-z0-9]+$/i,
+  /^\/api\/v1\/products\/[^/]+\/share-image$/,
+  /^\/api\/v1\/products\/short\/[a-z0-9]+$/i,
+];
+const isPreview = (request: Request, pathname: string) =>
+  (request.method === "GET" || request.method === "HEAD") &&
+  PREVIEW_BOTS.test(request.headers.get("user-agent") ?? "") &&
+  PREVIEW_PATHS.some((pattern) => pattern.test(pathname));
+
 /** Product photos have unguessable names, and a seller's own domain loads them from the main
  *  address without its cookie. Private files are under /api and stay behind the gate. */
 const isPublicPhoto = (request: Request, pathname: string) =>
@@ -126,6 +142,7 @@ export async function siteGate(
   const { pathname, search } = new URL(request.url);
   if (pathname === "/robots.txt") return text("User-agent: *\nDisallow: /\n");
   if (ALWAYS_OPEN.has(pathname) || isPublicPhoto(request, pathname)) return null;
+  if (isPreview(request, pathname)) return null;
   if (pathname === GATE_PATH && request.method === "POST") return enter(request, password, root);
   if (same(cookie(request, GATE_COOKIE), gateToken(password))) return null;
   if (pathname.startsWith("/api/") || pathname.startsWith("/media/")) {
