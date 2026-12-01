@@ -27,12 +27,20 @@ export function Dialog({
     if (!el) return;
     if (open && !el.open) el.showModal();
     if (!open && el.open) el.close();
+    // Leaving the page keeps it around, hidden. A modal left open there would go on blocking
+    // every click and key press on the next page, so close it on the way out.
+    return () => {
+      if (el.open) el.close();
+    };
   }, [open]);
 
   return (
     <dialog
       ref={ref}
-      onClose={onClose}
+      // The close event arrives later: ignore it if the dialog has been opened again since.
+      onClose={() => {
+        if (!ref.current?.open) onClose();
+      }}
       onClick={(e) => e.target === ref.current && onClose()}
       className={cn(
         "border-border bg-surface text-foreground shadow-card m-auto w-[calc(100%-2rem)] max-w-lg rounded-lg border p-0 backdrop:bg-black/50",

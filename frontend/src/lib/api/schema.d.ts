@@ -4106,6 +4106,8 @@ export interface components {
             /** Title */
             title: string;
             product: components["schemas"]["CardProduct"];
+            /** Variant Id */
+            variant_id?: string | null;
             /** Variant Label */
             variant_label: string;
             /** Quantity */
@@ -4120,6 +4122,17 @@ export interface components {
              * @description Offered or quoted unit price
              */
             unit_price?: number | null;
+            /**
+             * Offered Price
+             * @description Request: the unit price the buyer proposed
+             */
+            offered_price?: number | null;
+            /**
+             * Can Offer
+             * @description Quote: the buyer may still offer less
+             * @default false
+             */
+            can_offer: boolean;
             /**
              * From Seller
              * @default false
@@ -5843,6 +5856,11 @@ export interface components {
             instalments: boolean;
             /** Note */
             note?: string | null;
+            /**
+             * Offered Price
+             * @description Negotiable pre-orders: your price per unit, in kobo
+             */
+            offered_price?: number | null;
         };
         /** ResetPasswordIn */
         ResetPasswordIn: {

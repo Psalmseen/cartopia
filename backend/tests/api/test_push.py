@@ -126,6 +126,7 @@ async def test_seller_receives_encrypted_push_for_new_message(
 
     [request] = push_service["received"]
     assert request["headers"]["authorization"].startswith("vapid t=")
+    assert request["headers"]["urgency"] == "high"  # wakes a dozing phone
     payload = browser.decrypt(request["body"])
     assert payload == {
         "title": "Ada O.",

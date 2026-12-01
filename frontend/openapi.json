@@ -10839,6 +10839,18 @@
           "product": {
             "$ref": "#/components/schemas/CardProduct"
           },
+          "variant_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Variant Id"
+          },
           "variant_label": {
             "type": "string",
             "title": "Variant Label"
@@ -10870,6 +10882,24 @@
             ],
             "title": "Unit Price",
             "description": "Offered or quoted unit price"
+          },
+          "offered_price": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Offered Price",
+            "description": "Request: the unit price the buyer proposed"
+          },
+          "can_offer": {
+            "type": "boolean",
+            "title": "Can Offer",
+            "description": "Quote: the buyer may still offer less",
+            "default": false
           },
           "from_seller": {
             "type": "boolean",
@@ -15338,6 +15368,20 @@
               }
             ],
             "title": "Note"
+          },
+          "offered_price": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100000000000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Offered Price",
+            "description": "Negotiable pre-orders: your price per unit, in kobo"
           }
         },
         "type": "object",

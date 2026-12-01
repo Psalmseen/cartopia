@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { PasswordInput } from "@/components/ui/password-input";
 import { z } from "@/lib/zod";
 
 import { FormError } from "@/components/auth/form-error";
@@ -74,7 +75,7 @@ export function RegisterForm({
         error={errors.password?.message}
         hint="At least 8 characters, with a letter and a number"
       >
-        <Input type="password" autoComplete="new-password" {...form.register("password")} />
+        <PasswordInput autoComplete="new-password" {...form.register("password")} />
       </Field>
       <Button type="submit" size="lg" block loading={register.isPending}>
         {submitLabel}

@@ -10,7 +10,7 @@ import { Input, Select, Textarea } from "@/components/ui/input";
 import { MoneyInput } from "@/components/ui/money-input";
 import { messageOf } from "@/lib/api/errors";
 import { useSellerProducts } from "@/lib/catalog";
-import { useDealAction, type DealCard } from "@/lib/deals";
+import { useDealAction, useStartDeal, type DealCard } from "@/lib/deals";
 import { formatNaira } from "@/lib/money";
 
 type Props = { card: DealCard; onClose: () => void };
@@ -103,7 +103,7 @@ function Instalments({
 
 export function ConfirmRequestDialog({ card, onClose }: Props) {
   const action = useDealAction(card.id);
-  const [price, setPrice] = useState<number | null>(card.list_price ?? null);
+  const [price, setPrice] = useState<number | null>(card.offered_price ?? card.list_price ?? null);
   const [lead, setLead] = useState("");
   const [approved, setApproved] = useState(card.instalments ?? false);
   const [days, setDays] = useState("14");
@@ -133,7 +133,14 @@ export function ConfirmRequestDialog({ card, onClose }: Props) {
         )
       }
     >
-      <Field label="Price per unit" hint={`Listed at ${formatNaira(card.list_price)}`}>
+      <Field
+        label="Price per unit"
+        hint={
+          card.offered_price != null
+            ? `The buyer proposed ${formatNaira(card.offered_price)}. Listed at ${formatNaira(card.list_price)}.`
+            : `Listed at ${formatNaira(card.list_price)}`
+        }
+      >
         <MoneyInput value={price} onChange={setPrice} />
       </Field>
       {card.preorder && (
@@ -275,6 +282,57 @@ export function AcceptOfferDialog({ card, onClose }: Props) {
       }
     >
       <Instalments approved={approved} setApproved={setApproved} days={days} setDays={setDays} />
+    </Shell>
+  );
+}
+
+/** The buyer haggling over the price a seller confirmed for a pre-order. */
+export function QuoteOfferDialog({ card, onClose }: Props) {
+  const start = useStartDeal();
+  const [amount, setAmount] = useState<number | null>(null);
+  const [instalments, setInstalments] = useState(card.instalments ?? false);
+  const tooHigh = !!amount && amount >= (card.unit_price ?? 0);
+  return (
+    <Shell
+      title="Make an offer"
+      description={`The seller's price is ${formatNaira(card.unit_price)} each. You can still pay it if they say no.`}
+      submit="Send offer"
+      disabled={!amount || tooHigh}
+      loading={start.isPending}
+      error={start.error}
+      onClose={onClose}
+      onSubmit={() =>
+        start.mutate(
+          {
+            kind: "offer",
+            body: {
+              variant_id: card.variant_id!,
+              quantity: card.quantity,
+              amount: amount!,
+              instalments,
+            },
+          },
+          { onSuccess: onClose },
+        )
+      }
+    >
+      <Field
+        label="Your price per unit"
+        error={tooHigh ? "Offer less than the seller's price" : undefined}
+      >
+        <MoneyInput value={amount} onChange={setAmount} />
+      </Field>
+      {card.instalments && (
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            className="size-4 accent-[var(--primary)]"
+            checked={instalments}
+            onChange={(e) => setInstalments(e.target.checked)}
+          />
+          Ask to pay in two parts
+        </label>
+      )}
     </Shell>
   );
 }

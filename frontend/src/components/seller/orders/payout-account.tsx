@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
 import { Input, Select } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { messageOf } from "@/lib/api/errors";
 import { useAccountActions, useBanks, type PayoutSummary } from "@/lib/payouts";
 
@@ -105,8 +106,7 @@ export function PayoutAccountCard({ account }: { account: PayoutSummary["account
                   hint="Needed to change where your money goes"
                   className="sm:col-span-2"
                 >
-                  <Input
-                    type="password"
+                  <PasswordInput
                     autoComplete="current-password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}

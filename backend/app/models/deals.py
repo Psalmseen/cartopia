@@ -86,6 +86,8 @@ class PurchaseRequest(_Deal, Base):
         ForeignKey("product_variants.id", ondelete="CASCADE"), index=True
     )
     wants_instalments: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # A price the buyer proposed with the question (negotiable pre-orders), per unit.
+    offered_price: Mapped[int | None] = mapped_column(BigInteger)
     note: Mapped[str | None] = mapped_column(String(500))
     status: Mapped[RequestStatus] = mapped_column(
         pg_enum(RequestStatus, "request_status"), default=RequestStatus.PENDING
@@ -122,6 +124,10 @@ class Offer(_Deal, Base):
     # A buyer's offer asks for instalments; a seller's counter grants them.
     instalments: Mapped[bool] = mapped_column(default=False, server_default="false")
     balance_due_days: Mapped[int | None] = mapped_column(Integer)
+    # Set when haggling over a confirmed pre-order: the seller's price caps it, and the
+    # confirmed lead time carries into the agreed quote.
+    confirmed_price: Mapped[int | None] = mapped_column(BigInteger)
+    lead_time_days: Mapped[int | None] = mapped_column(Integer)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 

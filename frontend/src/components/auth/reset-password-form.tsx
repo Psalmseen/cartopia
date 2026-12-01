@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { PasswordInput } from "@/components/ui/password-input";
 import { z } from "@/lib/zod";
 
 import { FormError } from "@/components/auth/form-error";
@@ -12,7 +13,6 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { api } from "@/lib/api/client";
 import { messageOf, unwrap } from "@/lib/api/errors";
 import { password } from "@/lib/validation";
@@ -74,10 +74,10 @@ export function ResetPasswordForm() {
             error={errors.password?.message}
             hint="At least 8 characters, with a letter and a number"
           >
-            <Input type="password" autoComplete="new-password" {...form.register("password")} />
+            <PasswordInput autoComplete="new-password" {...form.register("password")} />
           </Field>
           <Field label="Confirm password" error={errors.confirm?.message}>
-            <Input type="password" autoComplete="new-password" {...form.register("confirm")} />
+            <PasswordInput autoComplete="new-password" {...form.register("confirm")} />
           </Field>
           <Button type="submit" size="lg" block loading={form.formState.isSubmitting}>
             Update password

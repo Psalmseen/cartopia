@@ -46,6 +46,8 @@ form{width:100%;max-width:320px;display:grid;gap:12px}
 input,button{font:inherit;padding:10px 12px;border-radius:8px;border:1px solid GrayText}
 button{background:#0d6e4f;color:#fff;border-color:#0d6e4f;cursor:pointer}
 p{margin:0}
+.show{display:flex;gap:8px;align-items:center}
+.show input{width:auto}
 </style>
 </head>
 <body>
@@ -56,6 +58,7 @@ ${message ? `<p role="alert"><strong>${escape(message)}</strong></p>` : ""}
 <input type="hidden" name="next" value="${escape(next)}">
 <label for="password">Team password</label>
 <input id="password" name="password" type="password" autocomplete="current-password" required autofocus>
+<label class="show"><input type="checkbox" onchange="document.getElementById('password').type=this.checked?'text':'password'"> Show password</label>
 <button type="submit">Open the site</button>
 </form>
 </body>

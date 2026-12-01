@@ -716,3 +716,102 @@ async def test_early_release_can_be_switched_off(
     so = (await part(shop, order_id))["id"]
     await ok(shop.seller.post(f"{API}/seller/orders/{so}/sourced"))
     assert await payouts_for(order_id) == {}
+
+
+# ---------- negotiable pre-orders: ask with a price, and haggle over the confirmed one ----------
+
+
+async def test_one_request_asks_availability_and_names_a_price(shop: Shop, lace: str) -> None:
+    asked = await ask(shop, lace, 2, offered_price=8_000_000)
+    [waiting] = await ok(shop.seller.get(f"{API}/seller/requests"))
+    assert waiting["kind"] == "request" and waiting["card"]["offered_price"] == 8_000_000
+
+    done = await confirm(shop, asked["id"], price=8_000_000, lead_time_days=9)
+    q = await quote(shop.buyer, done["quote_id"])
+    assert (q["total"], q["preorder"], q["lead_time_days"]) == (16_000_000, True, 9)
+
+
+async def test_a_low_price_still_asks_about_availability_but_probing_is_limited(
+    shop: Shop, lace: str
+) -> None:
+    for attempt in range(3):
+        asked = await ask(shop, lace, offered_price=5_000_000 + attempt)
+        [waiting] = await ok(shop.seller.get(f"{API}/seller/requests"))
+        assert waiting["kind"] == "request" and waiting["card"]["offered_price"] is None
+        [*_, declined] = await cards(shop.buyer, asked["conversation_id"], "offer")
+        assert declined["status"] == "auto_declined"
+        await ok(shop.buyer.post(f"{API}/availability-requests/{asked['id']}/cancel"))
+    body = {"variant_id": lace, "quantity": 1, "offered_price": 5_100_000}
+    await refused(shop.buyer.post(f"{API}/availability-requests", json=body), 429, "tomorrow")
+    page = await ok(shop.buyer.get(f"{API}/conversations/{asked['conversation_id']}/messages"))
+    assert "7000000" not in str(page)  # the floor stays hidden
+
+
+async def test_a_price_with_a_request_must_make_sense(shop: Shop, lace: str) -> None:
+    for variant, price, extra, status, text in [
+        (lace, PRICE + 1, {}, 422, "above"),
+        (shop.variant("dress"), 1_000_000, {"instalments": True}, 422, "offer"),
+    ]:
+        body = {"variant_id": variant, "quantity": 1, "offered_price": price, **extra}
+        await refused(shop.buyer.post(f"{API}/availability-requests", json=body), status, text)
+    # The listed price is just a plain request.
+    await ask(shop, lace, offered_price=PRICE)
+    [waiting] = await ok(shop.seller.get(f"{API}/seller/requests"))
+    assert waiting["card"]["offered_price"] is None
+
+
+async def test_offer_on_the_confirmed_price_and_keep_the_lead_time(shop: Shop, lace: str) -> None:
+    asked = await ask(shop, lace)
+    # Prices moved: the seller confirms above the listing.
+    done = await confirm(shop, asked["id"], price=11_000_000, lead_time_days=12)
+    [card] = await cards(shop.buyer, asked["conversation_id"], "quote")
+    assert card["can_offer"] and card["variant_id"] == lace
+
+    await refused(offer(shop.buyer, lace, 11_000_000), 422, "seller's price")
+    await refused(offer(shop.buyer, lace, 11_500_000), 422, "above")
+    mine = await ok(offer(shop.buyer, lace, 9_000_000), 201)
+    # The confirmed price stays payable while the offer waits, and caps counter-offers.
+    assert (await quote(shop.buyer, done["quote_id"]))["status"] == "active"
+    await refused(
+        shop.seller.post(f"{API}/offers/{mine['id']}/counter", json={"amount": 11_500_000}),
+        422,
+        "above",
+    )
+    countered = await ok(
+        shop.seller.post(f"{API}/offers/{mine['id']}/counter", json={"amount": 10_500_000}), 201
+    )
+    agreed = await ok(shop.buyer.post(f"{API}/offers/{countered['id']}/accept", json={}))
+    q = await quote(shop.buyer, agreed["quote_id"])
+    assert (q["total"], q["lead_time_days"], q["source"]) == (10_500_000, 12, "offer")
+    assert (await quote(shop.buyer, done["quote_id"]))["status"] == "cancelled"
+    # An agreed offer isn't haggled over again.
+    await refused(offer(shop.buyer, lace, 8_000_000), 409, "locked price")
+    assert not (await cards(shop.buyer, asked["conversation_id"], "quote"))[-1]["can_offer"]
+
+
+async def test_a_refused_offer_leaves_the_confirmed_price(shop: Shop, lace: str) -> None:
+    asked = await ask(shop, lace)
+    done = await confirm(shop, asked["id"])
+    mine = await ok(offer(shop.buyer, lace, 8_000_000), 201)
+    await ok(shop.seller.post(f"{API}/offers/{mine['id']}/decline"))
+    assert (await quote(shop.buyer, done["quote_id"]))["status"] == "active"
+
+
+async def test_paying_withdraws_the_offer_still_waiting(shop: Shop, lace: str) -> None:
+    asked = await ask(shop, lace)
+    done = await confirm(shop, asked["id"])
+    mine = await ok(offer(shop.buyer, lace, 8_000_000), 201)
+    await start_order(shop, done["quote_id"])
+    [card] = await cards(shop.buyer, asked["conversation_id"], "offer")
+    assert card["status"] == "withdrawn"
+    await refused(shop.seller.post(f"{API}/offers/{mine['id']}/accept", json={}), 409, "answered")
+    await refused(offer(shop.buyer, lace, 8_000_000), 409, "locked price")
+
+
+async def test_a_request_and_an_offer_do_not_compete(shop: Shop, lace: str) -> None:
+    asked = await ask(shop, lace)
+    await refused(offer(shop.buyer, lace, 8_000_000), 409, "waiting for a reply")
+    await ok(shop.buyer.post(f"{API}/availability-requests/{asked['id']}/cancel"))
+    await ok(offer(shop.buyer, lace, 8_000_000), 201)
+    body = {"variant_id": lace, "quantity": 1}
+    await refused(shop.buyer.post(f"{API}/availability-requests", json=body), 409, "Your offer")

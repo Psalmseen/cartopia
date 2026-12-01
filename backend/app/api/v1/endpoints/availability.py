@@ -58,6 +58,7 @@ async def ask(body: RequestIn, request: Request, user: CurrentUser, session: Ses
             body.quantity,
             body.instalments,
             (body.note or "").strip() or None,
+            body.offered_price,
         )
     )
     await finish(session, outbox)

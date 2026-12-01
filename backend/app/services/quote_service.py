@@ -60,6 +60,7 @@ def card_payload(variant: ProductVariant, quantity: int) -> dict:
             "title": product.title,
             "thumb_url": public_url(product.images[0].key_thumb) if product.images else None,
         },
+        "variant_id": str(variant.id),
         "variant_label": variant_label(variant.option_values, product.options),
         "quantity": quantity,
         "list_price": variant.price,
@@ -146,6 +147,8 @@ async def create(
             "instalments": quote.instalments,
             "balance_due_days": quote.balance_due_days,
             "lead_time_days": quote.lead_time_days,
+            # A confirmed availability price on a negotiable item can still be haggled over.
+            "can_offer": source == QuoteSource.AVAILABILITY and product.is_negotiable,
             "expires_at": quote.expires_at.isoformat(),
         },
     )

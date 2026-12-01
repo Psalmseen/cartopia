@@ -7,12 +7,14 @@ import { refreshSession } from "@/lib/api/client";
 import { meKey, useMe } from "@/lib/auth";
 import { addMessage, chatKeys, unreadKey, useUnread, type Message } from "@/lib/chat";
 import { env } from "@/lib/env";
+import { changedBy } from "@/lib/live-updates";
 import { syncPush } from "@/lib/push";
 import { setSocket, setTyping } from "@/lib/realtime";
 import { isStorefrontHost } from "@/lib/storefront-host";
 
 type LiveEvent =
-  | { type: "ready" | "pong" | "notification" | "notifications_read" }
+  | { type: "ready" | "pong" | "notifications_read" }
+  | { type: "notification"; notification: { url: string } }
   | { type: "message"; conversation_id: string; message: Message }
   | { type: "read"; conversation_id: string }
   | { type: "typing"; conversation_id: string };
@@ -45,6 +47,9 @@ function Connection() {
       qc.invalidateQueries({ queryKey: chatKeys.all });
       qc.invalidateQueries({ queryKey: unreadKey });
       qc.invalidateQueries({ queryKey: ["notifications"] });
+      for (const area of ["orders", "returns", "disputes"]) {
+        qc.invalidateQueries({ queryKey: [area] });
+      }
     };
 
     const handle = (event: LiveEvent) => {
@@ -66,6 +71,11 @@ function Connection() {
       } else if (event.type === "notification" || event.type === "notifications_read") {
         qc.invalidateQueries({ queryKey: ["notifications"] });
         qc.invalidateQueries({ queryKey: unreadKey });
+        if (event.type === "notification") {
+          for (const queryKey of changedBy(event.notification.url)) {
+            qc.invalidateQueries({ queryKey });
+          }
+        }
       }
     };
 

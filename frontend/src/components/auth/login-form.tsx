@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { PasswordInput } from "@/components/ui/password-input";
 import { z } from "@/lib/zod";
 
 import { FormError } from "@/components/auth/form-error";
@@ -81,7 +82,7 @@ export function LoginForm() {
               </Link>
             }
           >
-            <Input type="password" autoComplete="current-password" {...form.register("password")} />
+            <PasswordInput autoComplete="current-password" {...form.register("password")} />
           </Field>
           <Button type="submit" size="lg" block loading={login.isPending}>
             Sign in
