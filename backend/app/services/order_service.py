@@ -25,6 +25,7 @@ from app.models import (
     PayoutKind,
     PlanStatus,
     ProductVariant,
+    Quote,
     QuoteStatus,
     Refund,
     Return,
@@ -35,6 +36,7 @@ from app.models.user_event import EventType
 from app.services import (
     cart_service,
     ledger,
+    offer_service,
     payout_service,
     plans,
     quote_service,
@@ -43,6 +45,7 @@ from app.services import (
 )
 from app.services import recommendation_service as recommendations
 from app.services.catalog_service import variant_label
+from app.services.deal_threads import lock_thread
 from app.services.errors import OrderError
 from app.services.platform import (
     Outbox,
@@ -182,6 +185,12 @@ async def create_quote_order(
     """Pay for a quote, in full or as the first of two instalments. The price, and any held
     stock, come from the quote."""
     address = await _address(session, buyer, address_id)
+    # The thread first, then the quote: the order answering an offer takes them in.
+    conversation_id = await session.scalar(
+        select(Quote.conversation_id).where(Quote.id == quote_id, Quote.buyer_id == buyer.id)
+    )
+    if conversation_id is not None:
+        await lock_thread(session, conversation_id)
     quote = await quote_service.lock(session, quote_id)
     if quote is None or quote.buyer_id != buyer.id:
         raise OrderError("Quote not found", 404)
@@ -221,6 +230,7 @@ async def create_quote_order(
     await _add_item(session, so, variant, quote.quantity, quote.unit_price)
     order.seller_orders.append(so)
     quote.status = QuoteStatus.CHECKOUT
+    await offer_service.close_open(session, outbox, buyer.id, variant.id)
     result = await _save_order(session, order, buyer)
     await outbox.update_card(session, quote.message_id, status="checkout", order_id=str(order.id))
     return result

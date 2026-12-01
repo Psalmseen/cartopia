@@ -556,6 +556,17 @@ Phase 5 can run alongside Phases 2–4. Phase 7 needs Phases 5 and 6. Phase 12 n
 | Production guards | The API won't start in production with debug on, plain-http addresses, insecure cookies, unencrypted email, a missing or test-gateway payment setup, or a weak secret |
 | Not built | Legal pages, data export and account deletion, email verification, two-factor sign-in (see the checklist) |
 
+### Changes after Phase 13, from testing (2026-12-01)
+
+| Topic | What the app does |
+|---|---|
+| Pre-order that is negotiable | "Check availability" takes an optional price; the product page has no separate offer button. After the seller confirms, the buyer may offer less than that price from the chat, until they start paying |
+| Price below the seller's floor | The availability question is still sent, without the price; it counts towards the daily limit on low offers |
+| Offer waiting at payment | Withdrawn when the buyer starts paying the confirmed price |
+| Notifications | Chat and order pushes are sent as urgent. The sound is the device's own; a custom one needs a native app |
+| Open pages | Reports, returns and orders refresh when their notification arrives |
+| Passwords | A show/hide button; hidden by default |
+
 ---
 
 ## 12. Future (post-v1) ideas

@@ -19,10 +19,15 @@ class DealCard(BaseModel):
     status: str
     title: str
     product: CardProduct
+    variant_id: UUID | None = None
     variant_label: str
     quantity: int
     list_price: int | None = Field(default=None, description="Listed unit price at the time")
     unit_price: int | None = Field(default=None, description="Offered or quoted unit price")
+    offered_price: int | None = Field(
+        default=None, description="Request: the unit price the buyer proposed"
+    )
+    can_offer: bool = Field(default=False, description="Quote: the buyer may still offer less")
     from_seller: bool = False
     preorder: bool = False
     instalments: bool = Field(
@@ -45,6 +50,12 @@ class RequestIn(BaseModel):
     quantity: int = Field(ge=1, le=100)
     instalments: bool = False
     note: str | None = Field(default=None, max_length=500)
+    offered_price: int | None = Field(
+        default=None,
+        gt=0,
+        le=1_000_000_000_00,
+        description="Negotiable pre-orders: your price per unit, in kobo",
+    )
 
 
 class ConfirmIn(BaseModel):

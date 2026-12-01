@@ -6,10 +6,22 @@ from uuid import UUID, uuid4
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import EventType, Offer, OfferStatus, ProductVariant, Quote, QuoteSource, User
+from app.models import (
+    EventType,
+    FulfilmentType,
+    Offer,
+    OfferStatus,
+    ProductVariant,
+    PurchaseRequest,
+    Quote,
+    QuoteSource,
+    QuoteStatus,
+    RequestStatus,
+    User,
+)
 from app.services import chat_service, quote_service
 from app.services import recommendation_service as recommendations
-from app.services.availability_service import lock_thread, open_thread
+from app.services.deal_threads import lock_thread, open_thread
 from app.services.errors import OrderError
 from app.services.platform import Outbox, audit, get_settings, naira
 
@@ -18,13 +30,20 @@ MAX_ROUNDS = 5
 MAX_AUTO_DECLINES = 3
 
 
-def _check_terms(variant: ProductVariant, amount: int, instalments: bool) -> None:
+def _check_terms(
+    variant: ProductVariant, amount: int, instalments: bool, confirmed_price: int | None = None
+) -> None:
+    """`confirmed_price`: the price the seller gave for a pre-order, which then caps the haggling
+    instead of the listed one."""
     product = variant.product
     if not product.is_negotiable:
         raise OrderError("The price of this item isn't negotiable")
     if instalments and not product.allow_instalments:
         raise OrderError("The seller doesn't take instalments for this item")
-    if amount > variant.price:
+    if confirmed_price is not None:
+        if amount > confirmed_price:
+            raise OrderError("That's above the seller's price", 422)
+    elif amount > variant.price:
         raise OrderError("That's above the listed price", 422)
 
 
@@ -56,6 +75,8 @@ async def _place(
     instalments: bool,
     balance_due_days: int | None,
     round_: int,
+    confirmed_price: int | None = None,
+    lead_time_days: int | None = None,
 ) -> Offer:
     """Store an offer and show its card. A buyer's offer below the seller's hidden floor is
     declined on the spot, without bothering the seller."""
@@ -75,6 +96,8 @@ async def _place(
         from_seller=from_seller,
         instalments=instalments,
         balance_due_days=balance_due_days,
+        confirmed_price=confirmed_price,
+        lead_time_days=lead_time_days,
         round=round_,
         status=OfferStatus.AUTO_DECLINED if low else OfferStatus.OPEN,
         expires_at=datetime.now(UTC) + timedelta(hours=hours),
@@ -112,6 +135,34 @@ async def _place(
     return offer
 
 
+async def decline_low(
+    session: AsyncSession,
+    outbox: Outbox,
+    *,
+    conversation_id: UUID,
+    buyer: User,
+    variant: ProductVariant,
+    quantity: int,
+    amount: int,
+    instalments: bool,
+) -> Offer:
+    """Record a price below the floor that came with an availability request."""
+    return await _place(
+        session,
+        outbox,
+        conversation_id=conversation_id,
+        buyer_id=buyer.id,
+        sender=buyer,
+        variant=variant,
+        quantity=quantity,
+        amount=amount,
+        from_seller=False,
+        instalments=instalments,
+        balance_due_days=None,
+        round_=1,
+    )
+
+
 async def create(
     session: AsyncSession,
     outbox: Outbox,
@@ -121,12 +172,34 @@ async def create(
     amount: int,
     instalments: bool,
 ) -> Offer:
+    """A new offer: on the listing, or on the price a seller confirmed for a pre-order."""
     variant = await quote_service.buyable(session, buyer.id, variant_id)
-    _check_terms(variant, amount, instalments)
-    if amount == variant.price and not instalments:
+    conversation = await open_thread(session, buyer, variant.product.seller.slug)
+    quote = await quote_service.open_for(session, buyer.id, variant.id)
+    # Only a confirmed availability price can still be haggled over, and only before paying.
+    if quote is not None and not (
+        quote.source == QuoteSource.AVAILABILITY
+        and quote.status == QuoteStatus.ACTIVE
+        and quote.expires_at > datetime.now(UTC)
+    ):
+        raise OrderError("You already have a locked price for this item. Check your chat.")
+    confirmed = quote.unit_price if quote else None
+    _check_terms(variant, amount, instalments, confirmed)
+    if confirmed is not None and amount == confirmed:
+        raise OrderError("That's the seller's price: you can pay it without an offer", 422)
+    if confirmed is None and amount == variant.price and not instalments:
         raise OrderError("That's the listed price: you can buy it without an offer", 422)
     quote_service.check_stock(variant, quantity)
-    conversation = await open_thread(session, buyer, variant.product.seller.slug)
+    if variant.product.fulfilment_type == FulfilmentType.ON_REQUEST and await session.scalar(
+        select(PurchaseRequest.id).where(
+            PurchaseRequest.buyer_id == buyer.id,
+            PurchaseRequest.variant_id == variant.id,
+            PurchaseRequest.status == RequestStatus.PENDING,
+        )
+    ):
+        raise OrderError(
+            "Your availability request is waiting for a reply. Cancel it to send a new price."
+        )
     waiting = await session.scalar(
         select(Offer.id).where(
             Offer.conversation_id == conversation.id, Offer.status == OfferStatus.OPEN
@@ -134,8 +207,6 @@ async def create(
     )
     if waiting:
         raise OrderError("There's already an offer waiting for an answer in this chat")
-    if await quote_service.open_for(session, buyer.id, variant.id):
-        raise OrderError("You already have a locked price for this item. Check your chat.")
     await recommendations.record(
         session, buyer.id, EventType.OFFER_MADE, product_id=variant.product_id
     )
@@ -152,7 +223,26 @@ async def create(
         instalments=instalments,
         balance_due_days=None,
         round_=1,
+        confirmed_price=confirmed,
+        lead_time_days=quote.lead_time_days if quote else None,
     )
+
+
+async def close_open(
+    session: AsyncSession, outbox: Outbox, buyer_id: UUID, variant_id: UUID
+) -> None:
+    """The buyer is paying: offers still waiting on this item are no longer wanted."""
+    offers = await session.scalars(
+        select(Offer)
+        .where(
+            Offer.buyer_id == buyer_id,
+            Offer.variant_id == variant_id,
+            Offer.status == OfferStatus.OPEN,
+        )
+        .with_for_update()
+    )
+    for offer in offers.all():
+        await _close(session, outbox, offer, OfferStatus.WITHDRAWN, buyer_id)
 
 
 async def _open(session: AsyncSession, user: User, offer_id: UUID) -> tuple[Offer, bool]:
@@ -212,7 +302,7 @@ async def counter(
     if offer.round >= MAX_ROUNDS:
         raise OrderError("You've reached the last round: accept or decline")
     variant = await quote_service.buyable(session, offer.buyer_id, offer.variant_id)
-    _check_terms(variant, amount, instalments)
+    _check_terms(variant, amount, instalments, offer.confirmed_price)
     if amount == offer.amount:
         raise OrderError("That's the same price: accept it instead", 422)
     if is_seller:
@@ -235,6 +325,8 @@ async def counter(
         instalments=instalments,
         balance_due_days=balance_due_days if is_seller and instalments else None,
         round_=offer.round + 1,
+        confirmed_price=offer.confirmed_price,
+        lead_time_days=offer.lead_time_days,
     )
 
 
@@ -266,7 +358,7 @@ async def accept(
         source=QuoteSource.OFFER,
         instalments=approved,
         balance_due_days=days,
-        lead_time_days=None,
+        lead_time_days=offer.lead_time_days,
         sender_id=user.id,
     )
     await _close(session, outbox, offer, OfferStatus.ACCEPTED, user.id)

@@ -35,6 +35,8 @@ DEFAULT_PREFERENCES: dict[str, dict[str, bool]] = {
 # Delay chat pushes briefly: if the recipient has the thread open it's read before we send.
 CHAT_PUSH_DELAY = 3
 CHAT_EMAIL_COOLDOWN = 15 * 60
+# Someone is waiting on these.
+URGENT = (NotificationCategory.CHAT, NotificationCategory.ORDERS)
 
 # Web Push endpoints are client-supplied URLs the worker will POST to: only real push services.
 PUSH_HOSTS = (
@@ -173,13 +175,15 @@ async def mark_read(
 # ---------- delivery (runs in the worker) ----------
 
 
-def _send_push(subscription: dict, payload: str) -> None:
+def _send_push(subscription: dict, payload: str, urgency: str) -> None:
     webpush(
         subscription_info=subscription,
         data=payload,
         vapid_private_key=settings.vapid_private_key,
         vapid_claims={"sub": settings.vapid_subject},  # a fresh dict: the library mutates it
         ttl=24 * 3600,
+        # "high" wakes a dozing phone, so it arrives (and sounds) now rather than later.
+        headers={"Urgency": urgency},
         timeout=10,
     )
 
@@ -201,13 +205,14 @@ async def _push_all(session: AsyncSession, n: Notification) -> int:
             "badge_count": unread,
         }
     )
+    urgency = "high" if n.category in URGENT else "normal"
     sent = 0
     for sub in subscriptions:
         if not endpoint_allowed(sub.endpoint):
             continue
         info = {"endpoint": sub.endpoint, "keys": {"p256dh": sub.p256dh, "auth": sub.auth}}
         try:
-            await asyncio.to_thread(_send_push, info, payload)
+            await asyncio.to_thread(_send_push, info, payload, urgency)
         except WebPushException as e:
             status = getattr(e.response, "status_code", None)
             if status in (404, 410):  # the browser unsubscribed: forget it

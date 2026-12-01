@@ -30,11 +30,11 @@ const LABEL = {
 };
 
 function kinds(p: Product): Kind[] {
+  // A pre-order asks everything at once: availability, a price and paying in two parts.
+  if (p.fulfilment_type === "on_request") return ["ask"];
   const list: Kind[] = [];
-  if (p.fulfilment_type === "on_request") list.push("ask");
   if (p.is_negotiable) list.push("offer");
-  // Pre-orders ask for instalments inside "check availability".
-  if (p.fulfilment_type === "in_stock" && p.allow_instalments) list.push("instalments");
+  if (p.allow_instalments) list.push("instalments");
   return list;
 }
 
@@ -46,7 +46,9 @@ export function ProductDeals({ product, variant, storefront }: Props) {
   const [chosen, setChosen] = useState<Kind | null>(null);
   const [dismissed, setDismissed] = useState(false);
   // Arriving from a storefront or from sign-in with ?deal=… opens that dialog.
-  const asked = params.get("deal") as Kind | null;
+  let asked = params.get("deal") as Kind | null;
+  // An older "make an offer" link to a pre-order opens the combined request.
+  if (asked === "offer" && product.fulfilment_type === "on_request") asked = "ask";
   const linked = !dismissed && me && asked && kinds(product).includes(asked) ? asked : null;
   const open = storefront ? null : (chosen ?? linked);
   const target = product.variants.find((v) => v.id === params.get("variant")) ?? variant;
@@ -120,7 +122,9 @@ function DealDialog({
   const [instalments, setInstalments] = useState(kind === "instalments");
   const [note, setNote] = useState("");
   const count = Number(quantity);
-  const valid = count >= 1 && count <= 100 && (kind !== "offer" || !!amount);
+  const canName = kind === "ask" && product.is_negotiable;
+  const tooHigh = canName && !!amount && amount > variant.price;
+  const valid = count >= 1 && count <= 100 && (kind !== "offer" || !!amount) && !tooHigh;
   const options = Object.values(variant.option_values).join(" / ");
 
   const submit = () =>
@@ -137,6 +141,7 @@ function DealDialog({
               quantity: count,
               instalments,
               note: note.trim() || null,
+              offered_price: canName ? amount : null,
             },
           },
       {
@@ -174,6 +179,16 @@ function DealDialog({
             <MoneyInput value={amount} onChange={setAmount} />
           </Field>
         )}
+        {canName && (
+          <Field
+            label="Your price per unit"
+            optional
+            hint="Leave empty to ask at the listed price"
+            error={tooHigh ? "That's above the listed price" : undefined}
+          >
+            <MoneyInput value={amount} onChange={setAmount} />
+          </Field>
+        )}
         {kind !== "instalments" && product.allow_instalments && (
           <label className="flex items-center gap-2 text-sm">
             <input
@@ -195,7 +210,9 @@ function DealDialog({
             ? "The seller can accept, counter or decline. If you agree, the price is held for you."
             : instalments
               ? "If the seller agrees, you pay at least 60% first and the rest by the date they set."
-              : "The seller confirms the price and timing, then you decide whether to pay."}
+              : canName
+                ? "The seller confirms availability and price in one reply. You can still make an offer on their price before paying."
+                : "The seller confirms the price and timing, then you decide whether to pay."}
         </p>
         <Button type="submit" size="lg" disabled={!valid} loading={start.isPending}>
           {kind === "offer" ? "Send offer" : "Send request"}

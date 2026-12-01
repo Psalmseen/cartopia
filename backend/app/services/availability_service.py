@@ -10,6 +10,8 @@ from app.models import (
     Conversation,
     EventType,
     FulfilmentType,
+    Offer,
+    OfferStatus,
     Product,
     ProductStatus,
     PurchaseRequest,
@@ -18,32 +20,11 @@ from app.models import (
     RequestStatus,
     User,
 )
-from app.services import chat_service, quote_service
+from app.services import chat_service, offer_service, quote_service
 from app.services import recommendation_service as recommendations
+from app.services.deal_threads import lock_thread, open_thread
 from app.services.errors import OrderError
 from app.services.platform import Outbox, audit, get_settings, naira
-
-
-async def open_thread(session: AsyncSession, buyer: User, seller_slug: str) -> Conversation:
-    """The buyer's thread with the store, locked, and not blocked."""
-    try:
-        conversation = await chat_service.start(session, buyer, seller_slug)
-        p = await chat_service.participation(session, buyer, conversation.id, lock=True)
-    except chat_service.ChatError as e:
-        raise OrderError(e.detail, e.status) from None
-    if p.blocked:
-        raise OrderError("You can't send messages in this conversation.", 403)
-    return p.conversation
-
-
-async def lock_thread(session: AsyncSession, conversation_id: UUID) -> Conversation:
-    """Deals in one thread change one at a time."""
-    return await session.scalar(
-        select(Conversation)
-        .where(Conversation.id == conversation_id)
-        .with_for_update()
-        .execution_options(populate_existing=True)
-    )
 
 
 async def create(
@@ -54,7 +35,9 @@ async def create(
     quantity: int,
     instalments: bool,
     note: str | None,
+    offered_price: int | None = None,
 ) -> PurchaseRequest:
+    """Ask the seller. A negotiable pre-order may name a price: one reply then settles both."""
     variant = await quote_service.buyable(session, buyer.id, variant_id)
     product = variant.product
     preorder = product.fulfilment_type == FulfilmentType.ON_REQUEST
@@ -62,6 +45,15 @@ async def create(
         raise OrderError("This item is in stock: add it to your cart", 422)
     if instalments and not product.allow_instalments:
         raise OrderError("The seller doesn't take instalments for this item")
+    if offered_price is not None:
+        if not preorder:
+            raise OrderError("Make an offer on this item instead", 422)
+        if not product.is_negotiable:
+            raise OrderError("The price of this item isn't negotiable")
+        if offered_price > variant.price:
+            raise OrderError("That's above the listed price", 422)
+        if offered_price == variant.price:
+            offered_price = None
     quote_service.check_stock(variant, quantity)
     conversation = await open_thread(session, buyer, product.seller.slug)
     pending = await session.scalar(
@@ -75,6 +67,23 @@ async def create(
         raise OrderError("You've already asked. The seller hasn't replied yet.")
     if await quote_service.open_for(session, buyer.id, variant.id):
         raise OrderError("You already have a locked price for this item. Check your chat.")
+    if preorder and await session.scalar(
+        select(Offer.id).where(
+            Offer.buyer_id == buyer.id,
+            Offer.variant_id == variant.id,
+            Offer.status == OfferStatus.OPEN,
+        )
+    ):
+        raise OrderError("Your offer on this item is still waiting for an answer")
+    # Below the seller's hidden floor: still ask about availability, but without that price.
+    too_low = (
+        offered_price is not None
+        and variant.min_offer_price is not None
+        and offered_price < variant.min_offer_price
+    )
+    low_price = offered_price if too_low else None
+    if too_low:
+        offered_price = None
     hours = (await get_settings(session))["availability_response_hours"]
     request = PurchaseRequest(
         id=uuid4(),
@@ -84,6 +93,7 @@ async def create(
         variant_id=variant.id,
         quantity=quantity,
         wants_instalments=instalments,
+        offered_price=offered_price,
         note=note,
         respond_by=datetime.now(UTC) + timedelta(hours=hours),
     )
@@ -101,17 +111,30 @@ async def create(
             "id": str(request.id),
             "status": RequestStatus.PENDING.value,
             "instalments": instalments,
+            "offered_price": offered_price,
             "note": note,
             "expires_at": request.respond_by.isoformat(),
         },
     )
     request.message_id = message.id
+    if low_price is not None:
+        # Recorded like any low offer, so the limit on probing for the floor covers both.
+        await offer_service.decline_low(
+            session,
+            outbox,
+            conversation_id=conversation.id,
+            buyer=buyer,
+            variant=variant,
+            quantity=quantity,
+            amount=low_price,
+            instalments=instalments,
+        )
+    title = "Is this available?" if preorder else "Instalment request"
+    if offered_price is not None:
+        await recommendations.record(session, buyer.id, EventType.OFFER_MADE, product_id=product.id)
+        title = f"Is this available at {naira(offered_price)}?"
     await outbox.chat(
-        session,
-        product.seller.user_id,
-        conversation.id,
-        "Is this available?" if preorder else "Instalment request",
-        f"{quantity} x {product.title}",
+        session, product.seller.user_id, conversation.id, title, f"{quantity} x {product.title}"
     )
     return request
 

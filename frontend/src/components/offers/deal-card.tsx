@@ -9,6 +9,7 @@ import {
   ConfirmRequestDialog,
   CounterDialog,
   DeclineRequestDialog,
+  QuoteOfferDialog,
 } from "@/components/offers/deal-dialogs";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -41,7 +42,7 @@ const STATUS: Record<string, [string, Tone]> = {
   used: ["Paid", "success"],
 };
 
-type Open = "confirm" | "decline_request" | "counter" | "accept" | null;
+type Open = "confirm" | "decline_request" | "counter" | "accept" | "quote_offer" | null;
 
 /** A request, offer or quote in a chat, with whatever this side can do about it. */
 export function DealCardView({
@@ -102,6 +103,13 @@ export function DealCardView({
           {card.list_price != null && card.list_price !== card.unit_price && (
             <span className="text-muted ml-2 line-through">{formatNaira(card.list_price)}</span>
           )}
+        </p>
+      ) : card.offered_price != null ? (
+        <p className="tabular-nums">
+          <span className="text-muted">{buying ? "Your price" : "Buyer's price"} </span>
+          <strong className="text-lg">{formatNaira(card.offered_price)}</strong>
+          {card.quantity > 1 && <span className="text-muted"> each</span>}
+          <span className="text-muted ml-2 line-through">{formatNaira(card.list_price)}</span>
         </p>
       ) : (
         <p className="text-muted">Listed at {formatNaira(card.list_price)}</p>
@@ -190,6 +198,11 @@ export function DealCardView({
             <Link href={`/checkout/quote/${card.id}`} className={buttonVariants({ size: "sm" })}>
               Pay now
             </Link>
+            {card.can_offer && card.variant_id && (
+              <Button size="sm" variant="secondary" onClick={() => setOpen("quote_offer")}>
+                Make an offer
+              </Button>
+            )}
             <Button
               size="sm"
               variant="ghost"
@@ -219,6 +232,7 @@ export function DealCardView({
       {open === "decline_request" && <DeclineRequestDialog card={card} onClose={close} />}
       {open === "counter" && <CounterDialog card={card} seller={selling} onClose={close} />}
       {open === "accept" && <AcceptOfferDialog card={card} onClose={close} />}
+      {open === "quote_offer" && <QuoteOfferDialog card={card} onClose={close} />}
     </article>
   );
 }
