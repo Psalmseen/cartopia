@@ -1,9 +1,11 @@
 """Public marketplace: categories, listing/search with facets, autocomplete, product page."""
 
-from typing import Annotated
+import asyncio
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Header, HTTPException, Query, Request, status
+from fastapi.responses import FileResponse
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
@@ -25,9 +27,10 @@ from app.schemas.product import (
     PublicProductOut,
     PublicSeller,
     PublicVariant,
+    ShortLinkOut,
 )
 from app.services import catalog_service as svc
-from app.services import recommendation_service, search_service
+from app.services import recommendation_service, search_service, share_images
 
 router = APIRouter(tags=["catalogue"])
 
@@ -159,8 +162,7 @@ async def suggest(
     return await search_service.suggest(session, q, store)
 
 
-@router.get("/products/{slug}", response_model=PublicProductOut)
-async def public_product(slug: str, session: SessionDep) -> PublicProductOut:
+async def _live_product(session, slug: str) -> Product:
     p = await session.scalar(svc.product_query().where(Product.slug == slug))
     if (
         p is None
@@ -168,11 +170,67 @@ async def public_product(slug: str, session: SessionDep) -> PublicProductOut:
         or p.seller.verification_status != VerificationStatus.VERIFIED
     ):
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Product not found")
+    return p
+
+
+@router.get("/products/short/{code}", response_model=ShortLinkOut)
+async def short_link(code: str, session: SessionDep) -> ShortLinkOut:
+    """Which product a short link (cartopia.ng/p/abc123) points to."""
+    slug = await session.scalar(
+        select(Product.slug).where(
+            Product.short_code == code.lower(),
+            Product.status == ProductStatus.ACTIVE,
+        )
+    )
+    if slug is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Product not found")
+    return ShortLinkOut(slug=slug)
+
+
+@router.get("/products/{slug}/share-image", response_class=FileResponse)
+async def share_picture(
+    slug: str,
+    request: Request,
+    session: SessionDep,
+    size: Annotated[Literal["story", "square", "link"], Query(alias="format")] = "story",
+) -> FileResponse:
+    """A picture of the product to share: tall for a WhatsApp Status, square, or the small
+    preview shown under a pasted link. Drawn once, then served from storage."""
+    await limit_visitor(request, "share-image", 60)
+    p = await _live_product(session, slug)
+    active = [v for v in p.variants if v.is_active]
+    prices = [v.price for v in active] or [0]
+    if p.fulfilment_type == FulfilmentType.ON_REQUEST:
+        availability = f"Pre-order · ready in about {p.lead_time_days or 7} days"
+    else:
+        availability = "In stock" if any((v.stock_quantity or 0) > 0 for v in active) else ""
+    info = share_images.ShareInfo(
+        product_id=str(p.id),
+        title=p.title,
+        price_min=min(prices),
+        price_max=max(prices),
+        store_name=p.seller.store_name,
+        place=f"{p.seller.city}, {p.seller.state}",
+        availability=availability or "Ask the seller about availability",
+        short_code=p.short_code,
+        link=f"{settings.frontend_url}/p/{p.short_code}",
+        photo_key=p.images[0].key_full if p.images else None,
+    )
+    path = await asyncio.to_thread(share_images.share_image, size, info)
+    return FileResponse(
+        path, media_type="image/jpeg", headers={"Cache-Control": "public, max-age=300"}
+    )
+
+
+@router.get("/products/{slug}", response_model=PublicProductOut)
+async def public_product(slug: str, session: SessionDep) -> PublicProductOut:
+    p = await _live_product(session, slug)
     on_request = p.fulfilment_type == FulfilmentType.ON_REQUEST
     return PublicProductOut(
         id=p.id,
         title=p.title,
         slug=p.slug,
+        short_code=p.short_code,
         description=p.description,
         brand=p.brand,
         condition=p.condition,

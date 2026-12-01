@@ -38,6 +38,25 @@ describe("site gate", () => {
     expect(await (await ask("/robots.txt"))?.text()).toContain("Disallow: /");
   });
 
+  it("lets link-preview crawlers read a product, its short link and its share picture only", async () => {
+    const as = (path: string, agent: string, method = "GET") =>
+      ask(path, { method, headers: { "user-agent": agent } });
+    const whatsapp = "WhatsApp/2.23.20 A";
+    for (const path of [
+      "/products/ankara-dress-87f96a",
+      "/p/k7m2xq",
+      "/api/v1/products/ankara-dress-87f96a/share-image",
+      "/api/v1/products/short/k7m2xq",
+    ]) {
+      expect(await as(path, whatsapp)).toBeNull();
+      expect((await as(path, "Mozilla/5.0 Chrome/120"))?.status).toBe(401);
+    }
+    expect((await as("/account", whatsapp))?.status).toBe(401);
+    expect((await as("/api/v1/products", whatsapp))?.status).toBe(401);
+    expect((await as("/products/a/b", whatsapp))?.status).toBe(401);
+    expect((await as("/p/k7m2xq", whatsapp, "POST"))?.status).toBe(401);
+  });
+
   it("lets the right password in, back to the page asked for", async () => {
     const res = await submit(PASSWORD, "/inbox");
     expect(res?.status).toBe(303);

@@ -217,6 +217,7 @@ def product_out(p: Product) -> ProductOut:
         id=p.id,
         title=p.title,
         slug=p.slug,
+        short_code=p.short_code,
         description=p.description,
         brand=p.brand,
         condition=p.condition,

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import secrets
 from datetime import datetime
 from decimal import Decimal
 from enum import StrEnum
@@ -44,6 +45,14 @@ class ProductCondition(StrEnum):
     REFURBISHED = "refurbished"
 
 
+# No look-alike letters or digits (0/o, 1/l/i): short links get read out and typed.
+SHORT_CODE_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789"
+
+
+def new_short_code() -> str:
+    return "".join(secrets.choice(SHORT_CODE_ALPHABET) for _ in range(6))
+
+
 class Product(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     __tablename__ = "products"
     __table_args__ = (
@@ -72,6 +81,8 @@ class Product(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
     title: Mapped[str] = mapped_column(String(140))
     slug: Mapped[str] = mapped_column(CITEXT, unique=True)
+    # The short link to share: cartopia.ng/p/<short_code>
+    short_code: Mapped[str] = mapped_column(String(8), unique=True, default=new_short_code)
     description: Mapped[str] = mapped_column(Text, default="", server_default="")
     brand: Mapped[str | None] = mapped_column(String(60))
     condition: Mapped[ProductCondition] = mapped_column(

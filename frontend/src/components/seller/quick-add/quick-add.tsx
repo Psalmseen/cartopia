@@ -5,6 +5,7 @@ import { ArrowLeft, Check, ImagePlus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { ShareDialog } from "@/components/seller/products/share-dialog";
 import { SharedDetails } from "@/components/seller/quick-add/shared-details";
 import { Alert } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -53,6 +54,7 @@ export function QuickAdd() {
   const ids = useRef(0);
   const input = useRef<HTMLInputElement>(null);
   const nextId = () => ++ids.current;
+  const [sharing, setSharing] = useState<string | null>(null);
 
   const addPhotos = useCallback((files: File[]) => {
     setItems((current) => {
@@ -301,6 +303,15 @@ export function QuickAdd() {
                         <strong className="w-full">{item.name.trim() || shared.name.trim()}</strong>
                         <Check className="text-success size-4" aria-hidden />
                         {item.live ? "Live" : item.saved ? "Saved as a draft" : "Draft created"}
+                        {item.live && (
+                          <button
+                            type="button"
+                            className="text-primary font-medium underline"
+                            onClick={() => setSharing(item.productId!)}
+                          >
+                            Share
+                          </button>
+                        )}
                         <Link
                           href={`/seller/products/${item.productId}`}
                           className="text-primary font-medium underline"
@@ -406,6 +417,7 @@ export function QuickAdd() {
           </div>
         </>
       )}
+      {sharing && <ShareDialog productId={sharing} onClose={() => setSharing(null)} />}
     </div>
   );
 }
