@@ -16,6 +16,7 @@ from app.services import (
     payment_service,
     payout_service,
     paystack,
+    pilot,
     subscription_service,
 )
 from app.services.platform import Outbox
@@ -26,6 +27,15 @@ router = APIRouter(tags=["checkout"])
 
 def _unavailable(e: paystack.PaymentError) -> HTTPException:
     return HTTPException(status.HTTP_502_BAD_GATEWAY, f"Payment couldn't start. {e}")
+
+
+async def require_checkout_open(session) -> None:
+    """An admin can pause new checkouts; orders already started can still be paid."""
+    if await pilot.flag(session, "checkout_paused"):
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE,
+            "Checkout is paused for a short while. Please try again soon.",
+        )
 
 
 def require_payments() -> None:
@@ -40,6 +50,7 @@ async def checkout(body: CheckoutIn, request: Request, user: CurrentUser, sessio
     """Create an order from the cart, hold its stock and open the payment page."""
     await enforce_rate_limit(request, "checkout", str(user.id), 10)
     require_payments()
+    await require_checkout_open(session)
     outbox = Outbox()
     try:
         order, payment = await order_service.create_order(

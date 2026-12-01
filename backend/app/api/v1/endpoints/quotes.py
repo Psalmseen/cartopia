@@ -7,7 +7,7 @@ from fastapi import APIRouter, HTTPException, Request, status
 from sqlalchemy import select
 
 from app.api.deps import CurrentUser, SessionDep
-from app.api.v1.endpoints.checkout import open_payment, require_payments
+from app.api.v1.endpoints.checkout import open_payment, require_checkout_open, require_payments
 from app.api.v1.endpoints.deals_common import finish, run
 from app.core.rate_limit import enforce_rate_limit
 from app.models import Message, Order, OrderStatus, Quote, QuoteStatus, SellerProfile, User
@@ -89,6 +89,7 @@ async def checkout(
     """Pay the quoted price, in full or as the first of two instalments."""
     await enforce_rate_limit(request, "checkout", str(user.id), 10)
     require_payments()
+    await require_checkout_open(session)
     outbox = Outbox()
     order, payment = await run(
         order_service.create_quote_order(

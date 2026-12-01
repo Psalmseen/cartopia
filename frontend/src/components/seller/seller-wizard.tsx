@@ -2,7 +2,7 @@
 
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 
 import { FormError } from "@/components/auth/form-error";
 import { RegisterForm } from "@/components/auth/register-form";
@@ -15,7 +15,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { PageSpinner } from "@/components/ui/spinner";
 import { Stepper } from "@/components/ui/stepper";
 import { messageOf } from "@/lib/api/errors";
-import { useMe } from "@/lib/auth";
+import { hasRole, useMe } from "@/lib/auth";
+import { forgetInvite, rememberInvite } from "@/lib/invite";
+import { useInviteCheck, useSignupStatus } from "@/lib/pilot";
 import { setPersona } from "@/lib/persona";
 import {
   DOCUMENT_LABELS,
@@ -24,6 +26,7 @@ import {
   type SellerProfile,
 } from "@/lib/seller";
 
+const subscribeNever = () => () => {};
 const STEPS = ["Account", "Store", "Verification", "Review"];
 const OPTIONAL_DOCS = ["proof_of_address"] as const;
 
@@ -31,8 +34,34 @@ export function SellerWizard() {
   const { data: me, isPending: meLoading } = useMe();
   const { data: profile, isPending: profileLoading } = useMySellerProfile(!!me);
   const [step, setStep] = useState<number | null>(null);
+  const invite = useSyncExternalStore(subscribeNever, rememberInvite, () => undefined);
+  const { data: signup } = useSignupStatus();
+  const check = useInviteCheck(invite ?? null);
 
-  if (meLoading || (me && profileLoading)) return <PageSpinner />;
+  if (meLoading || (me && profileLoading) || invite === undefined || !signup)
+    return <PageSpinner />;
+
+  const mayApply = !signup.invite_only || hasRole(me, "admin") || (!!invite && !!check.data?.valid);
+  if (!profile && !mayApply) {
+    if (invite && check.isPending) return <PageSpinner />;
+    return (
+      <Card>
+        <CardHeader>
+          <CardTitle>Selling is by invitation for now</CardTitle>
+          <CardDescription>
+            {invite
+              ? "This invite link has already been used, has expired or is no longer valid. Ask us for a new one."
+              : "We are letting in a small group of sellers first. If you have an invite link, open it to apply."}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Link href="/" className="text-primary text-sm font-medium underline">
+            Back to shopping
+          </Link>
+        </CardContent>
+      </Card>
+    );
+  }
 
   if (
     profile &&
@@ -78,7 +107,9 @@ export function SellerWizard() {
               <StoreDetailsForm
                 profile={profile ?? null}
                 defaultPhone={me.phone}
+                inviteCode={invite ?? null}
                 onSaved={() => {
+                  forgetInvite();
                   setPersona("seller");
                   setStep(2);
                 }}

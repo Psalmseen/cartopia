@@ -72,6 +72,7 @@ from app.models.push_subscription import PushSubscription
 from app.models.recommendation import EMBEDDING_DIM, CollaborativePick, ProductEmbedding
 from app.models.returns import OPEN_RETURN, Return, ReturnItem, ReturnReason, ReturnStatus
 from app.models.review import PromptStatus, Review, ReviewPrompt
+from app.models.seller_invite import SellerInvite
 from app.models.seller_profile import (
     BusinessType,
     DocumentType,
@@ -169,6 +170,7 @@ __all__ = [
     "Review",
     "ReviewPrompt",
     "SellerDocument",
+    "SellerInvite",
     "SellerOrder",
     "SellerProfile",
     "SellerSubscription",

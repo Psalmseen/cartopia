@@ -20,6 +20,8 @@ class SellerProfileIn(BaseModel):
     state: str = Field(min_length=2, max_length=40)
     city: str = Field(min_length=2, max_length=60)
     address: str = Field(min_length=5, max_length=255)
+    # Needed to start an application while selling is by invitation; ignored afterwards.
+    invite_code: str | None = Field(default=None, max_length=40)
 
     @field_validator("store_name", "city", "address")
     @classmethod
@@ -116,3 +118,11 @@ class AdminSellerDetail(SellerProfileOut):
 
 class RejectIn(BaseModel):
     reason: str = Field(min_length=10, max_length=1000)
+
+
+class SignupStatus(BaseModel):
+    invite_only: bool
+
+
+class InviteCheck(BaseModel):
+    valid: bool

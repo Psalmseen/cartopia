@@ -1,5 +1,6 @@
 "use client";
 
+import { CheckoutNotice } from "@/components/layout/payments-notice";
 import { Clock, Lock } from "lucide-react";
 import Link from "next/link";
 import { use, useState } from "react";
@@ -200,6 +201,7 @@ function Pay({
               </CardContent>
             </Card>
           )}
+          <CheckoutNotice />
           <Card>
             <CardHeader>
               <CardTitle>Delivery address</CardTitle>

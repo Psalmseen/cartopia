@@ -55,6 +55,14 @@ def migrated_db() -> None:
 
 
 @pytest.fixture(autouse=True)
+def sellers_may_apply_freely(monkeypatch) -> None:
+    """A new site starts invitation-only; most tests aren't about that."""
+    from app.services import pilot
+
+    monkeypatch.setitem(pilot.DEFAULTS, "seller_invite_only", False)
+
+
+@pytest.fixture(autouse=True)
 async def clean_state() -> AsyncIterator[None]:
     yield
     tables = ", ".join(

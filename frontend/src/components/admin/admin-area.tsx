@@ -1,5 +1,6 @@
 "use client";
 
+import { AdminPaymentsStrip } from "@/components/layout/payments-notice";
 import { ShieldCheck } from "lucide-react";
 import Link from "next/link";
 
@@ -12,6 +13,7 @@ export function AdminArea({ children }: { children: React.ReactNode }) {
     <RequireAuth role="admin">
       {() => (
         <div className="flex min-h-dvh flex-col">
+          <AdminPaymentsStrip />
           <header className="border-border bg-surface sticky top-0 z-30 border-b">
             <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 px-4 md:h-16">
               <Link
@@ -69,6 +71,12 @@ export function AdminArea({ children }: { children: React.ReactNode }) {
                   className="hover:bg-surface-muted rounded-md px-3 py-1.5 font-medium"
                 >
                   Settings
+                </Link>
+                <Link
+                  href="/admin/pilot"
+                  className="hover:bg-surface-muted rounded-md px-3 py-1.5 font-medium"
+                >
+                  Pilot
                 </Link>
               </nav>
               <div className="ml-auto shrink-0">
