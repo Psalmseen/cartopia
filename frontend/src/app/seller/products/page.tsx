@@ -1,6 +1,6 @@
 "use client";
 
-import { ImageOff, PackagePlus, Plus, Search, Tags } from "lucide-react";
+import { ImageOff, Images, PackagePlus, Plus, Search, Tags } from "lucide-react";
 import Link from "next/link";
 import { useDeferredValue, useState } from "react";
 
@@ -49,9 +49,14 @@ export default function SellerProductsPage() {
     <div className="mx-auto flex max-w-5xl flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-bold tracking-tight">Products</h1>
-        <Link href="/seller/products/new" className={buttonVariants()}>
-          <Plus aria-hidden /> Add product
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/seller/quick-add" className={buttonVariants({ variant: "secondary" })}>
+            <Images aria-hidden /> Add from photos
+          </Link>
+          <Link href="/seller/products/new" className={buttonVariants()}>
+            <Plus aria-hidden /> Add product
+          </Link>
+        </div>
       </div>
 
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">

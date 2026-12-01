@@ -3,7 +3,10 @@
  * - Web Push: show notifications (grouped per chat), badge the app icon, open on tap
  * Full runtime caching (Serwist) arrives with the offline catalogue/inbox work.
  */
-const CACHE = "cartopia-shell-v3";
+const CACHE = "cartopia-shell-v4";
+// Photos shared into the app, waiting for the quick add page (src/lib/share-inbox.ts).
+const SHARE_CACHE = "cartopia-shared-v1";
+const SHARE_PATH = "/seller/quick-add/share";
 const OFFLINE_URL = "/offline";
 const PRECACHE = [OFFLINE_URL, "/icons/icon-192.png", "/icons/badge-96.png"];
 
@@ -16,12 +19,54 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then((keys) =>
+        Promise.all(
+          keys.filter((k) => k !== CACHE && k !== SHARE_CACHE).map((k) => caches.delete(k)),
+        ),
+      )
       .then(() => self.clients.claim()),
   );
 });
 
+/** Keeps what another app shared on this device, then opens quick add. */
+async function receiveShare(request) {
+  const from = request.referrer;
+  // Android's share sheet sends no referrer; a form on someone else's site would.
+  if (from && new URL(from).origin !== self.location.origin) {
+    return Response.redirect("/seller/quick-add", 303);
+  }
+  const form = await request.formData();
+  await caches.delete(SHARE_CACHE);
+  const cache = await caches.open(SHARE_CACHE);
+  const photos = form.getAll("photos").filter((f) => f.type?.startsWith("image/"));
+  await Promise.all(
+    photos.slice(0, 30).map((file, i) =>
+      cache.put(
+        `/__shared/${String(i).padStart(2, "0")}`,
+        new Response(file, {
+          headers: { "content-type": file.type, "x-file-name": encodeURIComponent(file.name) },
+        }),
+      ),
+    ),
+  );
+  const text = ["title", "text"]
+    .map((k) => form.get(k))
+    .filter(Boolean)
+    .join("\n");
+  if (text) await cache.put("/__shared/text", new Response(text.slice(0, 4000)));
+  return Response.redirect("/seller/quick-add?shared=1", 303);
+}
+
 self.addEventListener("fetch", (event) => {
+  const url = new URL(event.request.url);
+  if (event.request.method === "POST" && url.pathname === SHARE_PATH) {
+    event.respondWith(
+      receiveShare(event.request).catch(() =>
+        Response.redirect("/seller/quick-add?shared=missed", 303),
+      ),
+    );
+    return;
+  }
   if (event.request.mode !== "navigate") return;
   event.respondWith(
     fetch(event.request).catch(async () => {
