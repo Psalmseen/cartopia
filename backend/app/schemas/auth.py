@@ -20,6 +20,7 @@ class RegisterIn(BaseModel):
     password: Password
     full_name: str = Field(min_length=2, max_length=120)
     phone: str | None = None
+    accept_terms: bool = False
 
     @field_validator("full_name")
     @classmethod

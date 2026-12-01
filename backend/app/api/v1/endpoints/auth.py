@@ -39,6 +39,7 @@ async def register(body: RegisterIn, request: Request, response: Response, sessi
         full_name=body.full_name,
         phone=body.phone,
         last_login_at=datetime.now(UTC),
+        terms_accepted_at=datetime.now(UTC) if body.accept_terms else None,
     )
     session.add(user)
     await session.flush()

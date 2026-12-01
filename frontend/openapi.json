@@ -15667,6 +15667,11 @@
               }
             ],
             "title": "Phone"
+          },
+          "accept_terms": {
+            "type": "boolean",
+            "title": "Accept Terms",
+            "default": false
           }
         },
         "type": "object",

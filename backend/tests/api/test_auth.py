@@ -176,3 +176,17 @@ async def test_update_me(client: AsyncClient) -> None:
     assert res.status_code == 200
     assert res.json()["full_name"] == "Ada  Obi-Nwosu"
     assert res.json()["phone"] is None
+
+
+async def test_register_records_when_terms_were_accepted(client: AsyncClient) -> None:
+    from sqlalchemy import select
+
+    from app.db.session import SessionLocal
+    from app.models import User
+
+    await register(client, "agreed@example.com", accept_terms=True)
+    await register(client, "silent@example.com")
+    async with SessionLocal() as session:
+        rows = {u.email: u.terms_accepted_at for u in (await session.scalars(select(User))).all()}
+    assert rows["agreed@example.com"] is not None
+    assert rows["silent@example.com"] is None
