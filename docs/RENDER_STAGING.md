@@ -58,8 +58,10 @@ not into chat or the repository.
 ### 2. File storage (Backblaze B2, or any S3-compatible service)
 
 1. Create a **private** bucket.
-2. Create an application key limited to that bucket, with read and write access.
-3. Note the bucket name, the S3 endpoint (such as `https://s3.eu-central-003.backblazeb2.com`),
+2. In the bucket's **Lifecycle Settings** choose **Keep only the last version of the file**, so
+   deleted files don't stay behind as hidden, billed versions.
+3. Create an application key limited to that bucket, with read and write access.
+4. Note the bucket name, the S3 endpoint (such as `https://s3.eu-central-003.backblazeb2.com`),
    the region in it (`eu-central-003`), the key ID and the key.
 
 ### 3. Payments (Paystack test mode)
