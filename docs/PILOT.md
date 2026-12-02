@@ -18,6 +18,27 @@ secrets page, never into chat, the repository or an issue.
 | Two-factor sign-in | Admin → Security | Admins must enter an authenticator-app code to sign in. Required automatically in production. |
 | Terms, privacy, returns | Footer links, sign-up box | Drafts. See "Before real customers" below. |
 
+## On Render
+
+`render.yaml` is set up for the pilot: the API and web services are on the paid **Starter** plan
+(they never sleep, so payment reports and payouts are not missed) and `ENVIRONMENT` is
+`production`. Redis stays on the free plan. The database is Neon. In the Render dashboard you
+type the secrets the Blueprint asks for. Steps 1 to 5 below map to Render like this:
+
+| Step | On Render |
+|---|---|
+| 1. Fresh database | A new Neon project; paste its connection string (pooling off) as `DATABASE_URL` |
+| 2. Production settings | Already in `render.yaml`; the API's startup error names anything missing |
+| 3. Live Paystack key | `PAYSTACK_SECRET_KEY` on **cartopia-api**, typed in the dashboard |
+| 4. Open the customer side | Delete `SITE_PASSWORD` on **cartopia-web** |
+| 5. Company details | `NEXT_PUBLIC_COMPANY_NAME`, `NEXT_PUBLIC_SUPPORT_EMAIL`, `NEXT_PUBLIC_COMPANY_ADDRESS` on **cartopia-web** (add them, then redeploy so they are built in) |
+
+Email: until you verify a domain, Resend delivers only to its own account's address, so staff
+without that address will not receive password resets or order emails.
+
+Rate limits trust the visitor address Render reports. That is fine for a staff pilot; watch for
+people being blocked together, and revisit before a public launch.
+
 ## Go-live steps
 
 1. **A fresh database.** Create a new, empty database (do not reuse test data). The API creates the
