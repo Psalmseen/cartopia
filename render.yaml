@@ -1,6 +1,6 @@
 # Cartopia on Render. For the pilot with real payments read docs/PILOT.md; for a throwaway free test
-# site read docs/RENDER_STAGING.md and set plan: free and ENVIRONMENT: staging below.
-# The API and web services are on the paid Starter plan so they never sleep.
+# site read docs/RENDER_STAGING.md and set ENVIRONMENT: staging below.
+# Free services sleep when idle. For real money, consider Starter on the API (docs/PILOT.md).
 services:
   - type: keyvalue
     name: cartopia-redis
@@ -12,7 +12,7 @@ services:
   - type: web
     name: cartopia-api
     runtime: docker
-    plan: starter # always on: a sleeping API misses payment reports and scheduled payouts
+    plan: free # sleeps when idle; see docs/PILOT.md (On Render) for what that means for payments
     region: frankfurt
     dockerfilePath: ./backend/Dockerfile
     dockerContext: ./backend
@@ -81,7 +81,7 @@ services:
   - type: web
     name: cartopia-web
     runtime: docker
-    plan: starter
+    plan: free
     region: frankfurt
     dockerfilePath: ./frontend/Dockerfile
     dockerContext: ./frontend
