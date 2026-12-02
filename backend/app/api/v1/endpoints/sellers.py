@@ -4,7 +4,17 @@ import asyncio
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, File, Form, HTTPException, Query, Response, UploadFile, status
+from fastapi import (
+    APIRouter,
+    File,
+    Form,
+    HTTPException,
+    Query,
+    Request,
+    Response,
+    UploadFile,
+    status,
+)
 from fastapi.responses import FileResponse
 
 from app.api.deps import CurrentUser, SessionDep
@@ -73,7 +83,11 @@ async def check_slug(
 
 @router.post("/me", response_model=SellerProfileOut, status_code=status.HTTP_201_CREATED)
 async def become_seller(
-    body: SellerProfileIn, user: CurrentUser, session: SessionDep, response: Response
+    body: SellerProfileIn,
+    user: CurrentUser,
+    session: SessionDep,
+    response: Response,
+    request: Request,
 ) -> SellerProfileOut:
     """Adds the seller role to the current account and creates a draft seller profile."""
     if user.seller_profile is not None:
@@ -94,7 +108,8 @@ async def become_seller(
 
     fresh = await get_user_with_profile(session, user.id)
     assert fresh and fresh.seller_profile
-    auth_service.refresh_access_only(response, fresh)  # new token carries the seller role
+    # The new token carries the seller role.
+    auth_service.refresh_access_only(response, fresh, getattr(request.state, "mfa", False))
     return profile_out(fresh.seller_profile)
 
 

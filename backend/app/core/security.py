@@ -43,11 +43,12 @@ async def check_password(password: str, password_hash: str | None) -> bool:
     return await asyncio.to_thread(verify_password, password, password_hash)
 
 
-def create_access_token(user_id: UUID, roles: list[str]) -> str:
+def create_access_token(user_id: UUID, roles: list[str], mfa: bool = False) -> str:
     now = datetime.now(UTC)
     payload = {
         "sub": str(user_id),
         "roles": roles,
+        "mfa": mfa,
         "type": "access",
         "iat": now,
         "exp": now + timedelta(minutes=settings.access_token_ttl_minutes),

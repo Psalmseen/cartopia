@@ -36,6 +36,8 @@ class RegisterIn(BaseModel):
 class LoginIn(BaseModel):
     email: EmailStr
     password: str = Field(min_length=1, max_length=128)
+    # From an authenticator app, or a recovery code. Only asked of accounts that use two-factor.
+    code: str | None = Field(default=None, max_length=32)
 
 
 class ForgotPasswordIn(BaseModel):

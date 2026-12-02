@@ -36,6 +36,7 @@ async def start_session(
     user: User,
     user_agent: str | None,
     family_id: UUID | None = None,
+    mfa: bool = False,
 ) -> None:
     """Issue a fresh access + refresh token pair and set them as cookies."""
     raw, digest = new_opaque_token()
@@ -47,14 +48,15 @@ async def start_session(
             created_at=_now(),
             expires_at=_now() + timedelta(days=settings.refresh_token_ttl_days),
             user_agent=(user_agent or "")[:255] or None,
+            mfa=mfa,
         )
     )
-    set_auth_cookies(response, create_access_token(user.id, user.roles), raw)
+    set_auth_cookies(response, create_access_token(user.id, user.roles, mfa), raw)
 
 
-def refresh_access_only(response: Response, user: User) -> None:
+def refresh_access_only(response: Response, user: User, mfa: bool = False) -> None:
     """Re-issue just the access token, e.g. after roles change."""
-    set_auth_cookies(response, create_access_token(user.id, user.roles), None)
+    set_auth_cookies(response, create_access_token(user.id, user.roles, mfa), None)
 
 
 async def rotate_refresh_token(
@@ -78,7 +80,9 @@ async def rotate_refresh_token(
     if user is None or not user.is_active:
         raise InvalidRefreshToken
     token.revoked_at = token.revoked_at or _now()
-    await start_session(session, response, user, user_agent, family_id=token.family_id)
+    await start_session(
+        session, response, user, user_agent, family_id=token.family_id, mfa=token.mfa
+    )
     return user
 
 

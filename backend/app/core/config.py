@@ -42,6 +42,8 @@ class Settings(BaseSettings):
 
     # --- Auth (plan §2: JWT access + refresh in httpOnly cookies) ---
     secret_key: str = "dev-only-insecure-secret-key-change-me-in-prod"
+    # Admins must sign in with a two-factor code. Unset: required in production only.
+    admin_2fa_required: bool | None = None
     access_token_ttl_minutes: int = 15
     refresh_token_ttl_days: int = 30
     password_reset_ttl_minutes: int = 30

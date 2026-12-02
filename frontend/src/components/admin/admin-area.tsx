@@ -5,8 +5,25 @@ import { ShieldCheck } from "lucide-react";
 import Link from "next/link";
 
 import { RequireAuth } from "@/components/auth/require-auth";
+import { MfaPanel } from "@/components/admin/mfa-panel";
 import { Logo } from "@/components/brand/logo";
+import { PageSpinner } from "@/components/ui/spinner";
+import { useMfaStatus } from "@/lib/mfa";
 import { UserMenu } from "@/components/layout/user-menu";
+
+/** Admins who must use two-factor sign-in see only its setup until their session passes it. */
+function MfaGate({ children }: { children: React.ReactNode }) {
+  const { data } = useMfaStatus();
+  if (!data) return <PageSpinner />;
+  if (data.required && !data.verified) {
+    return (
+      <div className="mx-auto max-w-xl">
+        <MfaPanel gate />
+      </div>
+    );
+  }
+  return <>{children}</>;
+}
 
 export function AdminArea({ children }: { children: React.ReactNode }) {
   return (
@@ -78,13 +95,21 @@ export function AdminArea({ children }: { children: React.ReactNode }) {
                 >
                   Pilot
                 </Link>
+                <Link
+                  href="/admin/security"
+                  className="hover:bg-surface-muted rounded-md px-3 py-1.5 font-medium"
+                >
+                  Security
+                </Link>
               </nav>
               <div className="ml-auto shrink-0">
                 <UserMenu />
               </div>
             </div>
           </header>
-          <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">{children}</main>
+          <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
+            <MfaGate>{children}</MfaGate>
+          </main>
         </div>
       )}
     </RequireAuth>
