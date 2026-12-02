@@ -2,9 +2,10 @@ from datetime import UTC, datetime
 
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Request, Response, status
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+from sqlalchemy import update
 
-from app.api.deps import OptionalUser, SessionDep
+from app.api.deps import CurrentUser, OptionalUser, SessionDep
 from app.core.config import settings
 from app.core.rate_limit import (
     count_event,
@@ -20,10 +21,10 @@ from app.core.security import (
     make_password_hash,
 )
 from app.crud.user import get_user_by_email, get_user_with_profile
-from app.models import User
+from app.models import RefreshToken, User, UserRole
 from app.schemas.auth import ForgotPasswordIn, LoginIn, RegisterIn, ResetPasswordIn
 from app.schemas.user import MeOut
-from app.services import auth_service
+from app.services import auth_service, mfa
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -60,8 +61,18 @@ async def login(body: LoginIn, request: Request, response: Response, session: Se
     if not matches or not (user and user.is_active):
         await count_event("login-failed", body.email, 3600)
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Incorrect email or password")
+    verified = False
+    if user.totp_enabled_at is not None:
+        if not body.code:
+            raise HTTPException(status.HTTP_428_PRECONDITION_REQUIRED, "Enter your two-factor code")
+        if not mfa.check(user, body.code):
+            await count_event("login-failed", body.email, 3600)
+            raise HTTPException(status.HTTP_401_UNAUTHORIZED, "That code isn't right")
+        verified = True
     user.last_login_at = datetime.now(UTC)
-    await auth_service.start_session(session, response, user, request.headers.get("user-agent"))
+    await auth_service.start_session(
+        session, response, user, request.headers.get("user-agent"), mfa=verified
+    )
     await session.commit()
     return await get_user_with_profile(session, user.id)
 
@@ -142,3 +153,100 @@ async def reset_password(body: ResetPasswordIn, request: Request, session: Sessi
         raise HTTPException(
             status.HTTP_400_BAD_REQUEST, "This reset link is invalid or has expired."
         )
+
+
+# --- Two-factor sign-in (admins) ---
+
+
+class MfaStatus(BaseModel):
+    enabled: bool
+    required: bool
+    verified: bool  # this session passed the check
+
+
+class MfaSetupOut(BaseModel):
+    secret: str
+    uri: str
+    qr_svg: str
+
+
+class MfaCodeIn(BaseModel):
+    code: str = Field(min_length=6, max_length=32)
+
+
+class MfaDisableIn(MfaCodeIn):
+    password: str = Field(min_length=1, max_length=128)
+
+
+class MfaEnabledOut(BaseModel):
+    recovery_codes: list[str]
+
+
+def _admin_only(user: User) -> None:
+    if not user.has_role(UserRole.ADMIN):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Admin access required")
+
+
+@router.get("/mfa", response_model=MfaStatus)
+async def mfa_status(user: CurrentUser, request: Request) -> MfaStatus:
+    _admin_only(user)
+    return MfaStatus(
+        enabled=user.totp_enabled_at is not None,
+        required=mfa.needed(user),
+        verified=bool(getattr(request.state, "mfa", False)),
+    )
+
+
+@router.post("/mfa/setup", response_model=MfaSetupOut)
+async def mfa_setup(user: CurrentUser, request: Request, session: SessionDep) -> MfaSetupOut:
+    _admin_only(user)
+    if user.totp_enabled_at is not None and not getattr(request.state, "mfa", False):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, mfa.REQUIRED_MESSAGE)
+    secret, uri, svg = mfa.begin_setup(user)
+    await session.commit()
+    return MfaSetupOut(secret=secret, uri=uri, qr_svg=svg)
+
+
+@router.post("/mfa/enable", response_model=MfaEnabledOut)
+async def mfa_enable(
+    body: MfaCodeIn, user: CurrentUser, request: Request, response: Response, session: SessionDep
+) -> MfaEnabledOut:
+    _admin_only(user)
+    await enforce_rate_limit(request, "mfa", str(user.id), 10)
+    if user.totp_secret is None or user.totp_enabled_at is not None:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Start the setup first")
+    if not mfa.check(user, body.code):
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "That code isn't right")
+    user.totp_enabled_at = datetime.now(UTC)
+    codes = mfa.new_recovery_codes(user)
+    # Other devices signed in without a code stop working; this one carries on, now verified.
+    await session.execute(
+        update(RefreshToken)
+        .where(RefreshToken.user_id == user.id, RefreshToken.revoked_at.is_(None))
+        .values(revoked_at=datetime.now(UTC))
+    )
+    await auth_service.start_session(
+        session, response, user, request.headers.get("user-agent"), mfa=True
+    )
+    await session.commit()
+    return MfaEnabledOut(recovery_codes=codes)
+
+
+@router.post("/mfa/disable", status_code=status.HTTP_204_NO_CONTENT)
+async def mfa_disable(
+    body: MfaDisableIn, user: CurrentUser, request: Request, session: SessionDep
+) -> None:
+    _admin_only(user)
+    await enforce_rate_limit(request, "mfa", str(user.id), 10)
+    if mfa.required_for_admins():
+        raise HTTPException(status.HTTP_409_CONFLICT, "Two-factor sign-in is required for admins")
+    if user.totp_enabled_at is None:
+        return
+    if not getattr(request.state, "mfa", False):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, mfa.REQUIRED_MESSAGE)
+    if not await check_password(body.password, user.password_hash) or not mfa.check(
+        user, body.code
+    ):
+        raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Incorrect password or code")
+    mfa.disable(user)
+    await session.commit()

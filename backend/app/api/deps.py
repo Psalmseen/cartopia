@@ -10,6 +10,7 @@ from sqlalchemy.orm import selectinload
 from app.core.security import ACCESS_COOKIE, decode_access_token
 from app.db.session import get_session
 from app.models import SellerProfile, User, UserRole
+from app.services import mfa
 
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
 
@@ -35,6 +36,7 @@ async def get_optional_user(request: Request, session: SessionDep) -> User | Non
     payload = decode_access_token(token) if token else None
     if not payload:
         return None
+    request.state.mfa = bool(payload.get("mfa"))
     user = await session.scalar(
         select(User)
         .where(User.id == UUID(payload["sub"]))
@@ -54,9 +56,11 @@ OptionalUser = Annotated[User | None, Depends(get_optional_user)]
 
 
 def require_role(role: UserRole) -> Callable[..., Coroutine[Any, Any, User]]:
-    async def checker(user: CurrentUser) -> User:
+    async def checker(user: CurrentUser, request: Request) -> User:
         if not user.has_role(role):
             raise HTTPException(status.HTTP_403_FORBIDDEN, f"{role.value.title()} access required")
+        if role is UserRole.ADMIN and mfa.needed(user) and not getattr(request.state, "mfa", False):
+            raise HTTPException(status.HTTP_403_FORBIDDEN, mfa.REQUIRED_MESSAGE)
         return user
 
     return checker

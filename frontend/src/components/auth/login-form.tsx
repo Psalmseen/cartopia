@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { ApiError } from "@/lib/api/errors";
 import { hasRole, useLogin } from "@/lib/auth";
 import { applyServerErrors } from "@/lib/forms";
 import { setPersona } from "@/lib/persona";
@@ -22,6 +23,7 @@ import { safeNext } from "@/lib/validation";
 const schema = z.object({
   email: z.email("Enter a valid email address"),
   password: z.string().min(1, "Enter your password"),
+  code: z.string().optional(),
 });
 type Values = z.infer<typeof schema>;
 
@@ -30,6 +32,7 @@ export function LoginForm() {
   const params = useSearchParams();
   const login = useLogin();
   const [formError, setFormError] = useState<string | null>(null);
+  const [needsCode, setNeedsCode] = useState(false);
   const form = useForm<Values>({ resolver: zodResolver(schema) });
   const { errors } = form.formState;
 
@@ -41,6 +44,10 @@ export function LoginForm() {
       if (!next && hasRole(me, "seller")) setPersona("seller");
       router.replace(safeNext(next, hasRole(me, "seller") ? "/seller" : "/"));
     } catch (e) {
+      if (e instanceof ApiError && e.status === 428) {
+        setNeedsCode(true);
+        return;
+      }
       setFormError(applyServerErrors(e, form.setError, ["email", "password"]));
     }
   });
@@ -84,6 +91,16 @@ export function LoginForm() {
           >
             <PasswordInput autoComplete="current-password" {...form.register("password")} />
           </Field>
+          {needsCode && (
+            <Field label="Two-factor code" hint="From your authenticator app, or a recovery code">
+              <Input
+                autoFocus
+                autoComplete="one-time-code"
+                inputMode="text"
+                {...form.register("code")}
+              />
+            </Field>
+          )}
           <Button type="submit" size="lg" block loading={login.isPending}>
             Sign in
           </Button>
