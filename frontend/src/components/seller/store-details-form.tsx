@@ -47,10 +47,12 @@ type SlugState = "idle" | "checking" | "available" | "taken";
 export function StoreDetailsForm({
   profile,
   defaultPhone,
+  inviteCode,
   onSaved,
 }: {
   profile: SellerProfile | null;
   defaultPhone?: string | null;
+  inviteCode?: string | null;
   onSaved: () => void;
 }) {
   const save = useSaveSellerProfile(!!profile);
@@ -129,6 +131,7 @@ export function StoreDetailsForm({
     try {
       await save.mutateAsync({
         ...values,
+        invite_code: inviteCode || null,
         description: values.description || null,
         cac_number:
           values.business_type === "registered_business" ? values.cac_number || null : null,

@@ -11,8 +11,15 @@ from app.api.deps import CurrentUser, SessionDep
 from app.core.storage import UploadRejected, storage, validate_upload
 from app.crud.user import get_user_with_profile
 from app.models import DocumentType, SellerDocument, SellerProfile, User, UserRole
-from app.schemas.seller import SLUG_RE, SellerProfileIn, SellerProfileOut, SlugAvailability
-from app.services import auth_service, seller_service
+from app.schemas.seller import (
+    SLUG_RE,
+    InviteCheck,
+    SellerProfileIn,
+    SellerProfileOut,
+    SignupStatus,
+    SlugAvailability,
+)
+from app.services import auth_service, pilot, seller_invites, seller_service
 
 router = APIRouter(prefix="/sellers", tags=["sellers"])
 
@@ -42,6 +49,17 @@ def _editable(profile: SellerProfile) -> None:
         raise HTTPException(status.HTTP_409_CONFLICT, str(e)) from None
 
 
+@router.get("/signup-status", response_model=SignupStatus)
+async def signup_status(session: SessionDep) -> SignupStatus:
+    """Whether applying to sell needs an invite link (public: the Sell page asks)."""
+    return SignupStatus(invite_only=await pilot.flag(session, "seller_invite_only"))
+
+
+@router.get("/invite/{code}", response_model=InviteCheck)
+async def check_invite(code: str, session: SessionDep) -> InviteCheck:
+    return InviteCheck(valid=await seller_invites.is_open(session, code))
+
+
 @router.get("/slug-availability", response_model=SlugAvailability)
 async def check_slug(
     session: SessionDep, user: CurrentUser, slug: Annotated[str, Query(max_length=40)]
@@ -62,7 +80,12 @@ async def become_seller(
         raise HTTPException(status.HTTP_409_CONFLICT, "You already have a seller profile")
     if body.slug and not await seller_service.slug_available(session, body.slug, None):
         raise HTTPException(status.HTTP_409_CONFLICT, "That store link is taken")
-    data = body.model_dump()
+    if not user.has_role(UserRole.ADMIN) and await pilot.flag(session, "seller_invite_only"):
+        try:
+            await seller_invites.consume(session, body.invite_code, user)
+        except seller_invites.InviteError as e:
+            raise HTTPException(e.status, e.detail) from None
+    data = body.model_dump(exclude={"invite_code"})
     data["slug"] = body.slug or await seller_service.unique_slug(session, body.store_name, None)
     session.add(SellerProfile(user_id=user.id, **data))
     if not user.has_role(UserRole.SELLER):
@@ -88,7 +111,7 @@ async def update_my_profile(
 ) -> SellerProfileOut:
     profile = _my_profile(user)
     _editable(profile)
-    data = body.model_dump()
+    data = body.model_dump(exclude={"invite_code"})
     if body.slug and body.slug != profile.slug:
         if not await seller_service.slug_available(session, body.slug, profile):
             raise HTTPException(status.HTTP_409_CONFLICT, "That store link is taken")

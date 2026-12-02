@@ -12,6 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageSpinner } from "@/components/ui/spinner";
 import { api } from "@/lib/api/client";
 import { messageOf, unwrap } from "@/lib/api/errors";
+import { CheckoutNotice } from "@/components/layout/payments-notice";
 import { useMe } from "@/lib/auth";
 import { useCart } from "@/lib/cart";
 import { formatNaira } from "@/lib/money";
@@ -66,6 +67,7 @@ export function CheckoutPage() {
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-4 px-4 py-6">
       <h1 className="text-2xl font-bold tracking-tight">Checkout</h1>
+      <CheckoutNotice />
       {error && (
         <Alert tone="danger">
           {error}{" "}

@@ -220,6 +220,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sellers/signup-status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Signup Status
+         * @description Whether applying to sell needs an invite link (public: the Sell page asks).
+         */
+        get: operations["signup_status_api_v1_sellers_signup_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sellers/invite/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Check Invite */
+        get: operations["check_invite_api_v1_sellers_invite__code__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sellers/slug-availability": {
         parameters: {
             query?: never;
@@ -2176,6 +2213,79 @@ export interface paths {
         /** Save Policies */
         put: operations["save_policies_api_v1_seller_policies_put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Platform Status
+         * @description Public: the checkout shows a notice while paused, and while payments are only a test.
+         */
+        get: operations["platform_status_api_v1_platform_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/pilot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Pilot */
+        get: operations["read_pilot_api_v1_admin_pilot_get"];
+        /** Write Pilot */
+        put: operations["write_pilot_api_v1_admin_pilot_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/seller-invites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Invites */
+        get: operations["list_invites_api_v1_admin_seller_invites_get"];
+        put?: never;
+        /** Create Invite */
+        post: operations["create_invite_api_v1_admin_seller_invites_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/seller-invites/{invite_id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revoke Invite */
+        post: operations["revoke_invite_api_v1_admin_seller_invites__invite_id__revoke_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4742,6 +4852,58 @@ export interface components {
             /** Grace Hours */
             grace_hours: number;
         };
+        /** InviteCheck */
+        InviteCheck: {
+            /** Valid */
+            valid: boolean;
+        };
+        /** InviteIn */
+        InviteIn: {
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * Days
+             * @default 14
+             */
+            days: number;
+        };
+        /** InviteOut */
+        InviteOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Code */
+            code: string;
+            /** Note */
+            note: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "open" | "used" | "expired" | "revoked";
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Used By
+             * @description Email of whoever used it
+             */
+            used_by?: string | null;
+            /** Used At */
+            used_at?: string | null;
+        };
         /** LinkedReturn */
         LinkedReturn: {
             /**
@@ -5195,6 +5357,25 @@ export interface components {
             /** Enabled */
             enabled: boolean;
         };
+        /** PilotIn */
+        PilotIn: {
+            /** Seller Invite Only */
+            seller_invite_only?: boolean | null;
+            /** Checkout Paused */
+            checkout_paused?: boolean | null;
+        };
+        /** PilotOut */
+        PilotOut: {
+            /** Checkout Paused */
+            checkout_paused: boolean;
+            /**
+             * Payments Mode
+             * @enum {string}
+             */
+            payments_mode: "live" | "test";
+            /** Seller Invite Only */
+            seller_invite_only: boolean;
+        };
         /** PlanOut */
         PlanOut: {
             status: components["schemas"]["PlanStatus"];
@@ -5216,6 +5397,16 @@ export interface components {
          * @enum {string}
          */
         PlanStatus: "awaiting_first" | "partially_paid" | "paid" | "defaulted" | "cancelled";
+        /** PlatformStatus */
+        PlatformStatus: {
+            /** Checkout Paused */
+            checkout_paused: boolean;
+            /**
+             * Payments Mode
+             * @enum {string}
+             */
+            payments_mode: "live" | "test";
+        };
         /** PoliciesIn */
         PoliciesIn: {
             /** Cancellation Fee Pct */
@@ -6578,6 +6769,8 @@ export interface components {
             city: string;
             /** Address */
             address: string;
+            /** Invite Code */
+            invite_code?: string | null;
         };
         /** SellerProfileOut */
         SellerProfileOut: {
@@ -6815,6 +7008,11 @@ export interface components {
         ShortLinkOut: {
             /** Slug */
             slug: string;
+        };
+        /** SignupStatus */
+        SignupStatus: {
+            /** Invite Only */
+            invite_only: boolean;
         };
         /** SitemapOut */
         SitemapOut: {
@@ -7394,6 +7592,57 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    signup_status_api_v1_sellers_signup_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignupStatus"];
+                };
+            };
+        };
+    };
+    check_invite_api_v1_sellers_invite__code__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InviteCheck"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -11120,6 +11369,174 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PoliciesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    platform_status_api_v1_platform_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlatformStatus"];
+                };
+            };
+        };
+    };
+    read_pilot_api_v1_admin_pilot_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PilotOut"];
+                };
+            };
+        };
+    };
+    write_pilot_api_v1_admin_pilot_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PilotIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PilotOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_invites_api_v1_admin_seller_invites_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InviteOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_invite_api_v1_admin_seller_invites_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InviteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InviteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_invite_api_v1_admin_seller_invites__invite_id__revoke_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invite_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InviteOut"];
                 };
             };
             /** @description Validation Error */
