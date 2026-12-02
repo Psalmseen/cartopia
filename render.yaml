@@ -1,5 +1,6 @@
-# A free, private test site on Render. Read docs/RENDER_STAGING.md before using it.
-# Not for real customers: free services sleep, and Render doesn't support them for production.
+# Cartopia on Render. For the pilot with real payments read docs/PILOT.md; for a throwaway free test
+# site read docs/RENDER_STAGING.md and set ENVIRONMENT: staging below.
+# Free services sleep when idle. For real money, consider Starter on the API (docs/PILOT.md).
 services:
   - type: keyvalue
     name: cartopia-redis
@@ -11,7 +12,7 @@ services:
   - type: web
     name: cartopia-api
     runtime: docker
-    plan: free
+    plan: free # sleeps when idle; see docs/PILOT.md (On Render) for what that means for payments
     region: frankfurt
     dockerfilePath: ./backend/Dockerfile
     dockerContext: ./backend
@@ -20,7 +21,7 @@ services:
     autoDeployTrigger: checksPass
     envVars:
       - key: ENVIRONMENT
-        value: staging
+        value: production # pilot with real payments; use staging for a throwaway test site
       - key: PORT
         value: "8000"
       - key: SECRET_KEY
@@ -88,7 +89,7 @@ services:
     autoDeployTrigger: checksPass
     envVars:
       - key: ENVIRONMENT
-        value: staging
+        value: production # pilot with real payments; use staging for a throwaway test site
       - key: PORT
         value: "3000"
       - key: SITE_PASSWORD # the team password asked for before anything loads

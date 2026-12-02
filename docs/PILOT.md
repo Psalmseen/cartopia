@@ -18,6 +18,43 @@ secrets page, never into chat, the repository or an issue.
 | Two-factor sign-in | Admin → Security | Admins must enter an authenticator-app code to sign in. Required automatically in production. |
 | Terms, privacy, returns | Footer links, sign-up box | Drafts. See "Before real customers" below. |
 
+## On Render
+
+`render.yaml` is set up for the pilot with `ENVIRONMENT=production`, on Render's **free** plan.
+In the Render dashboard you type the secrets the Blueprint asks for. Steps 1 to 5 below map to
+Render like this:
+
+| Step | On Render |
+|---|---|
+| 1. Fresh database | A new Neon project; paste its connection string (pooling off) as `DATABASE_URL` |
+| 2. Production settings | Already in `render.yaml`; the API's startup error names anything missing |
+| 3. Live Paystack key | `PAYSTACK_SECRET_KEY` on **cartopia-api**, typed in the dashboard. Set Paystack's webhook to the **API service's own address** plus `/api/v1/payments/webhook`, not the web address |
+| 4. Open the customer side | Delete `SITE_PASSWORD` on **cartopia-web** |
+| 5. Company details | `NEXT_PUBLIC_COMPANY_NAME`, `NEXT_PUBLIC_SUPPORT_EMAIL`, `NEXT_PUBLIC_COMPANY_ADDRESS` on **cartopia-web** (add them, then redeploy so they are built in) |
+
+### What the free plan means for real money
+
+- **Sleeping.** After 15 minutes without visitors a service stops; the next visit takes a minute or
+  two. Tell staff to expect a slow first load.
+- **Payment reports.** Paystack calls the API's own address. If the API is asleep, the call wakes
+  it and Paystack retries failures for a while, so orders usually still confirm, but they can lag.
+  Watch the first real purchases closely.
+- **Scheduled jobs** (payouts, expiring offers, auto-confirming deliveries, nightly
+  recommendations) only run while the API is awake and are delayed or skipped otherwise.
+- **Hours.** Render gives a free workspace about 750 instance hours a month. Keeping one service
+  awake around the clock uses nearly all of it, and two cannot both stay awake. If the hours run
+  out, Render suspends the free services until the next month, which would stop a live shop.
+  Check Render's current free allowance before relying on it.
+- **Redis** forgets everything on a restart, so a queued notification can be lost.
+- If any of this becomes a problem, put **cartopia-api** (and then **cartopia-web**) on the paid
+  Starter plan by changing `plan: free` to `plan: starter` in `render.yaml`.
+
+Email: until you verify a domain, Resend delivers only to its own account's address, so staff
+without that address will not receive password resets or order emails.
+
+Rate limits trust the visitor address Render reports. That is fine for a staff pilot; watch for
+people being blocked together, and revisit before a public launch.
+
 ## Go-live steps
 
 1. **A fresh database.** Create a new, empty database (do not reuse test data). The API creates the
