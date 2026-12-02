@@ -74,32 +74,11 @@ docker compose exec api python -m scripts.generate_vapid_keys
 
 Use a new pair for this site, not your development one.
 
-### 5. Email
-
-Pick one. The Blueprint asks for `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD` and
-`EMAIL_FROM`.
-
-**Resend (free plan, reaches only you until you verify a domain)**
+### 5. Email (Resend)
 
 1. Create a free account at resend.com with the email address you'll test with.
 2. Create an API key with sending access. It is the `SMTP_PASSWORD`.
-3. `SMTP_HOST` = `smtp.resend.com`, `SMTP_PORT` = `2587`, `SMTP_USERNAME` = `resend`.
-4. `EMAIL_FROM` = `Cartopia <onboarding@resend.dev>` until you have a domain.
-
-**Gmail (reaches anyone, until you have a domain; needs a paid Render plan)**
-
-Gmail only accepts mail on ports 465 and 587, which Render **blocks on free services**. Put the
-API service on a paid plan first, or sending fails.
-
-1. Use a Google account made for this (not your personal one) and turn on 2-Step Verification.
-2. At myaccount.google.com/apppasswords create an **app password**. It is the `SMTP_PASSWORD`;
-   your normal Google password never goes anywhere.
-3. `SMTP_HOST` = `smtp.gmail.com`, `SMTP_PORT` = `587`, `SMTP_USERNAME` = the full Gmail address.
-4. `EMAIL_FROM` = `Cartopia <that same Gmail address>`. Gmail replaces any other sender address.
-
-Limits to expect: about 500 recipients a day, mail shows the Gmail address as the sender, and some
-messages may land in spam. It is a stopgap. When you have a domain, verify it with Resend and
-change these five values back (see "add a domain" below); no code changes.
+3. For `EMAIL_FROM` use `Cartopia <onboarding@resend.dev>` until you have a domain.
 
 ### 6. Create the services
 
