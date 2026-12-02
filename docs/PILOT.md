@@ -47,6 +47,10 @@ secrets page, never into chat, the repository or an issue.
 
 ## Daily database backup
 
+> On a single server with its own database (see [ORACLE_PILOT.md](ORACLE_PILOT.md)), use
+> `infra/scripts/backup_offsite.sh` from cron instead of the GitHub workflow below, which needs a
+> database reachable from the internet. The restore steps are the same.
+
 `.github/workflows/backup.yml` runs every night (and on demand from the Actions tab). It dumps the
 database, encrypts it with your passphrase, copies it to a private bucket and removes copies older
 than 30 days. A failed run emails you from GitHub.
