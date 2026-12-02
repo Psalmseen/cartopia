@@ -35,6 +35,7 @@ class User(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     )
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    terms_accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Off: their activity is neither recorded nor used for suggestions (plan §5.2).
     personalization_enabled: Mapped[bool] = mapped_column(
         Boolean, default=True, server_default="true"

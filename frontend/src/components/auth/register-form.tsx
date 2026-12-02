@@ -20,6 +20,7 @@ const schema = z.object({
   email: z.email("Enter a valid email address"),
   phone: optionalNgPhone,
   password,
+  accept_terms: z.boolean().refine((v) => v, "Please agree to continue"),
 });
 type Values = z.infer<typeof schema>;
 
@@ -37,7 +38,7 @@ export function RegisterForm({
   const [formError, setFormError] = useState<string | null>(null);
   const form = useForm<Values>({
     resolver: zodResolver(schema),
-    defaultValues: { full_name: "", email: "", phone: "", password: "" },
+    defaultValues: { full_name: "", email: "", phone: "", password: "", accept_terms: false },
   });
   const { errors } = form.formState;
 
@@ -47,7 +48,13 @@ export function RegisterForm({
       onRegistered(await register.mutateAsync({ ...values, phone: phone || null }));
     } catch (e) {
       setFormError(
-        applyServerErrors(e, form.setError, ["full_name", "email", "phone", "password"]),
+        applyServerErrors(e, form.setError, [
+          "full_name",
+          "email",
+          "phone",
+          "password",
+          "accept_terms",
+        ]),
       );
     }
   });
@@ -77,6 +84,31 @@ export function RegisterForm({
       >
         <PasswordInput autoComplete="new-password" {...form.register("password")} />
       </Field>
+      <div className="flex flex-col gap-1">
+        <label className="flex items-start gap-2 text-sm">
+          <input
+            type="checkbox"
+            className="mt-1 size-4"
+            aria-invalid={!!errors.accept_terms}
+            {...form.register("accept_terms")}
+          />
+          <span>
+            I agree to the{" "}
+            <Link href="/terms" target="_blank" className="text-primary underline">
+              Terms
+            </Link>{" "}
+            and{" "}
+            <Link href="/privacy" target="_blank" className="text-primary underline">
+              Privacy policy
+            </Link>
+          </span>
+        </label>
+        {errors.accept_terms && (
+          <p role="alert" className="text-danger text-sm">
+            {errors.accept_terms.message}
+          </p>
+        )}
+      </div>
       <Button type="submit" size="lg" block loading={register.isPending}>
         {submitLabel}
       </Button>

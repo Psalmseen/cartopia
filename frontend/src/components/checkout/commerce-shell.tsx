@@ -1,5 +1,6 @@
 "use client";
 
+import { SiteFooter } from "@/components/layout/site-footer";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ShieldCheck } from "lucide-react";
 import { useSearchParams } from "next/navigation";
@@ -63,7 +64,8 @@ function Marketplace({ children }: { children: ReactNode }) {
   return (
     <>
       <ShopHeader />
-      <main className="pb-tabbar flex-1">{children}</main>
+      <main className="flex-1">{children}</main>
+      <SiteFooter />
       <Suspense>
         <BuyerTabBar />
       </Suspense>

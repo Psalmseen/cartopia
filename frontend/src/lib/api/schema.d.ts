@@ -5991,6 +5991,11 @@ export interface components {
             full_name: string;
             /** Phone */
             phone?: string | null;
+            /**
+             * Accept Terms
+             * @default false
+             */
+            accept_terms: boolean;
         };
         /** RejectIn */
         RejectIn: {
