@@ -40,23 +40,25 @@ services:
         fromService: { type: web, name: cartopia-web, envVarKey: RENDER_EXTERNAL_HOSTNAME }
       - key: COOKIE_SECURE
         value: "true"
-      # Email through Resend's free plan. Port 2587: free services block 25, 465 and 587.
+      # Email. The provider is chosen in the dashboard (see docs/RENDER_STAGING.md, step 5):
+      # Resend (host smtp.resend.com, port 2587, user resend) works on the free plan; Gmail
+      # (smtp.gmail.com, port 587) needs a paid plan, because free services block 587.
       - key: EMAIL_BACKEND
         value: smtp
-      - key: SMTP_HOST
-        value: smtp.resend.com
-      - key: SMTP_PORT
-        value: "2587"
       - key: SMTP_SECURITY
         value: starttls
-      - key: SMTP_USERNAME
-        value: resend
       - key: STORAGE_BACKEND
         value: s3
       # Asked for when the Blueprint is first created.
-      - key: SMTP_PASSWORD # a Resend API key
+      - key: SMTP_HOST
         sync: false
-      - key: EMAIL_FROM # without your own domain: Cartopia <onboarding@resend.dev>
+      - key: SMTP_PORT
+        sync: false
+      - key: SMTP_USERNAME
+        sync: false
+      - key: SMTP_PASSWORD # a Resend API key, or a Gmail app password
+        sync: false
+      - key: EMAIL_FROM # Resend without a domain: Cartopia <onboarding@resend.dev>; Gmail: Cartopia <you@gmail.com>
         sync: false
       - key: DATABASE_URL
         sync: false
