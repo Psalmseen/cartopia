@@ -6,8 +6,8 @@ services or real devices. **Do not open to the public until every item under "Bl
 ## Blockers
 
 Legal and policy
-- [ ] Terms of use, privacy notice, returns and seller policies written and linked from the app.
-      **The app has no pages for them yet.**
+- [ ] Terms of use, privacy notice and returns pages are in the app as **drafts**: have a lawyer
+      review them, write a seller policy, then set `NEXT_PUBLIC_LEGAL_DRAFT=off`.
 - [ ] Nigeria Data Protection Act: confirm whether you must register with the NDPC, how people ask
       for a copy or deletion of their data (**the app has no self-service export or account
       deletion**), and how long identity documents are kept.
@@ -23,13 +23,14 @@ Infrastructure
 - [ ] Server, domain and DNS set up ([DEPLOYMENT.md](DEPLOYMENT.md)); the stack deploys from a
       clean checkout.
 - [ ] SMTP provider with SPF, DKIM and DMARC; a password-reset email arrives in Gmail and Yahoo.
-- [ ] Daily backups running, copied off the server, and **one restore rehearsed**.
+- [ ] Daily backups running ([PILOT.md](PILOT.md) has the GitHub workflow), copied off the server, and
+      **one restore rehearsed**.
 - [ ] Uptime monitor and error reporting receiving data; someone is told when they fire.
 - [ ] Real certificates issued for the marketplace, a store address and a seller's own domain.
 
 Operations
-- [ ] Admin accounts with long unique passwords. **There is no two-factor sign-in**: consider
-      limiting `/admin` by address, or build it first.
+- [ ] Admin accounts with long unique passwords. Two-factor sign-in is built and required in
+      production; each admin sets it up on first sign-in and keeps their recovery codes safe.
 - [ ] Someone assigned to approve sellers, handle disputes and reports, and answer support email.
 - [ ] Commission, premium price and other admin settings reviewed.
 
