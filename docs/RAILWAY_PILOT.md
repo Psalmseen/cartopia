@@ -1,0 +1,123 @@
+# Running the pilot on Railway
+
+Two Railway services (web and API with its worker) and a Redis, in front of the **Neon** database
+you already have. It does not sleep, so Paystack's payment reports and the scheduled payouts run
+on time. Read [PILOT.md](PILOT.md) for the pilot controls and go-live checks. This replaces the
+Render setup in [RENDER_STAGING.md](RENDER_STAGING.md); everything else (invites, pause switch,
+two-factor, legal pages) works the same.
+
+Keep every key and password to yourself: type them into Railway's dashboard, never into chat or
+the repository.
+
+## Before you start
+
+- **Pay the unpaid Railway invoice** (or replace the card) first. Disconnected services would take
+  the shop down. Prefer a **separate workspace** for Cartopia so its bill and access are not tied
+  to another business.
+- **Stop the Render services** before the first Railway deploy (Render dashboard → each service →
+  Suspend). Two copies of the API against the same database would both run the payout and timer
+  jobs, and could pay a seller twice. Never leave both running.
+- Keep the **same Neon database, `SECRET_KEY`, VAPID keys and storage bucket** you use on Render,
+  so users, orders, two-factor codes and uploads carry over. Copy them from Render's environment
+  page. (People will have to sign in again, because the site address changes.)
+- Railway's Hobby plan bills by usage on top of the $5 subscription. Watch **Usage** in the first
+  week.
+
+## 1. Create the project and Redis
+
+1. In Railway: **New Project → Empty Project**, in your Cartopia workspace.
+2. **+ New → Database → Add Redis**. Leave its name as `Redis`.
+
+## 2. Create the API service
+
+1. **+ New → GitHub Repo →** `Psalmseen/cartopia`. Name the service `api`.
+2. **Settings → Source → Root Directory:** `backend`. Railway then reads `backend/railway.json`
+   (Dockerfile build, `sh scripts/start_hosted.sh`, health check `/api/v1/health`).
+3. **Settings → Networking → Generate Domain.** Do this now: other services refer to it.
+4. **Variables.** Add these (use **Raw Editor** to paste several at once). Replace the angle-bracket
+   values with your own, typed in the dashboard:
+
+   ```
+   ENVIRONMENT=production
+   PORT=8000
+   SECRET_KEY=<the same value as on Render, or a new: openssl rand -hex 32>
+   GATEWAY_SECRET=<openssl rand -hex 32>
+   DATABASE_URL=<the Neon string, as on Render>
+   REDIS_URL=${{Redis.REDIS_URL}}
+   FRONTEND_URL=https://${{web.RAILWAY_PUBLIC_DOMAIN}}
+   API_PUBLIC_URL=https://${{web.RAILWAY_PUBLIC_DOMAIN}}
+   CORS_ORIGINS=https://${{web.RAILWAY_PUBLIC_DOMAIN}}
+   STOREFRONT_ROOT_DOMAIN=${{web.RAILWAY_PUBLIC_DOMAIN}}
+   COOKIE_SECURE=true
+   EMAIL_BACKEND=smtp
+   SMTP_HOST=smtp.resend.com
+   SMTP_PORT=2587
+   SMTP_SECURITY=starttls
+   SMTP_USERNAME=resend
+   SMTP_PASSWORD=<Resend API key>
+   EMAIL_FROM=Cartopia <onboarding@resend.dev>
+   STORAGE_BACKEND=s3
+   S3_ENDPOINT_URL=<as on Render>
+   S3_REGION=<as on Render>
+   S3_BUCKET=<as on Render>
+   S3_ACCESS_KEY_ID=<as on Render>
+   S3_SECRET_ACCESS_KEY=<as on Render>
+   PAYSTACK_SECRET_KEY=<your sk_live_ or sk_test_ key>
+   VAPID_PUBLIC_KEY=<as on Render>
+   VAPID_PRIVATE_KEY=<as on Render>
+   ```
+
+   The `${{web.…}}` lines refer to the web service you create next; Railway shows them as unresolved
+   until it exists.
+
+## 3. Create the web service
+
+1. **+ New → GitHub Repo →** `Psalmseen/cartopia` again. Name the service `web`.
+2. **Root Directory:** `frontend`. It reads `frontend/railway.json` (Dockerfile build, health
+   check `/healthz`).
+3. **Networking → Generate Domain.**
+4. **Variables:**
+
+   ```
+   ENVIRONMENT=production
+   NEXT_PUBLIC_API_URL=same-origin
+   NEXT_PUBLIC_STOREFRONTS=off
+   NEXT_PUBLIC_ROOT_DOMAIN=${{RAILWAY_PUBLIC_DOMAIN}}
+   GATEWAY_SECRET=${{api.GATEWAY_SECRET}}
+   API_INTERNAL_URL=https://${{api.RAILWAY_PUBLIC_DOMAIN}}
+   NEXT_PUBLIC_COMPANY_NAME=<your company name>
+   NEXT_PUBLIC_SUPPORT_EMAIL=<support email>
+   NEXT_PUBLIC_COMPANY_ADDRESS=<address>
+   ```
+
+   Do **not** set `SITE_PASSWORD`: its absence is what lets customers register. The `NEXT_PUBLIC_*`
+   values are built into the app, so change them and redeploy together.
+5. Deploy both services (**Deploy** or push to `main`). The API creates the database tables on its
+   first start only if they are missing; with your existing Neon database nothing changes.
+
+## 4. Point Paystack at the new address
+
+In Paystack (live mode) → Settings → API Keys & Webhooks, set the webhook to
+`https://<the api service's domain>/api/v1/payments/webhook`. Use the **API's own address**, not
+the web address.
+
+## 5. Check it
+
+1. Open the web service's address and sign in with your admin account and its authenticator code.
+2. The admin banner should say **LIVE** (or TEST with a test key).
+3. Use "Forgot password" for the Resend account's address: the email should arrive. Railway may
+   block some outbound mail ports on small plans; if it does not arrive, read the `api` service's
+   **Logs**, then tell me what they say (without keys).
+4. Make the small real purchase and refund from [PILOT.md](PILOT.md).
+5. Only then delete the Render services.
+
+## Limits to know
+
+- **Payouts** still need Paystack to allow transfers (a registered business account) and transfer
+  OTP turned off.
+- **Email** to people other than the Resend account owner needs a verified domain.
+- **Store addresses** (`store.yourdomain`) need your own domain, added in each service's
+  **Networking → Custom Domain**. Until then "Visit store" shows the store inside the marketplace.
+- Redis restarts clear queued notifications.
+- Update by merging to `main`; Railway redeploys. Each service's **Deployments** tab lets you
+  roll back.
