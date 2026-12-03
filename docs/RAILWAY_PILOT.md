@@ -12,8 +12,9 @@ the repository.
 ## Before you start
 
 - **Pay the unpaid Railway invoice** (or replace the card) first. Disconnected services would take
-  the shop down. Prefer a **separate workspace** for Cartopia so its bill and access are not tied
-  to another business.
+  the shop down. Cartopia shares the existing workspace, so its usage is billed on the same card as
+  the other projects, and anyone with access to the workspace can see Cartopia's variables. Keep it
+  in its **own project** (step 1), and check who is under **People** in the workspace settings.
 - **Stop the Render services** before the first Railway deploy (Render dashboard → each service →
   Suspend). Two copies of the API against the same database would both run the payout and timer
   jobs, and could pay a seller twice. Never leave both running.
@@ -25,7 +26,7 @@ the repository.
 
 ## 1. Create the project and Redis
 
-1. In Railway: **New Project → Empty Project**, in your Cartopia workspace.
+1. In Railway: **New Project → Empty Project** in the workspace, named `cartopia`.
 2. **+ New → Database → Add Redis**. Leave its name as `Redis`.
 
 ## 2. Create the API service
