@@ -274,6 +274,7 @@ LIVE = {
         {"storefront_root_domain": "localhost:3000"},
         {"email_backend": "console"},
         {"smtp_security": "none"},
+        {"email_backend": "brevo"},  # without BREVO_API_KEY
         {"paystack_secret_key": ""},
     ],
 )
@@ -281,6 +282,10 @@ def test_production_refuses_unsafe_settings(unsafe: dict) -> None:
     Settings(_env_file=None, **LIVE)
     with pytest.raises(ValidationError, match="Unsafe production settings"):
         Settings(_env_file=None, **{**LIVE, **unsafe})
+
+
+def test_production_accepts_brevo_with_a_key() -> None:
+    Settings(_env_file=None, **{**LIVE, "email_backend": "brevo", "brevo_api_key": "xkeysib-test"})
 
 
 def test_production_hides_the_api_reference(monkeypatch) -> None:
