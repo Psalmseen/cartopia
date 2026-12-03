@@ -50,13 +50,9 @@ the repository.
    CORS_ORIGINS=https://${{web.RAILWAY_PUBLIC_DOMAIN}}
    STOREFRONT_ROOT_DOMAIN=${{web.RAILWAY_PUBLIC_DOMAIN}}
    COOKIE_SECURE=true
-   EMAIL_BACKEND=smtp
-   SMTP_HOST=smtp.resend.com
-   SMTP_PORT=2587
-   SMTP_SECURITY=starttls
-   SMTP_USERNAME=resend
-   SMTP_PASSWORD=<Resend API key>
-   EMAIL_FROM=Cartopia <onboarding@resend.dev>
+   EMAIL_BACKEND=brevo
+   BREVO_API_KEY=<Brevo API key>
+   EMAIL_FROM=Cartopia <the sender address you verified in Brevo>
    STORAGE_BACKEND=s3
    S3_ENDPOINT_URL=<as on Render>
    S3_REGION=<as on Render>
@@ -69,7 +65,15 @@ the repository.
    ```
 
    The `${{web.…}}` lines refer to the web service you create next; Railway shows them as unresolved
-   until it exists.
+   until it exists. If one resolves to nothing, the address ends up blank (pictures break, links in
+   emails go nowhere): once `web` has its domain, redeploy `api`, or write the address out in full.
+
+   **Email.** Railway blocks outbound SMTP on small plans (a connection to port 465 or 587 simply
+   times out), so the pilot sends through Brevo's HTTPS API instead. In Brevo: verify one sender
+   address (it becomes `EMAIL_FROM`), then create an API key under **SMTP & API**. The free plan
+   allows a few hundred emails a day. Mail from a free Gmail address may land in spam until you have
+   your own domain. If email fails, search the api logs for `Brevo refused` (it prints Brevo's
+   reason, such as an unverified sender) or `Failed to send email`.
 
 ## 3. Create the web service
 

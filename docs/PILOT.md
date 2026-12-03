@@ -55,6 +55,9 @@ Render like this:
 Email: until you verify a domain, Resend delivers only to its own account's address, so staff
 without that address will not receive password resets or order emails.
 
+On a host that blocks SMTP ports (Railway's smaller plans do), set `EMAIL_BACKEND=brevo` and
+`BREVO_API_KEY` to send over HTTPS instead; see [RAILWAY_PILOT.md](RAILWAY_PILOT.md).
+
 Rate limits trust the visitor address Render reports. That is fine for a staff pilot; watch for
 people being blocked together, and revisit before a public launch.
 

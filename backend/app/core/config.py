@@ -75,7 +75,9 @@ class Settings(BaseSettings):
     gateway_secret: SecretStr = SecretStr("")
 
     # --- Email ---
-    email_backend: Literal["console", "smtp"] = "console"
+    # "brevo" sends over HTTPS (BREVO_API_KEY), for hosts that block SMTP ports.
+    email_backend: Literal["console", "smtp", "brevo"] = "console"
+    brevo_api_key: SecretStr = SecretStr("")
     smtp_host: str = "localhost"
     smtp_port: int = 1025
     smtp_security: Literal["none", "starttls", "tls"] = "none"  # "none" only for local testing
@@ -168,8 +170,13 @@ class Settings(BaseSettings):
             problems.append("FRONTEND_URL, API_PUBLIC_URL and CORS_ORIGINS must be https addresses")
         if "localhost" in self.storefront_root_domain:
             problems.append("STOREFRONT_ROOT_DOMAIN must be the real domain")
-        if self.email_backend != "smtp" or self.smtp_security == "none":
-            problems.append("EMAIL_BACKEND must be smtp with SMTP_SECURITY starttls or tls")
+        if self.email_backend == "brevo":
+            if not self.brevo_api_key.get_secret_value():
+                problems.append("BREVO_API_KEY must be set when EMAIL_BACKEND=brevo")
+        elif self.email_backend != "smtp" or self.smtp_security == "none":
+            problems.append(
+                "EMAIL_BACKEND must be smtp with SMTP_SECURITY starttls or tls, or brevo"
+            )
         if not self.paystack_secret_key.startswith(("sk_live_", "sk_test_")):
             problems.append("PAYSTACK_SECRET_KEY must be set")
         if problems:

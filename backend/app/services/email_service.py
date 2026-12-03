@@ -1,7 +1,9 @@
 import logging
 from email.message import EmailMessage
+from email.utils import parseaddr
 
 import aiosmtplib
+import httpx
 
 from app.core.config import settings
 
@@ -10,6 +12,8 @@ logger = logging.getLogger("cartopia.email")
 # The made-up addresses of the demo sellers (scripts/seed_demo.py). On a real server mail to them
 # would leave for a domain that may not be ours.
 DEMO_DOMAIN = "@demo.cartopia.ng"
+
+BREVO_URL = "https://api.brevo.com/v3/smtp/email"
 
 # Most recent messages, kept for tests and local debugging when EMAIL_BACKEND=console.
 outbox: list[EmailMessage] = []
@@ -30,6 +34,9 @@ async def send_email(to: str, subject: str, body: str) -> None:
     if settings.environment in ("staging", "production") and to.lower().endswith(DEMO_DOMAIN):
         logger.info("Not sending to a demo address: %s", subject)
         return
+    if settings.email_backend == "brevo":
+        await _send_with_brevo(to, subject, body)
+        return
     try:
         await aiosmtplib.send(
             msg,
@@ -41,5 +48,28 @@ async def send_email(to: str, subject: str, body: str) -> None:
             start_tls=settings.smtp_security == "starttls",
             timeout=20,
         )
+    except Exception:
+        logger.exception("Failed to send email to %s", to)
+
+
+async def _send_with_brevo(to: str, subject: str, body: str) -> None:
+    """Over HTTPS, so it works where the host blocks SMTP. Failures are logged, as with SMTP."""
+    name, address = parseaddr(settings.email_from)
+    sender = {"email": address, **({"name": name} if name else {})}
+    try:
+        async with httpx.AsyncClient(timeout=10) as client:
+            res = await client.post(
+                BREVO_URL,
+                headers={"api-key": settings.brevo_api_key.get_secret_value()},
+                json={
+                    "sender": sender,
+                    "to": [{"email": to}],
+                    "subject": subject,
+                    "textContent": body,
+                },
+            )
+        if res.status_code >= 300:
+            # Brevo's message says what is wrong (an unverified sender, a bad key, a limit).
+            logger.error("Brevo refused email to %s: %s %s", to, res.status_code, res.text[:300])
     except Exception:
         logger.exception("Failed to send email to %s", to)
