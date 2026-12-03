@@ -18,6 +18,9 @@ secrets page, never into chat, the repository or an issue.
 | Two-factor sign-in | Admin → Security | Admins must enter an authenticator-app code to sign in. Required automatically in production. |
 | Terms, privacy, returns | Footer links, sign-up box | Drafts. See "Before real customers" below. |
 
+> Hosting on Railway instead? See [RAILWAY_PILOT.md](RAILWAY_PILOT.md); it replaces the
+> Render steps below.
+
 ## On Render
 
 `render.yaml` is set up for the pilot with `ENVIRONMENT=production`, on Render's **free** plan.
