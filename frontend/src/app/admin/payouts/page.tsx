@@ -10,7 +10,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { PageSpinner } from "@/components/ui/spinner";
 import { messageOf } from "@/lib/api/errors";
-import { useManualPayouts, useMarkPaid } from "@/lib/manual-payouts";
+import { useManualPayouts, useMarkPaid, useRetryPayout } from "@/lib/manual-payouts";
 import { formatNaira } from "@/lib/money";
 import { shortWhen } from "@/lib/time";
 
@@ -18,8 +18,11 @@ export default function ManualPayoutsPage() {
   const { data, error } = useManualPayouts();
   if (error) return <Alert tone="danger">{messageOf(error)}</Alert>;
   if (!data) return <PageSpinner />;
-  const waiting = data.filter((p) => !p.paid_at);
-  const done = data.filter((p) => p.paid_at);
+  const of = (state: string) => data.filter((p) => p.state === state);
+  const waiting = of("waiting");
+  const stuck = of("needs_account");
+  const failed = of("failed");
+  const done = of("paid");
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-5">
@@ -30,10 +33,45 @@ export default function ManualPayoutsPage() {
           is told only when you do.
         </p>
       </div>
-      {waiting.length === 0 ? (
+      {waiting.length === 0 && stuck.length === 0 && failed.length === 0 ? (
         <Alert tone="info">Nobody is waiting to be paid.</Alert>
       ) : (
         waiting.map((p) => <Waiting key={p.id} p={p} />)
+      )}
+      {stuck.length > 0 && (
+        <section aria-label="Waiting for a bank account" className="flex flex-col gap-2">
+          <h2 className="text-lg font-semibold">Waiting for the seller&apos;s bank account</h2>
+          <p className="text-muted text-sm">
+            These are due, but the seller hasn&apos;t added a bank account. Ask them to add it under
+            Payouts in their seller area. You are emailed as soon as they do.
+          </p>
+          <ul className="divide-border divide-y text-sm">
+            {stuck.map((p) => (
+              <li key={p.id} className="flex flex-wrap items-center gap-3 py-2">
+                <span className="min-w-0 flex-1">
+                  {p.store_name} · {p.order_number}
+                  <span className="text-muted block text-xs">{p.seller_email}</span>
+                </span>
+                <span className="font-medium">{formatNaira(p.amount)}</span>
+                <Badge tone="warning">Needs bank account</Badge>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {failed.length > 0 && (
+        <section aria-label="Failed through Paystack" className="flex flex-col gap-2">
+          <h2 className="text-lg font-semibold">Failed through Paystack</h2>
+          <p className="text-muted text-sm">
+            Paystack could not send these. Retry moves each one to this list to pay by hand, once
+            the seller has re-entered their bank account.
+          </p>
+          <ul className="divide-border divide-y text-sm">
+            {failed.map((p) => (
+              <Failed key={p.id} p={p} />
+            ))}
+          </ul>
+        </section>
       )}
       {done.length > 0 && (
         <section aria-label="Recently paid" className="flex flex-col gap-2">
@@ -120,5 +158,22 @@ function Waiting({ p }: { p: Row }) {
         </form>
       </CardContent>
     </Card>
+  );
+}
+
+function Failed({ p }: { p: Row }) {
+  const retry = useRetryPayout();
+  return (
+    <li className="flex flex-wrap items-center gap-3 py-2">
+      <span className="min-w-0 flex-1">
+        {p.store_name} · {p.order_number}
+        <span className="text-muted block text-xs">{p.seller_email}</span>
+        {retry.error && <span className="text-danger block text-xs">{messageOf(retry.error)}</span>}
+      </span>
+      <span className="font-medium">{formatNaira(p.amount)}</span>
+      <Button size="sm" loading={retry.isPending} onClick={() => retry.mutate(p.id)}>
+        Retry
+      </Button>
+    </li>
   );
 }

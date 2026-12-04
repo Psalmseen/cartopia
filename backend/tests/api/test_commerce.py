@@ -594,6 +594,33 @@ async def test_manual_payouts_tell_the_admin_who_to_pay_then_close_when_marked_p
     assert notes == ["GTB-998877"]
 
 
+async def test_the_admin_sees_a_payout_stuck_on_the_sellers_missing_bank_account(
+    shop: Shop, gateway: FakeGateway
+) -> None:
+    await _pay_by_hand(shop)
+    await delivered_order(shop, gateway)  # the seller never added a bank account
+    note = [
+        n["body"]
+        for n in (await shop.seller.get(f"{API}/me/notifications")).json()["items"]
+        if "was delivered" in n["title"]
+    ]
+    assert note and "tomorrow" in note[0] and "7 days" not in note[0]
+    await age(SellerOrder, "delivered_at", 2)
+    await jobs.complete_orders()
+    await jobs.process_payouts()
+    assert (await rows(Payout))[0].status.value == "awaiting_account"
+    [row] = (await shop.admin.get(f"{API}/admin/manual-payouts")).json()
+    assert row["state"] == "needs_account" and row["account_number"] is None
+    assert row["seller_email"] and row["amount"] > 0
+    titles = [n["title"] for n in (await shop.admin.get(f"{API}/me/notifications")).json()["items"]]
+    assert "A seller has no bank account for a payout" in titles
+    # Once they add it, the admin is told who to pay.
+    await add_account(shop.seller)
+    await jobs.process_payouts()
+    [row] = (await shop.admin.get(f"{API}/admin/manual-payouts")).json()
+    assert row["state"] == "waiting" and row["account_number"] == "0123456789"
+
+
 async def test_an_account_saved_before_manual_payouts_must_be_entered_again(
     shop: Shop, gateway: FakeGateway
 ) -> None:

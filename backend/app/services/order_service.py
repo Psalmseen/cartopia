@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from sqlalchemy.orm.attributes import set_committed_value
 
+from app.core.config import settings
 from app.models import (
     Address,
     CartItem,
@@ -552,14 +553,15 @@ async def mark_delivered(session, so: SellerOrder, by: str, actor_id: UUID | Non
     set_status(session, so, FulfilmentStatus.DELIVERED, actor_id, by)
     so.delivered_at, so.delivery_confirmed_by = now(), by
     so.not_received_at = so.not_received_note = None
-    days = (await get_settings(session))["return_window_days"]
-    await _notify_seller(
-        session,
-        so,
-        outbox,
-        f"{so.number} was delivered",
-        f"Your payout is released in {days} days if there are no problems.",
-    )
+    if await pilot.flag(session, "manual_payouts"):
+        # Paid by hand: the admin is told the next day, not after the whole return window.
+        days = settings.manual_final_payout_days
+        when = "tomorrow" if days == 1 else f"in {days} days"
+        text = f"The rest of your payout is due {when} if there are no problems."
+    else:
+        days = (await get_settings(session))["return_window_days"]
+        text = f"Your payout is released in {days} days if there are no problems."
+    await _notify_seller(session, so, outbox, f"{so.number} was delivered", text)
     if by != "buyer":
         await _notify_buyer(
             session,

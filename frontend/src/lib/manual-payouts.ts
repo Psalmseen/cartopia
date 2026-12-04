@@ -32,3 +32,20 @@ export function useMarkPaid() {
     },
   });
 }
+
+/** An old Paystack attempt failed: try again, which in manual mode moves it to the by-hand list. */
+export function useRetryPayout() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) =>
+      unwrap(
+        api.POST("/api/v1/admin/payouts/{payout_id}/retry", {
+          params: { path: { payout_id: id } },
+        }),
+      ),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: key });
+      qc.invalidateQueries({ queryKey: ["admin", "attention"] });
+    },
+  });
+}

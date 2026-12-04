@@ -2204,7 +2204,8 @@ export interface paths {
         };
         /**
          * Manual Payouts
-         * @description Payouts waiting for an admin to pay them from their own bank, then the last few done.
+         * @description What to pay by hand: payouts ready to send, ones stuck because the seller has no bank
+         *     account (or the old Paystack attempt failed), and the last few done.
          */
         get: operations["manual_payouts_api_v1_admin_manual_payouts_get"];
         put?: never;
@@ -5082,6 +5083,13 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "waiting" | "needs_account" | "failed" | "paid";
+            /** Seller Email */
+            seller_email: string;
             /** Store Name */
             store_name: string;
             /** Order Number */

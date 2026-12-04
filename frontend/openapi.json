@@ -5882,7 +5882,7 @@
           "admin commerce"
         ],
         "summary": "Manual Payouts",
-        "description": "Payouts waiting for an admin to pay them from their own bank, then the last few done.",
+        "description": "What to pay by hand: payouts ready to send, ones stuck because the seller has no bank\naccount (or the old Paystack attempt failed), and the last few done.",
         "operationId": "manual_payouts_api_v1_admin_manual_payouts_get",
         "responses": {
           "200": {
@@ -13224,6 +13224,20 @@
             "format": "uuid",
             "title": "Id"
           },
+          "state": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "needs_account",
+              "failed",
+              "paid"
+            ],
+            "title": "State"
+          },
+          "seller_email": {
+            "type": "string",
+            "title": "Seller Email"
+          },
           "store_name": {
             "type": "string",
             "title": "Store Name"
@@ -13277,6 +13291,8 @@
         "type": "object",
         "required": [
           "id",
+          "state",
+          "seller_email",
           "store_name",
           "order_number",
           "amount",
