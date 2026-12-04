@@ -473,6 +473,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/sellers/{seller_id}/initial-payout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Initial Payout
+         * @description The share of a pre-order paid to this seller up front when payouts are made by hand.
+         */
+        put: operations["set_initial_payout_api_v1_admin_sellers__seller_id__initial_payout_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/sellers/{seller_id}/documents/{doc_id}/file": {
         parameters: {
             query?: never;
@@ -2175,6 +2195,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/manual-payouts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Manual Payouts
+         * @description Payouts waiting for an admin to pay them from their own bank, then the last few done.
+         */
+        get: operations["manual_payouts_api_v1_admin_manual_payouts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/payouts/{payout_id}/mark-paid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mark Payout Paid */
+        post: operations["mark_payout_paid_api_v1_admin_payouts__payout_id__mark_paid_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/availability-requests": {
         parameters: {
             query?: never;
@@ -3662,6 +3719,8 @@ export interface components {
             documents: components["schemas"]["SellerDocumentOut"][];
             /** Required Documents */
             required_documents: components["schemas"]["DocumentType"][];
+            /** Initial Payout Pct */
+            initial_payout_pct?: number | null;
             /** Owner Name */
             owner_name: string;
             /** Owner Email */
@@ -4895,6 +4954,14 @@ export interface components {
             /** Position */
             position: number;
         };
+        /** InitialPayoutIn */
+        InitialPayoutIn: {
+            /**
+             * Percent
+             * @description None goes back to the platform default
+             */
+            percent?: number | null;
+        };
         /** InspectIn */
         InspectIn: {
             /** Passed */
@@ -5007,6 +5074,44 @@ export interface components {
             password: string;
             /** Code */
             code?: string | null;
+        };
+        /** ManualPayout */
+        ManualPayout: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Store Name */
+            store_name: string;
+            /** Order Number */
+            order_number: string;
+            /** Amount */
+            amount: number;
+            /** Bank Name */
+            bank_name: string;
+            /** Account Name */
+            account_name: string;
+            /**
+             * Account Number
+             * @description Only shown to admins, here
+             */
+            account_number: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Paid At */
+            paid_at?: string | null;
+        };
+        /** MarkPaidIn */
+        MarkPaidIn: {
+            /**
+             * Reference
+             * @description Your bank's reference
+             */
+            reference?: string | null;
         };
         /** MarkReadIn */
         MarkReadIn: {
@@ -5429,7 +5534,7 @@ export interface components {
          * PayoutStatus
          * @enum {string}
          */
-        PayoutStatus: "awaiting_account" | "pending" | "processing" | "success" | "failed" | "cancelled";
+        PayoutStatus: "awaiting_account" | "awaiting_manual" | "pending" | "processing" | "success" | "failed" | "cancelled";
         /** PayoutSummary */
         PayoutSummary: {
             account: components["schemas"]["PayoutAccountOut"] | null;
@@ -5468,6 +5573,8 @@ export interface components {
             seller_invite_only?: boolean | null;
             /** Checkout Paused */
             checkout_paused?: boolean | null;
+            /** Manual Payouts */
+            manual_payouts?: boolean | null;
         };
         /** PilotOut */
         PilotOut: {
@@ -5480,6 +5587,8 @@ export interface components {
             payments_mode: "live" | "test";
             /** Seller Invite Only */
             seller_invite_only: boolean;
+            /** Manual Payouts */
+            manual_payouts: boolean;
         };
         /** PlanOut */
         PlanOut: {
@@ -7050,6 +7159,8 @@ export interface components {
             sourcing_grace_days: number;
             /** Early Release Pct */
             early_release_pct: number;
+            /** Manual Initial Pct */
+            manual_initial_pct: number;
             /** Max Balance Days */
             max_balance_days: number;
             /** Instalment Grace Hours */
@@ -8140,6 +8251,41 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSellerDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_initial_payout_api_v1_admin_sellers__seller_id__initial_payout_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                seller_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InitialPayoutIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -11370,6 +11516,59 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    manual_payouts_api_v1_admin_manual_payouts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManualPayout"][];
+                };
+            };
+        };
+    };
+    mark_payout_paid_api_v1_admin_payouts__payout_id__mark_paid_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payout_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkPaidIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             204: {

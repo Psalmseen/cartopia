@@ -33,7 +33,7 @@ from app.schemas.commerce import (
     ResolvedAccount,
     SaveAccountIn,
 )
-from app.services import ledger, order_service, payout_service, paystack
+from app.services import ledger, order_service, payout_service, paystack, pilot
 from app.services.email_service import send_email
 from app.services.platform import commission_amount, commission_rate
 
@@ -84,7 +84,11 @@ async def save_account(
         raise HTTPException(status.HTTP_403_FORBIDDEN, "That password isn't correct")
     try:
         account = await payout_service.save_account(
-            session, seller, body.bank_code, body.account_number
+            session,
+            seller,
+            body.bank_code,
+            body.account_number,
+            by_hand=await pilot.flag(session, "manual_payouts"),
         )
     except paystack.PaymentError as e:
         raise _provider(e) from None

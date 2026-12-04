@@ -10,9 +10,9 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
-import { Textarea } from "@/components/ui/input";
+import { Input, Textarea } from "@/components/ui/input";
 import { PageSpinner } from "@/components/ui/spinner";
-import { useAdminSeller, useReviewSeller } from "@/lib/admin";
+import { useAdminSeller, useReviewSeller, useSetInitialPayout } from "@/lib/admin";
 import { apiUrl } from "@/lib/api/client";
 import { messageOf } from "@/lib/api/errors";
 import { DOCUMENT_LABELS } from "@/lib/seller";
@@ -123,6 +123,8 @@ export default function AdminSellerDetailPage() {
         </Card>
       </div>
 
+      <InitialPayout id={id} current={s.initial_payout_pct ?? null} />
+
       {s.verification_status === "pending" && (
         <Card>
           <CardContent className="flex flex-col gap-4">
@@ -166,5 +168,47 @@ export default function AdminSellerDetailPage() {
         </Card>
       )}
     </div>
+  );
+}
+
+/** With payouts made by hand: how much of a pre-order is paid to this seller when the buyer pays. */
+function InitialPayout({ id, current }: { id: string; current: number | null }) {
+  const set = useSetInitialPayout(id);
+  const [value, setValue] = useState(current === null ? "" : String(current));
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Paid up front</CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-3">
+        <p className="text-muted text-sm">
+          When payouts are made by hand, this share of a pre-order is paid to the seller as soon as
+          the buyer pays. The rest follows after the buyer has the item. Leave it empty to use the
+          platform default (Settings).
+        </p>
+        {set.error && <Alert tone="danger">{messageOf(set.error)}</Alert>}
+        <form
+          className="flex flex-wrap items-end gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const n = value.trim() === "" ? null : Number(value);
+            if (n === null || (Number.isInteger(n) && n >= 0 && n <= 100)) set.mutate(n);
+          }}
+        >
+          <Field label="Percent (0 to 100)">
+            <Input
+              inputMode="numeric"
+              className="w-28"
+              value={value}
+              placeholder="Default"
+              onChange={(e) => setValue(e.target.value.replace(/\D/g, "").slice(0, 3))}
+            />
+          </Field>
+          <Button type="submit" loading={set.isPending}>
+            Save
+          </Button>
+        </form>
+      </CardContent>
+    </Card>
   );
 }

@@ -16,6 +16,7 @@ const STATUS: Record<string, [string, "neutral" | "info" | "warning" | "success"
   held: ["Held", "neutral"],
   refunded: ["Refunded", "danger"],
   awaiting_account: ["Needs bank account", "warning"],
+  awaiting_manual: ["Being paid", "info"],
   pending: ["Queued", "info"],
   processing: ["Sending", "info"],
   success: ["Paid", "success"],

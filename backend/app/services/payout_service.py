@@ -8,6 +8,7 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.core import box
 from app.models import (
     OPEN_DISPUTE,
     OPEN_RETURN,
@@ -19,9 +20,12 @@ from app.models import (
     PayoutStatus,
     SellerOrder,
     SellerProfile,
+    User,
+    UserRole,
     VerificationStatus,
 )
-from app.services import ledger, paystack
+from app.services import ledger, paystack, pilot
+from app.services.email_service import send_email
 from app.services.errors import OrderError
 from app.services.platform import Outbox, audit, get_settings, naira, notify_admins, set_status
 
@@ -128,8 +132,17 @@ async def complete(session: AsyncSession, so: SellerOrder, outbox: Outbox) -> Pa
 async def release_early(session: AsyncSession, so: SellerOrder, outbox: Outbox) -> Payout | None:
     """A verified pre-order seller has bought the item: send part of what's held so they can
     pay their vendor (plan §5.11)."""
-    percent = (await get_settings(session))["early_release_pct"]
+    settings_ = await get_settings(session)
+    percent = settings_["early_release_pct"]
+    if await pilot.flag(session, "manual_payouts"):
+        own = so.seller.initial_payout_pct
+        percent = own if own is not None else settings_["manual_initial_pct"]
     if so.seller.verification_status != VerificationStatus.VERIFIED:
+        return None
+    already = await session.scalar(
+        select(Payout.id).where(Payout.seller_order_id == so.id, Payout.kind == PayoutKind.EARLY)
+    )
+    if already:  # paid out when the buyer paid (manual payouts), not again when it is bought
         return None
     amount = await ledger.available(session, so.id) * percent // 100
     if amount <= 0:
@@ -145,7 +158,12 @@ async def void_unsent(session: AsyncSession, so: SellerOrder, actor_id: UUID | N
         .where(
             Payout.seller_order_id == so.id,
             Payout.status.in_(
-                [PayoutStatus.PENDING, PayoutStatus.AWAITING_ACCOUNT, PayoutStatus.FAILED]
+                [
+                    PayoutStatus.PENDING,
+                    PayoutStatus.AWAITING_ACCOUNT,
+                    PayoutStatus.AWAITING_MANUAL,
+                    PayoutStatus.FAILED,
+                ]
             ),
         )
         .with_for_update()
@@ -211,6 +229,76 @@ async def _apply(session, payout: Payout, state: str | None, outbox: Outbox) -> 
         payout.status = PayoutStatus.PROCESSING
 
 
+async def _hold_for_hand_payment(
+    session: AsyncSession, payout: Payout, account: PayoutAccount, outbox: Outbox
+) -> list[tuple[str, str, str]]:
+    """Instead of sending through Paystack, tell the admins who to pay and how much. Returns the
+    emails to send once this is saved."""
+    audit(session, "payout", payout.id, payout.status.value, "awaiting_manual", None)
+    payout.status = PayoutStatus.AWAITING_MANUAL
+    payout.failure_reason = None
+    number = payout.seller_order.number
+    await notify_admins(
+        session,
+        outbox,
+        "A seller is waiting to be paid",
+        f"{naira(payout.amount)} for {number}: pay it from your bank, then mark it paid.",
+        f"manual:{payout.id}",
+        link="/admin/payouts",
+    )
+    if payout.kind == PayoutKind.EARLY:
+        subject = f"Pay the first {naira(payout.amount)} to {payout.seller.store_name}"
+        why = (
+            "The buyer has paid. This first part lets the seller buy the goods. The rest is "
+            "paid after the buyer has received them."
+        )
+    else:
+        subject = f"Pay the remaining {naira(payout.amount)} to {payout.seller.store_name}"
+        why = "The buyer has received the order. This is the rest of what the seller is owed."
+    body = (
+        f"{why}\n\nSend it from your bank, then open Cartopia → Admin → Payouts and press "
+        f"'Mark as paid'.\n\n"
+        f"Amount: {naira(payout.amount)}\n"
+        f"Store: {payout.seller.store_name}\n"
+        f"Order: {number}\n"
+        f"Bank: {account.bank_name}\n"
+        f"Account name: {account.account_name}\n"
+        f"Account number: {box.unseal(account.account_number_enc) or '(open the admin page)'}\n\n"
+        f"Please keep this email private.\n\n— Cartopia"
+    )
+    admins = await session.scalars(
+        select(User.email).where(User.roles.contains([UserRole.ADMIN.value]), User.is_active)
+    )
+    return [(email, subject, body) for email in admins]
+
+
+async def mark_paid(
+    session: AsyncSession, payout_id: UUID, admin_id: UUID, reference: str | None
+) -> Payout:
+    """The admin sent the money by hand. Closes the payout like a successful transfer."""
+    payout = await _lock(session, id=payout_id)
+    if payout is None:
+        raise OrderError("Payout not found", 404)
+    if payout.status == PayoutStatus.SUCCESS:
+        return payout  # pressed twice
+    if payout.status != PayoutStatus.AWAITING_MANUAL:
+        raise OrderError("This payout isn't waiting to be paid by hand")
+    outbox = Outbox()
+    audit(
+        session,
+        "payout",
+        payout.id,
+        "awaiting_manual",
+        "paid_by_hand",
+        admin_id,
+        (reference or "")[:200] or None,
+    )
+    await _succeed(session, payout, outbox)
+    await session.commit()
+    await outbox.send()
+    return payout
+
+
 async def process(session: AsyncSession, payout_id: UUID) -> None:
     """Send one pending payout. The same reference is used for every try of this transfer, and an
     unknown outcome is looked up before anything is sent again."""
@@ -219,10 +307,28 @@ async def process(session: AsyncSession, payout_id: UUID) -> None:
         await session.rollback()
         return
     outbox = Outbox()
+    emails: list[tuple[str, str, str]] = []
     account = await session.get(PayoutAccount, payout.seller_id)
     if payout.amount == 0:
         await _succeed(session, payout, outbox)
     elif account is None:
+        payout.status = PayoutStatus.AWAITING_ACCOUNT
+    elif await pilot.flag(session, "manual_payouts"):
+        if not account.account_number_enc:  # saved before payouts were made by hand
+            payout.status = PayoutStatus.AWAITING_ACCOUNT
+            await outbox.add(
+                session,
+                payout.seller.user_id,
+                "payout_account",
+                "Please add your bank account again",
+                f"{naira(payout.amount)} from {payout.seller_order.number} is waiting for you. "
+                "We need your account number once more to pay you.",
+                "/seller/payouts",
+                group_key="payout-account",
+            )
+        else:
+            emails = await _hold_for_hand_payment(session, payout, account, outbox)
+    elif account.recipient_code is None:  # saved for hand payments, which are now off
         payout.status = PayoutStatus.AWAITING_ACCOUNT
     else:
         try:
@@ -251,6 +357,8 @@ async def process(session: AsyncSession, payout_id: UUID) -> None:
                 await _fail(session, payout, str(e), outbox)
     await session.commit()
     await outbox.send()
+    for to, subject, body in emails:
+        await send_email(to, subject, body)
 
 
 async def reconcile(session: AsyncSession, older_than: timedelta = timedelta(minutes=10)) -> int:
@@ -337,14 +445,21 @@ async def retry(session: AsyncSession, payout_id: UUID, admin_id: UUID) -> Payou
 
 
 async def save_account(
-    session: AsyncSession, seller: SellerProfile, bank_code: str, account_number: str
+    session: AsyncSession,
+    seller: SellerProfile,
+    bank_code: str,
+    account_number: str,
+    by_hand: bool = False,
 ) -> PayoutAccount:
     """Verify the account with the provider, then store only what's needed to pay it."""
     banks = {b["code"]: b["name"] for b in await paystack.banks()}
     if bank_code not in banks:
         raise OrderError("Choose a bank from the list", 422)
     name = await paystack.resolve_account(account_number, bank_code)
-    recipient = await paystack.create_recipient(name, account_number, bank_code)
+    # Paying by hand needs no Paystack recipient (a starter account may not be allowed one).
+    recipient = (
+        None if by_hand else await paystack.create_recipient(name, account_number, bank_code)
+    )
     account = await session.get(PayoutAccount, seller.id)
     if account is None:
         account = PayoutAccount(seller_id=seller.id)
@@ -354,6 +469,7 @@ async def save_account(
     account.account_name = name
     account.account_last4 = account_number[-4:]
     account.recipient_code = recipient
+    account.account_number_enc = box.seal(account_number) if by_hand else None
     await session.execute(
         update(Payout)
         .where(Payout.seller_id == seller.id, Payout.status == PayoutStatus.AWAITING_ACCOUNT)

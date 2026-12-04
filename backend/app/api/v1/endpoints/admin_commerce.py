@@ -4,10 +4,12 @@ from datetime import UTC, datetime
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, status
+from pydantic import BaseModel, Field
 from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 
 from app.api.deps import AdminUser, SessionDep
-from app.core import queue
+from app.core import box, queue
 from app.models import (
     OPEN_DISPUTE,
     Category,
@@ -19,6 +21,7 @@ from app.models import (
     Payment,
     PaymentStatus,
     Payout,
+    PayoutAccount,
     PayoutStatus,
     Refund,
     RefundStatus,
@@ -326,3 +329,85 @@ async def retry_refund(refund_id: UUID, admin: AdminUser, session: SessionDep) -
     refund.attempts = 1
     await session.commit()
     await queue.enqueue("process_refunds")
+
+
+# --- Sellers paid by hand (the platform's payment account can't send transfers) ---
+
+
+class ManualPayout(BaseModel):
+    id: UUID
+    store_name: str
+    order_number: str
+    amount: int
+    bank_name: str
+    account_name: str
+    account_number: str | None = Field(description="Only shown to admins, here")
+    created_at: datetime
+    paid_at: datetime | None = None
+
+
+class MarkPaidIn(BaseModel):
+    reference: str | None = Field(default=None, max_length=120, description="Your bank's reference")
+
+
+@router.get("/manual-payouts", response_model=list[ManualPayout])
+async def manual_payouts(_: AdminUser, session: SessionDep) -> list[ManualPayout]:
+    """Payouts waiting for an admin to pay them from their own bank, then the last few done."""
+    waiting = list(
+        await session.scalars(
+            select(Payout)
+            .where(Payout.status == PayoutStatus.AWAITING_MANUAL)
+            .options(selectinload(Payout.seller), selectinload(Payout.seller_order))
+            .order_by(Payout.created_at)
+            .limit(200)
+        )
+    )
+    done = list(
+        await session.scalars(
+            select(Payout)
+            .join(PayoutAccount, PayoutAccount.seller_id == Payout.seller_id)
+            .where(
+                Payout.status == PayoutStatus.SUCCESS,
+                Payout.recipient_code.is_(None),
+                Payout.amount > 0,
+                PayoutAccount.account_number_enc.is_not(None),
+            )
+            .options(selectinload(Payout.seller), selectinload(Payout.seller_order))
+            .order_by(Payout.paid_at.desc())
+            .limit(20)
+        )
+    )
+    accounts = {
+        a.seller_id: a
+        for a in await session.scalars(
+            select(PayoutAccount).where(
+                PayoutAccount.seller_id.in_({p.seller_id for p in [*waiting, *done]})
+            )
+        )
+    }
+
+    def out(p: Payout, show_number: bool) -> ManualPayout:
+        a = accounts.get(p.seller_id)
+        return ManualPayout(
+            id=p.id,
+            store_name=p.seller.store_name,
+            order_number=p.seller_order.number,
+            amount=p.amount,
+            bank_name=a.bank_name if a else "",
+            account_name=a.account_name if a else "",
+            account_number=box.unseal(a.account_number_enc) if a and show_number else None,
+            created_at=p.created_at,
+            paid_at=p.paid_at,
+        )
+
+    return [out(p, True) for p in waiting] + [out(p, False) for p in done]
+
+
+@router.post("/payouts/{payout_id}/mark-paid", status_code=204)
+async def mark_payout_paid(
+    payout_id: UUID, body: MarkPaidIn, admin: AdminUser, session: SessionDep
+) -> None:
+    try:
+        await payout_service.mark_paid(session, payout_id, admin.id, body.reference)
+    except order_service.OrderError as e:
+        raise HTTPException(e.status, e.detail) from None

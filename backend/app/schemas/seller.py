@@ -111,9 +111,16 @@ class AdminSellerListItem(BaseModel):
 
 
 class AdminSellerDetail(SellerProfileOut):
+    initial_payout_pct: int | None = None
     owner_name: str
     owner_email: str
     owner_phone: str | None
+
+
+class InitialPayoutIn(BaseModel):
+    percent: int | None = Field(
+        default=None, ge=0, le=100, description="None goes back to the platform default"
+    )
 
 
 class RejectIn(BaseModel):

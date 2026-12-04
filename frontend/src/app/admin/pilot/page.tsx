@@ -98,6 +98,26 @@ export default function PilotPage() {
         </CardContent>
       </Card>
 
+      <Card>
+        <CardHeader>
+          <CardTitle>How sellers are paid</CardTitle>
+          <CardDescription>
+            {pilot.manual_payouts
+              ? "By hand: when a payout is due, admins are emailed who to pay and how much, then press Mark as paid on the Payouts page. Nothing is sent through Paystack."
+              : "Automatically through Paystack transfers. This needs a Paystack account that is allowed to send transfers."}
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button
+            variant="secondary"
+            loading={set.isPending}
+            onClick={() => set.mutate({ manual_payouts: !pilot.manual_payouts })}
+          >
+            {pilot.manual_payouts ? "Pay through Paystack" : "Pay sellers by hand"}
+          </Button>
+        </CardContent>
+      </Card>
+
       <Invites />
 
       <Dialog

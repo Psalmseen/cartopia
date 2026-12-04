@@ -34,6 +34,11 @@ const FIELDS: [keyof Settings, string, string][] = [
     "After the lead time, the buyer may cancel. 0 to 14.",
   ],
   ["early_release_pct", "Early release (%)", "Of money held, when a pre-order is bought. 0 to 80."],
+  [
+    "manual_initial_pct",
+    "Paid up front when paying by hand (%)",
+    "Of what a pre-order seller is owed, when the buyer pays. You can set it per seller. 0 to 100.",
+  ],
   ["max_balance_days", "Longest time to pay a balance (days)", "7 to 30."],
   [
     "instalment_grace_hours",

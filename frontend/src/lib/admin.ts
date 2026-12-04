@@ -43,3 +43,18 @@ export function useReviewSeller(id: string) {
     },
   });
 }
+
+/** The share of a pre-order paid to this seller up front when payouts are made by hand. */
+export function useSetInitialPayout(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (percent: number | null) =>
+      unwrap(
+        api.PUT("/api/v1/admin/sellers/{seller_id}/initial-payout", {
+          params: { path: { seller_id: id } },
+          body: { percent },
+        }),
+      ),
+    onSuccess: (detail) => qc.setQueryData(["admin", "seller", id], detail),
+  });
+}
