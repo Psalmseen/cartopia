@@ -1,6 +1,7 @@
 """Admin: commission rules, platform settings and money problems that need a person."""
 
 from datetime import UTC, datetime
+from typing import Literal
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, status
@@ -39,7 +40,7 @@ from app.schemas.commerce import (
     ReasonIn,
     SettingsIO,
 )
-from app.services import order_service, payout_service, paystack
+from app.services import order_service, payout_service, paystack, pilot
 from app.services.platform import Outbox, audit, get_settings, save_settings
 
 router = APIRouter(prefix="/admin", tags=["admin commerce"])
@@ -336,6 +337,8 @@ async def retry_refund(refund_id: UUID, admin: AdminUser, session: SessionDep) -
 
 class ManualPayout(BaseModel):
     id: UUID
+    state: Literal["waiting", "needs_account", "failed", "paid"]
+    seller_email: str
     store_name: str
     order_number: str
     amount: int
@@ -352,55 +355,65 @@ class MarkPaidIn(BaseModel):
 
 @router.get("/manual-payouts", response_model=list[ManualPayout])
 async def manual_payouts(_: AdminUser, session: SessionDep) -> list[ManualPayout]:
-    """Payouts waiting for an admin to pay them from their own bank, then the last few done."""
-    waiting = list(
-        await session.scalars(
-            select(Payout)
-            .where(Payout.status == PayoutStatus.AWAITING_MANUAL)
-            .options(selectinload(Payout.seller), selectinload(Payout.seller_order))
-            .order_by(Payout.created_at)
-            .limit(200)
-        )
+    """What to pay by hand: payouts ready to send, ones stuck because the seller has no bank
+    account (or the old Paystack attempt failed), and the last few done."""
+    manual = await pilot.flag(session, "manual_payouts")
+    load = (
+        selectinload(Payout.seller).selectinload(SellerProfile.user),
+        selectinload(Payout.seller_order),
     )
-    done = list(
-        await session.scalars(
-            select(Payout)
-            .join(PayoutAccount, PayoutAccount.seller_id == Payout.seller_id)
-            .where(
-                Payout.status == PayoutStatus.SUCCESS,
-                Payout.recipient_code.is_(None),
-                Payout.amount > 0,
-                PayoutAccount.account_number_enc.is_not(None),
-            )
-            .options(selectinload(Payout.seller), selectinload(Payout.seller_order))
-            .order_by(Payout.paid_at.desc())
-            .limit(20)
-        )
+
+    async def fetch(*where, order=Payout.created_at, limit: int = 200) -> list[Payout]:
+        query = select(Payout).where(*where).options(*load).order_by(order).limit(limit)
+        return list(await session.scalars(query))
+
+    waiting = await fetch(Payout.status == PayoutStatus.AWAITING_MANUAL)
+    needs_account = (
+        await fetch(Payout.status == PayoutStatus.AWAITING_ACCOUNT, Payout.amount > 0)
+        if manual
+        else []
     )
+    failed = await fetch(Payout.status == PayoutStatus.FAILED, Payout.amount > 0) if manual else []
+    done = await fetch(
+        Payout.status == PayoutStatus.SUCCESS,
+        Payout.recipient_code.is_(None),
+        Payout.amount > 0,
+        Payout.paid_at.is_not(None),
+        order=Payout.paid_at.desc(),
+        limit=20,
+    )
+    everyone = [*waiting, *needs_account, *failed, *done]
     accounts = {
         a.seller_id: a
         for a in await session.scalars(
             select(PayoutAccount).where(
-                PayoutAccount.seller_id.in_({p.seller_id for p in [*waiting, *done]})
+                PayoutAccount.seller_id.in_({p.seller_id for p in everyone})
             )
         )
     }
 
-    def out(p: Payout, show_number: bool) -> ManualPayout:
+    def out(p: Payout, state: str) -> ManualPayout:
         a = accounts.get(p.seller_id)
         return ManualPayout(
             id=p.id,
+            state=state,
+            seller_email=p.seller.user.email,
             store_name=p.seller.store_name,
             order_number=p.seller_order.number,
             amount=p.amount,
             bank_name=a.bank_name if a else "",
             account_name=a.account_name if a else "",
-            account_number=box.unseal(a.account_number_enc) if a and show_number else None,
+            account_number=box.unseal(a.account_number_enc) if a and state == "waiting" else None,
             created_at=p.created_at,
             paid_at=p.paid_at,
         )
 
-    return [out(p, True) for p in waiting] + [out(p, False) for p in done]
+    return (
+        [out(p, "waiting") for p in waiting]
+        + [out(p, "needs_account") for p in needs_account]
+        + [out(p, "failed") for p in failed]
+        + [out(p, "paid") for p in done]
+    )
 
 
 @router.post("/payouts/{payout_id}/mark-paid", status_code=204)

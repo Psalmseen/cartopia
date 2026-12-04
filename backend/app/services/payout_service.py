@@ -102,6 +102,7 @@ async def create(
             group_key=f"debt:{payout.id}",
         )
     if status == PayoutStatus.AWAITING_ACCOUNT:
+        await _admin_needs_account(session, so, payout, outbox)
         await outbox.add(
             session,
             so.seller.user_id,
@@ -229,6 +230,23 @@ async def _apply(session, payout: Payout, state: str | None, outbox: Outbox) -> 
         payout.status = PayoutStatus.PROCESSING
 
 
+async def _admin_needs_account(
+    session: AsyncSession, so: SellerOrder, payout: Payout, outbox: Outbox
+) -> None:
+    """Paying by hand needs the seller's bank details: tell the admins who to chase."""
+    if not await pilot.flag(session, "manual_payouts"):
+        return
+    await notify_admins(
+        session,
+        outbox,
+        "A seller has no bank account for a payout",
+        f"{naira(payout.amount)} for {so.number} can't be paid yet: ask {so.seller.store_name} "
+        "to add their bank account.",
+        f"manual-account:{payout.id}",
+        link="/admin/payouts",
+    )
+
+
 async def _hold_for_hand_payment(
     session: AsyncSession, payout: Payout, account: PayoutAccount, outbox: Outbox
 ) -> list[tuple[str, str, str]]:
@@ -316,6 +334,7 @@ async def process(session: AsyncSession, payout_id: UUID) -> None:
     elif await pilot.flag(session, "manual_payouts"):
         if not account.account_number_enc:  # saved before payouts were made by hand
             payout.status = PayoutStatus.AWAITING_ACCOUNT
+            await _admin_needs_account(session, payout.seller_order, payout, outbox)
             await outbox.add(
                 session,
                 payout.seller.user_id,
