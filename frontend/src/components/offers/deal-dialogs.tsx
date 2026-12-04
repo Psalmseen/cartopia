@@ -101,9 +101,16 @@ function Instalments({
   );
 }
 
-export function ConfirmRequestDialog({ card, onClose }: Props) {
+export function ConfirmRequestDialog({
+  card,
+  onClose,
+  otherPrice = false,
+}: Props & { otherPrice?: boolean }) {
   const action = useDealAction(card.id);
-  const [price, setPrice] = useState<number | null>(card.offered_price ?? card.list_price ?? null);
+  // "Available at another price": yes to the item, no to the price the buyer proposed.
+  const [price, setPrice] = useState<number | null>(
+    otherPrice ? null : (card.offered_price ?? card.list_price ?? null),
+  );
   const [lead, setLead] = useState("");
   const [approved, setApproved] = useState(card.instalments ?? false);
   const [days, setDays] = useState("14");
@@ -111,10 +118,16 @@ export function ConfirmRequestDialog({ card, onClose }: Props) {
   const mustApprove = !card.preorder && !approved;
   return (
     <Shell
-      title={card.preorder ? "Confirm it's available" : "Approve instalments"}
+      title={
+        otherPrice
+          ? "Available at your price"
+          : card.preorder
+            ? "Confirm it's available"
+            : "Approve instalments"
+      }
       description={`${card.quantity} × ${card.title}. The price you give is held for the buyer.`}
-      submit="Send quote"
-      disabled={!price || mustApprove}
+      submit={otherPrice ? "Send my price" : "Send quote"}
+      disabled={!price || mustApprove || (otherPrice && price === card.offered_price)}
       loading={action.isPending}
       error={action.error}
       onClose={onClose}
@@ -134,10 +147,10 @@ export function ConfirmRequestDialog({ card, onClose }: Props) {
       }
     >
       <Field
-        label="Price per unit"
+        label={otherPrice ? "Your price per unit" : "Price per unit"}
         hint={
           card.offered_price != null
-            ? `The buyer proposed ${formatNaira(card.offered_price)}. Listed at ${formatNaira(card.list_price)}.`
+            ? `The buyer proposed ${formatNaira(card.offered_price)}${otherPrice ? ", which you are not accepting" : ""}. Listed at ${formatNaira(card.list_price)}.`
             : `Listed at ${formatNaira(card.list_price)}`
         }
       >

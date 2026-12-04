@@ -42,7 +42,8 @@ const STATUS: Record<string, [string, Tone]> = {
   used: ["Paid", "success"],
 };
 
-type Open = "confirm" | "decline_request" | "counter" | "accept" | "quote_offer" | null;
+type Open =
+  "confirm" | "confirm_other" | "decline_request" | "counter" | "accept" | "quote_offer" | null;
 
 /** A request, offer or quote in a chat, with whatever this side can do about it. */
 export function DealCardView({
@@ -143,8 +144,17 @@ export function DealCardView({
         {kind === "request" && status === "pending" && selling && (
           <>
             <Button size="sm" onClick={() => setOpen("confirm")}>
-              {card.preorder ? "Available" : "Approve"}
+              {card.preorder
+                ? card.offered_price != null
+                  ? `Available at ${formatNaira(card.offered_price)}`
+                  : "Available"
+                : "Approve"}
             </Button>
+            {card.preorder && card.offered_price != null && (
+              <Button size="sm" variant="secondary" onClick={() => setOpen("confirm_other")}>
+                Available at another price
+              </Button>
+            )}
             <Button size="sm" variant="secondary" onClick={() => setOpen("decline_request")}>
               {card.preorder ? "Not available" : "Decline"}
             </Button>
@@ -229,6 +239,7 @@ export function DealCardView({
       </div>
 
       {open === "confirm" && <ConfirmRequestDialog card={card} onClose={close} />}
+      {open === "confirm_other" && <ConfirmRequestDialog card={card} onClose={close} otherPrice />}
       {open === "decline_request" && <DeclineRequestDialog card={card} onClose={close} />}
       {open === "counter" && <CounterDialog card={card} seller={selling} onClose={close} />}
       {open === "accept" && <AcceptOfferDialog card={card} onClose={close} />}
