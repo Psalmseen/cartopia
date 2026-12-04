@@ -6,6 +6,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import select
 
 from app.core import queue
+from app.core.config import settings
 from app.db.session import SessionLocal
 from app.models import (
     OPEN_DISPUTE,
@@ -46,6 +47,7 @@ from app.services import (
     payment_service,
     payout_service,
     paystack,
+    pilot,
     quote_service,
     recommendation_service,
     return_service,
@@ -178,6 +180,8 @@ async def complete_orders() -> int:
     """Close orders whose return window has passed with nothing open, creating payouts."""
     async with SessionLocal() as session:
         days = (await get_settings(session))["return_window_days"]
+        if await pilot.flag(session, "manual_payouts"):
+            days = settings.manual_final_payout_days  # the admin pays by hand, soon after
     ids = await _ids(
         select(SellerOrder.id).where(
             SellerOrder.status == FulfilmentStatus.DELIVERED,

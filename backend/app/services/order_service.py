@@ -38,6 +38,7 @@ from app.services import (
     ledger,
     offer_service,
     payout_service,
+    pilot,
     plans,
     quote_service,
     review_service,
@@ -389,6 +390,9 @@ async def mark_paid(session: AsyncSession, order: Order, payment: Payment, outbo
             so.source_by = now() + timedelta(days=lead + grace)
         await ledger.record(session, so, LedgerType.SALE, received, payment.reference)
         await ledger.record(session, so, LedgerType.COMMISSION, -fee, payment.reference)
+        if so.is_preorder and await pilot.flag(session, "manual_payouts"):
+            # The admin pays the seller the first part now, so they can buy the goods.
+            await payout_service.release_early(session, so, outbox)
         if plan:
             plan.status = PlanStatus.PARTIALLY_PAID
             plan.due_at = now() + timedelta(days=plan.due_days)

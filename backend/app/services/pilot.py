@@ -12,7 +12,7 @@ from app.models import PlatformSetting
 from app.services.platform import audit
 
 # A new site starts locked: nobody can apply to sell without an invitation, and checkout is open.
-DEFAULTS = {"seller_invite_only": True, "checkout_paused": False}
+DEFAULTS = {"seller_invite_only": True, "checkout_paused": False, "manual_payouts": False}
 _NAMESPACE = UUID("6f1c2d1e-0b4a-4a53-9a0e-5c0f4b2f7d11")
 
 

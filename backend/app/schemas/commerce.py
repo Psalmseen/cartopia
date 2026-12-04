@@ -348,6 +348,7 @@ class SettingsIO(BaseModel):
     quote_hours: int
     sourcing_grace_days: int
     early_release_pct: int
+    manual_initial_pct: int
     max_balance_days: int
     instalment_grace_hours: int
     max_cancellation_fee_pct: int

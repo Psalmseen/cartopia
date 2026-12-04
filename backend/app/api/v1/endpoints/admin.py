@@ -22,9 +22,15 @@ from app.models import (
     VerificationStatus,
 )
 from app.schemas.chat import ReportDetail, ReportSummary, ResolveIn
-from app.schemas.seller import AdminSellerDetail, AdminSellerListItem, RejectIn
+from app.schemas.seller import (
+    AdminSellerDetail,
+    AdminSellerListItem,
+    InitialPayoutIn,
+    RejectIn,
+)
 from app.services import chat_service, notification_service, seller_service
 from app.services.email_service import send_email
+from app.services.platform import audit
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -89,6 +95,26 @@ async def list_sellers(
 
 @router.get("/sellers/{seller_id}", response_model=AdminSellerDetail)
 async def get_seller(seller_id: UUID, _: AdminUser, session: SessionDep) -> AdminSellerDetail:
+    return _detail(await _get_seller(session, seller_id))
+
+
+@router.put("/sellers/{seller_id}/initial-payout", response_model=AdminSellerDetail)
+async def set_initial_payout(
+    seller_id: UUID, body: InitialPayoutIn, admin: AdminUser, session: SessionDep
+) -> AdminSellerDetail:
+    """The share of a pre-order paid to this seller up front when payouts are made by hand."""
+    profile = await _get_seller(session, seller_id)
+    audit(
+        session,
+        "seller",
+        profile.id,
+        str(profile.initial_payout_pct),
+        str(body.percent),
+        admin.id,
+        "initial payout share",
+    )
+    profile.initial_payout_pct = body.percent
+    await session.commit()
     return _detail(await _get_seller(session, seller_id))
 
 

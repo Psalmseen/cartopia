@@ -308,11 +308,15 @@ class PayoutAccount(TimestampMixin, Base):
     bank_name: Mapped[str] = mapped_column(String(80))
     account_name: Mapped[str] = mapped_column(String(120))
     account_last4: Mapped[str] = mapped_column(String(4))
-    recipient_code: Mapped[str] = mapped_column(String(60))
+    # None when payouts are made by hand: no Paystack recipient exists.
+    recipient_code: Mapped[str | None] = mapped_column(String(60))
+    # Only kept while payouts are made by hand, encrypted (app.core.box).
+    account_number_enc: Mapped[str | None] = mapped_column(String(255))
 
 
 class PayoutStatus(StrEnum):
     AWAITING_ACCOUNT = "awaiting_account"
+    AWAITING_MANUAL = "awaiting_manual"  # the admin pays this one from their own bank
     PENDING = "pending"
     PROCESSING = "processing"
     SUCCESS = "success"

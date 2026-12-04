@@ -24,6 +24,7 @@ import { dayOf, shortWhen } from "@/lib/time";
 
 const PAYOUT_TEXT: Record<string, string> = {
   awaiting_account: "waiting for your bank account",
+  awaiting_manual: "being paid by our team",
   pending: "queued",
   processing: "on its way to your bank",
   success: "paid",

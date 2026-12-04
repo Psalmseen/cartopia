@@ -75,6 +75,8 @@ class SellerProfile(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     rejection_reason: Mapped[str | None] = mapped_column(Text)
     # Kept back if a buyer misses an instalment; capped by the platform (plan §5.10).
     cancellation_fee_pct: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    # With manual payouts: the share paid up front. None means the platform default.
+    initial_payout_pct: Mapped[int | None] = mapped_column(Integer)
     submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     reviewed_by_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))

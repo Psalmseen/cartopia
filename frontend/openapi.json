@@ -994,6 +994,60 @@
         }
       }
     },
+    "/api/v1/admin/sellers/{seller_id}/initial-payout": {
+      "put": {
+        "tags": [
+          "admin"
+        ],
+        "summary": "Set Initial Payout",
+        "description": "The share of a pre-order paid to this seller up front when payouts are made by hand.",
+        "operationId": "set_initial_payout_api_v1_admin_sellers__seller_id__initial_payout_put",
+        "parameters": [
+          {
+            "name": "seller_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Seller Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InitialPayoutIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminSellerDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/sellers/{seller_id}/documents/{doc_id}/file": {
       "get": {
         "tags": [
@@ -5822,6 +5876,78 @@
         }
       }
     },
+    "/api/v1/admin/manual-payouts": {
+      "get": {
+        "tags": [
+          "admin commerce"
+        ],
+        "summary": "Manual Payouts",
+        "description": "Payouts waiting for an admin to pay them from their own bank, then the last few done.",
+        "operationId": "manual_payouts_api_v1_admin_manual_payouts_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ManualPayout"
+                  },
+                  "type": "array",
+                  "title": "Response Manual Payouts Api V1 Admin Manual Payouts Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/payouts/{payout_id}/mark-paid": {
+      "post": {
+        "tags": [
+          "admin commerce"
+        ],
+        "summary": "Mark Payout Paid",
+        "operationId": "mark_payout_paid_api_v1_admin_payouts__payout_id__mark_paid_post",
+        "parameters": [
+          {
+            "name": "payout_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Payout Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkPaidIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/availability-requests": {
       "post": {
         "tags": [
@@ -9711,6 +9837,17 @@
             "type": "array",
             "title": "Required Documents"
           },
+          "initial_payout_pct": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Initial Payout Pct"
+          },
           "owner_name": {
             "type": "string",
             "title": "Owner Name"
@@ -12813,6 +12950,26 @@
         ],
         "title": "ImageOut"
       },
+      "InitialPayoutIn": {
+        "properties": {
+          "percent": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent",
+            "description": "None goes back to the platform default"
+          }
+        },
+        "type": "object",
+        "title": "InitialPayoutIn"
+      },
       "InspectIn": {
         "properties": {
           "passed": {
@@ -13059,6 +13216,95 @@
           "password"
         ],
         "title": "LoginIn"
+      },
+      "ManualPayout": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "store_name": {
+            "type": "string",
+            "title": "Store Name"
+          },
+          "order_number": {
+            "type": "string",
+            "title": "Order Number"
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          },
+          "bank_name": {
+            "type": "string",
+            "title": "Bank Name"
+          },
+          "account_name": {
+            "type": "string",
+            "title": "Account Name"
+          },
+          "account_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Number",
+            "description": "Only shown to admins, here"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "paid_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "store_name",
+          "order_number",
+          "amount",
+          "bank_name",
+          "account_name",
+          "account_number",
+          "created_at"
+        ],
+        "title": "ManualPayout"
+      },
+      "MarkPaidIn": {
+        "properties": {
+          "reference": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 120
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference",
+            "description": "Your bank's reference"
+          }
+        },
+        "type": "object",
+        "title": "MarkPaidIn"
       },
       "MarkReadIn": {
         "properties": {
@@ -14113,6 +14359,7 @@
         "type": "string",
         "enum": [
           "awaiting_account",
+          "awaiting_manual",
           "pending",
           "processing",
           "success",
@@ -14224,6 +14471,17 @@
               }
             ],
             "title": "Checkout Paused"
+          },
+          "manual_payouts": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manual Payouts"
           }
         },
         "type": "object",
@@ -14246,13 +14504,18 @@
           "seller_invite_only": {
             "type": "boolean",
             "title": "Seller Invite Only"
+          },
+          "manual_payouts": {
+            "type": "boolean",
+            "title": "Manual Payouts"
           }
         },
         "type": "object",
         "required": [
           "checkout_paused",
           "payments_mode",
-          "seller_invite_only"
+          "seller_invite_only",
+          "manual_payouts"
         ],
         "title": "PilotOut"
       },
@@ -18731,6 +18994,10 @@
             "type": "integer",
             "title": "Early Release Pct"
           },
+          "manual_initial_pct": {
+            "type": "integer",
+            "title": "Manual Initial Pct"
+          },
           "max_balance_days": {
             "type": "integer",
             "title": "Max Balance Days"
@@ -18794,6 +19061,7 @@
           "quote_hours",
           "sourcing_grace_days",
           "early_release_pct",
+          "manual_initial_pct",
           "max_balance_days",
           "instalment_grace_hours",
           "max_cancellation_fee_pct",

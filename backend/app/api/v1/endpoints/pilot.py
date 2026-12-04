@@ -31,17 +31,20 @@ async def platform_status(session: SessionDep) -> PlatformStatus:
 
 class PilotOut(PlatformStatus):
     seller_invite_only: bool
+    manual_payouts: bool
 
 
 class PilotIn(BaseModel):
     seller_invite_only: bool | None = None
     checkout_paused: bool | None = None
+    manual_payouts: bool | None = None
 
 
 async def _pilot(session) -> PilotOut:
     return PilotOut(
         seller_invite_only=await pilot.flag(session, "seller_invite_only"),
         checkout_paused=await pilot.flag(session, "checkout_paused"),
+        manual_payouts=await pilot.flag(session, "manual_payouts"),
         payments_mode=pilot.payments_mode(),
     )
 

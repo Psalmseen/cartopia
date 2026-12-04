@@ -38,6 +38,8 @@ SETTINGS: dict[str, tuple[int, int, int]] = {
     "quote_hours": (24, 1, 168),
     "sourcing_grace_days": (3, 0, 14),  # after the lead time, the buyer may cancel for free
     "early_release_pct": (50, 0, 80),  # paid to a pre-order seller once the item is bought
+    # With manual payouts: paid up front when the buyer pays, unless set for that seller.
+    "manual_initial_pct": (80, 0, 100),
     # Disputes (plan §5.5)
     "dispute_response_hours": (72, 24, 168),  # the seller answers, or an admin steps in
     "dispute_buyer_days": (3, 1, 14),  # the buyer answers a proposal or a "no"
@@ -248,13 +250,18 @@ class Outbox:
 
 
 async def notify_admins(
-    session: AsyncSession, outbox: Outbox, title: str, body: str, key: str
+    session: AsyncSession,
+    outbox: Outbox,
+    title: str,
+    body: str,
+    key: str,
+    link: str = "/admin/orders",
 ) -> None:
     admins = await session.scalars(
         select(User.id).where(User.roles.contains([UserRole.ADMIN.value]), User.is_active)
     )
     for admin_id in list(admins):
-        await outbox.add(session, admin_id, "admin_attention", title, body, "/admin/orders", key)
+        await outbox.add(session, admin_id, "admin_attention", title, body, link, key)
 
 
 def naira(kobo: int) -> str:

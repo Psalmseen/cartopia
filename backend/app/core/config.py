@@ -44,6 +44,9 @@ class Settings(BaseSettings):
     secret_key: str = "dev-only-insecure-secret-key-change-me-in-prod"
     # Admins must sign in with a two-factor code. Unset: required in production only.
     admin_2fa_required: bool | None = None
+    # With manual payouts: the remaining payout falls due this many days after the buyer has the
+    # item. Returns and disputes close once it is paid, so this also shortens the return window.
+    manual_final_payout_days: int = Field(default=1, ge=0, le=30)
     access_token_ttl_minutes: int = 15
     refresh_token_ttl_days: int = 30
     password_reset_ttl_minutes: int = 30

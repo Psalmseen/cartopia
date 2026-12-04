@@ -40,7 +40,7 @@ from tests.api.test_commerce import (
     webhook,
 )
 from tests.api.test_marketplace import publish
-from tests.conftest import ClientFactory, register
+from tests.conftest import PASSWORD, ClientFactory, register
 
 __all__ = ["gateway", "shop"]  # fixtures borrowed from the checkout tests
 
@@ -641,6 +641,73 @@ async def test_no_default_fee_while_the_seller_is_late_too(
     await ok(shop.buyer.post(f"{API}/me/seller-orders/{so['id']}/cancel-late"))
     await settle(shop, gateway)
     assert [r.amount for r in await rows(Refund)] == [7_000_000]
+
+
+async def test_manual_payouts_pay_the_seller_in_two_parts_by_hand(
+    shop: Shop, gateway: FakeGateway, lace: str
+) -> None:
+    await set_commission(shop, 5)
+    await ok(shop.admin.put(f"{API}/admin/pilot", json={"manual_payouts": True}))
+    await shop.seller.put(
+        f"{API}/seller/payout-account",
+        json={"bank_code": "058", "account_number": "0123456789", "password": PASSWORD},
+    )
+    outbox.clear()
+    order_id = await paid_preorder(shop, gateway, lace)
+    await jobs.process_payouts()
+    # The buyer has paid: the first part is due now, before the seller has bought anything.
+    first = await payouts_for(order_id)
+    assert list(first) == ["early"] and first["early"][0] == "awaiting_manual"
+    first_amount = first["early"][1]
+    [mail] = [m for m in outbox if "Pay the first" in m["Subject"]]
+    assert mail["To"] == "admin@cartopia.ng" and "0123456789" in mail.get_content()
+    [row] = await ok(shop.admin.get(f"{API}/admin/manual-payouts"))
+    await ok(shop.admin.post(f"{API}/admin/payouts/{row['id']}/mark-paid", json={}))
+    assert first_amount == (PRICE - PRICE * 5 // 100) * 80 // 100  # the default is 80%
+    so = await part(shop, order_id)
+    await ok(shop.seller.post(f"{API}/seller/orders/{so['id']}/sourced"))  # no second first-part
+    assert list(await payouts_for(order_id)) == ["early"]
+    assert not gateway.transfers  # nothing went through Paystack
+
+    await deliver(shop, order_id)
+    outbox.clear()
+    await jobs.complete_orders()  # the buyer has had it a day: not yet
+    assert list(await payouts_for(order_id)) == ["early"]
+    await age(SellerOrder, "delivered_at", 2)
+    await jobs.complete_orders()
+    await jobs.process_payouts()
+    final = await payouts_for(order_id)
+    assert final["final"][0] == "awaiting_manual" and final["final"][1] > 0
+    [mail] = [m for m in outbox if "Pay the remaining" in m["Subject"]]
+    assert "0123456789" in mail.get_content()
+    waiting = [
+        r for r in await ok(shop.admin.get(f"{API}/admin/manual-payouts")) if not r["paid_at"]
+    ]
+    assert [r["amount"] for r in waiting] == [final["final"][1]]
+    net = PRICE - PRICE * 5 // 100
+    assert (first_amount, final["final"][1]) == (net * 80 // 100, net - net * 80 // 100)
+
+
+async def test_the_up_front_share_can_be_set_for_one_seller(
+    shop: Shop, gateway: FakeGateway, lace: str
+) -> None:
+    await set_commission(shop, 5)
+    await ok(shop.admin.put(f"{API}/admin/pilot", json={"manual_payouts": True}))
+    seller_id = (await ok(shop.seller.get(f"{API}/sellers/me")))["id"]
+    url = f"{API}/admin/sellers/{seller_id}/initial-payout"
+    assert (await shop.seller.put(url, json={"percent": 10})).status_code == 403
+    assert (await shop.admin.put(url, json={"percent": 101})).status_code == 422
+    assert (await ok(shop.admin.put(url, json={"percent": 50})))["initial_payout_pct"] == 50
+    await shop.seller.put(
+        f"{API}/seller/payout-account",
+        json={"bank_code": "058", "account_number": "0123456789", "password": PASSWORD},
+    )
+    order_id = await paid_preorder(shop, gateway, lace)
+    await jobs.process_payouts()
+    net = PRICE - PRICE * 5 // 100
+    assert (await payouts_for(order_id))["early"] == ("awaiting_manual", net // 2)
+    # Back to the platform default.
+    assert (await ok(shop.admin.put(url, json={"percent": None})))["initial_payout_pct"] is None
 
 
 async def test_default_after_early_release_leaves_the_seller_owing(

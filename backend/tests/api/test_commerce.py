@@ -540,6 +540,95 @@ async def test_failed_payout_can_be_retried_by_admin(shop: Shop, gateway: FakeGa
     assert (await rows(Payout))[0].status.value == "success"
 
 
+async def _pay_by_hand(shop: Shop) -> None:
+    res = await shop.admin.put(f"{API}/admin/pilot", json={"manual_payouts": True})
+    assert res.status_code == 200 and res.json()["manual_payouts"] is True
+
+
+async def test_manual_payouts_tell_the_admin_who_to_pay_then_close_when_marked_paid(
+    shop: Shop, gateway: FakeGateway
+) -> None:
+    await set_commission(shop, 10)
+    await _pay_by_hand(shop)
+    _, so = await delivered_order(shop, gateway)
+    res = await add_account(shop.seller)
+    assert res.status_code == 200 and "0123456789" not in res.text
+    await age(SellerOrder, "delivered_at", 8)
+    outbox.clear()
+    gateway.calls.clear()
+    await jobs.complete_orders()
+    await jobs.process_payouts()
+
+    [payout] = await rows(Payout)
+    assert (payout.status.value, payout.amount) == ("awaiting_manual", 2_700_000)
+    assert not gateway.transfers and ("POST", "/transfer") not in gateway.calls
+    [mail] = [m for m in outbox if "Pay " in m["Subject"]]
+    body = mail.get_content()
+    assert mail["To"] == "admin@cartopia.ng" and "₦27,000" in mail["Subject"]
+    assert "0123456789" in body and "Account name:" in body and "Bank:" in body
+
+    assert (await shop.seller.get(f"{API}/admin/manual-payouts")).status_code == 403
+    [row] = (await shop.admin.get(f"{API}/admin/manual-payouts")).json()
+    assert (row["amount"], row["account_number"]) == (2_700_000, "0123456789")
+    summary = (await shop.seller.get(f"{API}/seller/payouts")).json()
+    assert summary["rows"][0]["status"] == "awaiting_manual" and summary["on_the_way"] == 2_700_000
+
+    pay_url = f"{API}/admin/payouts/{payout.id}/mark-paid"
+    assert (await shop.seller.post(pay_url, json={})).status_code == 403
+    assert (await shop.admin.post(pay_url, json={"reference": "GTB-998877"})).status_code == 204
+    assert (await shop.admin.post(pay_url, json={})).status_code == 204  # pressed twice
+    assert (await rows(Payout))[0].status.value == "success"
+    assert await ledger(so) == {"sale": 3_000_000, "commission": -300_000, "payout": -2_700_000}
+    summary = (await shop.seller.get(f"{API}/seller/payouts")).json()
+    assert (summary["held"], summary["paid"]) == (0, 2_700_000)
+    [done] = (await shop.admin.get(f"{API}/admin/manual-payouts")).json()
+    assert done["account_number"] is None and done["paid_at"] is not None
+    async with SessionLocal() as s:
+        notes = list(
+            await s.scalars(
+                select(AuditLog.note).where(
+                    AuditLog.entity_id == payout.id, AuditLog.to_status == "paid_by_hand"
+                )
+            )
+        )
+    assert notes == ["GTB-998877"]
+
+
+async def test_an_account_saved_before_manual_payouts_must_be_entered_again(
+    shop: Shop, gateway: FakeGateway
+) -> None:
+    await delivered_order(shop, gateway)
+    await add_account(shop.seller)  # saved while Paystack was sending the money
+    await age(SellerOrder, "delivered_at", 8)
+    await jobs.complete_orders()
+    await _pay_by_hand(shop)
+    await jobs.process_payouts()
+    assert (await rows(Payout))[0].status.value == "awaiting_account"
+    await add_account(shop.seller)
+    await jobs.process_payouts()
+    assert (await rows(Payout))[0].status.value == "awaiting_manual"
+
+
+async def test_a_refund_cancels_a_payout_waiting_to_be_paid_by_hand(
+    shop: Shop, gateway: FakeGateway
+) -> None:
+    await _pay_by_hand(shop)
+    await delivered_order(shop, gateway)
+    await add_account(shop.seller)
+    await age(SellerOrder, "delivered_at", 8)
+    await jobs.complete_orders()
+    await jobs.process_payouts()
+    [payout] = await rows(Payout)
+    async with SessionLocal() as s:
+        so = await s.get(SellerOrder, payout.seller_order_id)
+        from app.services import payout_service
+
+        await payout_service.void_unsent(s, so, None)
+        await s.commit()
+    assert (await rows(Payout))[0].status.value == "cancelled"
+    assert (await shop.admin.get(f"{API}/admin/manual-payouts")).json() == []
+
+
 async def test_auto_confirm_and_not_received(shop: Shop, gateway: FakeGateway) -> None:
     order_id, reference = await place(shop)
     await pay(shop, gateway, reference)
