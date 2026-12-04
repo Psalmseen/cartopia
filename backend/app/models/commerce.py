@@ -358,6 +358,10 @@ class Payout(UUIDPrimaryKeyMixin, TimestampMixin, Base):
     attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     failure_reason: Mapped[str | None] = mapped_column(String(300))
     paid_at: Mapped[datetime | None] = _ts()
+    # A payout made by hand: the admin's proof (a photo or PDF), kept privately.
+    receipt_key: Mapped[str | None] = mapped_column(String(255))
+    receipt_type: Mapped[str | None] = mapped_column(String(60))
+    receipt_name: Mapped[str | None] = mapped_column(String(255))
 
     seller_order: Mapped[SellerOrder] = relationship(back_populates="payouts")
     seller: Mapped[SellerProfile] = relationship()
