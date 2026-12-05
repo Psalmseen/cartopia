@@ -1,18 +1,22 @@
 """Admin: commission rules, platform settings and money problems that need a person."""
 
+import asyncio
 from datetime import UTC, datetime
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, status
+from fastapi import APIRouter, File, HTTPException, Query, UploadFile, status
+from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import selectinload
 
 from app.api.deps import AdminUser, SessionDep
 from app.core import box, queue
+from app.core.storage import UploadRejected, storage, validate_upload
 from app.models import (
     OPEN_DISPUTE,
+    AuditLog,
     Category,
     CommissionRule,
     CommissionScope,
@@ -337,7 +341,8 @@ async def retry_refund(refund_id: UUID, admin: AdminUser, session: SessionDep) -
 
 class ManualPayout(BaseModel):
     id: UUID
-    state: Literal["waiting", "needs_account", "failed", "paid"]
+    state: Literal["waiting", "needs_account", "failed"]
+    has_receipt: bool = False
     seller_email: str
     store_name: str
     order_number: str
@@ -374,15 +379,7 @@ async def manual_payouts(_: AdminUser, session: SessionDep) -> list[ManualPayout
         else []
     )
     failed = await fetch(Payout.status == PayoutStatus.FAILED, Payout.amount > 0) if manual else []
-    done = await fetch(
-        Payout.status == PayoutStatus.SUCCESS,
-        Payout.recipient_code.is_(None),
-        Payout.amount > 0,
-        Payout.paid_at.is_not(None),
-        order=Payout.paid_at.desc(),
-        limit=20,
-    )
-    everyone = [*waiting, *needs_account, *failed, *done]
+    everyone = [*waiting, *needs_account, *failed]
     accounts = {
         a.seller_id: a
         for a in await session.scalars(
@@ -406,13 +403,13 @@ async def manual_payouts(_: AdminUser, session: SessionDep) -> list[ManualPayout
             account_number=box.unseal(a.account_number_enc) if a and state == "waiting" else None,
             created_at=p.created_at,
             paid_at=p.paid_at,
+            has_receipt=p.receipt_key is not None,
         )
 
     return (
         [out(p, "waiting") for p in waiting]
         + [out(p, "needs_account") for p in needs_account]
         + [out(p, "failed") for p in failed]
-        + [out(p, "paid") for p in done]
     )
 
 
@@ -424,3 +421,131 @@ async def mark_payout_paid(
         await payout_service.mark_paid(session, payout_id, admin.id, body.reference)
     except order_service.OrderError as e:
         raise HTTPException(e.status, e.detail) from None
+
+
+# --- Receipts for payouts made by hand, and the history of every payout ---
+
+
+async def _hand_payout(session, payout_id: UUID) -> Payout:
+    payout = await session.get(Payout, payout_id)
+    if payout is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Payout not found")
+    return payout
+
+
+@router.post("/payouts/{payout_id}/receipt", status_code=204)
+async def upload_receipt(
+    payout_id: UUID, admin: AdminUser, session: SessionDep, file: Annotated[UploadFile, File()]
+) -> None:
+    """Proof that a payout was sent by hand: a photo or PDF. Replaces an earlier one."""
+    payout = await _hand_payout(session, payout_id)
+    by_hand = payout.status == PayoutStatus.AWAITING_MANUAL or (
+        payout.status == PayoutStatus.SUCCESS and payout.recipient_code is None
+    )
+    if not by_hand:
+        raise HTTPException(status.HTTP_409_CONFLICT, "Receipts are for payouts made by hand")
+    data = await file.read()
+    try:
+        content_type, ext = validate_upload(data)
+    except UploadRejected as e:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(e)) from None
+    old = payout.receipt_key
+    payout.receipt_key = await asyncio.to_thread(
+        storage.save, f"payout-receipts/{payout.id}", data, ext
+    )
+    payout.receipt_type = content_type
+    payout.receipt_name = (file.filename or f"receipt.{ext}")[:255]
+    audit(session, "payout", payout.id, None, "receipt_added", admin.id, payout.receipt_name)
+    await session.commit()
+    if old:
+        await asyncio.to_thread(storage.delete, old)
+
+
+@router.get("/payouts/{payout_id}/receipt", response_class=FileResponse)
+async def download_receipt(payout_id: UUID, _: AdminUser, session: SessionDep) -> FileResponse:
+    payout = await _hand_payout(session, payout_id)
+    if not payout.receipt_key:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "No receipt for this payout")
+    path = await asyncio.to_thread(storage.path_for, payout.receipt_key)
+    if not path.exists():
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "File missing from storage")
+    return FileResponse(
+        path,
+        media_type=payout.receipt_type,
+        filename=payout.receipt_name,
+        content_disposition_type="inline",
+        headers={"Cache-Control": "private, no-store"},
+    )
+
+
+class PayoutHistoryItem(BaseModel):
+    id: UUID
+    store_name: str
+    order_number: str
+    kind: Literal["final", "early", "fee"]
+    amount: int
+    paid_at: datetime
+    method: Literal["hand", "paystack"]
+    reference: str | None = Field(description="The bank reference the admin typed, if any")
+    has_receipt: bool
+
+
+class PayoutHistory(BaseModel):
+    total_paid: int
+    count: int
+    items: list[PayoutHistoryItem]
+
+
+@router.get("/payouts/history", response_model=PayoutHistory)
+async def payout_history(
+    _: AdminUser,
+    session: SessionDep,
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> PayoutHistory:
+    """Every payout that was actually paid, newest first, however it was sent."""
+    paid = (Payout.status == PayoutStatus.SUCCESS, Payout.amount > 0, Payout.paid_at.is_not(None))
+    totals = (
+        await session.execute(
+            select(func.coalesce(func.sum(Payout.amount), 0), func.count(Payout.id)).where(*paid)
+        )
+    ).one()
+    rows = list(
+        await session.scalars(
+            select(Payout)
+            .where(*paid)
+            .options(selectinload(Payout.seller), selectinload(Payout.seller_order))
+            .order_by(Payout.paid_at.desc(), Payout.id)
+            .limit(limit)
+            .offset(offset)
+        )
+    )
+    notes = dict(
+        (
+            await session.execute(
+                select(AuditLog.entity_id, AuditLog.note).where(
+                    AuditLog.entity == "payout",
+                    AuditLog.to_status == "paid_by_hand",
+                    AuditLog.entity_id.in_([p.id for p in rows]),
+                )
+            )
+        ).all()
+    )
+    return PayoutHistory(
+        total_paid=int(totals[0]),
+        count=int(totals[1]),
+        items=[
+            PayoutHistoryItem(
+                id=p.id,
+                store_name=p.seller.store_name,
+                order_number=p.seller_order.number,
+                kind=p.kind.value,
+                amount=p.amount,
+                paid_at=p.paid_at,
+                method="paystack" if p.recipient_code else "hand",
+                reference=notes.get(p.id),
+                has_receipt=p.receipt_key is not None,
+            )
+            for p in rows
+        ],
+    )

@@ -2233,6 +2233,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/payouts/{payout_id}/receipt": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download Receipt */
+        get: operations["download_receipt_api_v1_admin_payouts__payout_id__receipt_get"];
+        put?: never;
+        /**
+         * Upload Receipt
+         * @description Proof that a payout was sent by hand: a photo or PDF. Replaces an earlier one.
+         */
+        post: operations["upload_receipt_api_v1_admin_payouts__payout_id__receipt_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/payouts/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Payout History
+         * @description Every payout that was actually paid, newest first, however it was sent.
+         */
+        get: operations["payout_history_api_v1_admin_payouts_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/availability-requests": {
         parameters: {
             query?: never;
@@ -3874,6 +3915,11 @@ export interface components {
             /** Alt */
             alt?: string | null;
         };
+        /** Body_upload_receipt_api_v1_admin_payouts__payout_id__receipt_post */
+        Body_upload_receipt_api_v1_admin_payouts__payout_id__receipt_post: {
+            /** File */
+            file: string;
+        };
         /** BrandConfig */
         BrandConfig: {
             /**
@@ -5087,7 +5133,12 @@ export interface components {
              * State
              * @enum {string}
              */
-            state: "waiting" | "needs_account" | "failed" | "paid";
+            state: "waiting" | "needs_account" | "failed";
+            /**
+             * Has Receipt
+             * @default false
+             */
+            has_receipt: boolean;
             /** Seller Email */
             seller_email: string;
             /** Store Name */
@@ -5501,6 +5552,51 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /** PayoutHistory */
+        PayoutHistory: {
+            /** Total Paid */
+            total_paid: number;
+            /** Count */
+            count: number;
+            /** Items */
+            items: components["schemas"]["PayoutHistoryItem"][];
+        };
+        /** PayoutHistoryItem */
+        PayoutHistoryItem: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Store Name */
+            store_name: string;
+            /** Order Number */
+            order_number: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "final" | "early" | "fee";
+            /** Amount */
+            amount: number;
+            /**
+             * Paid At
+             * Format: date-time
+             */
+            paid_at: string;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "hand" | "paystack";
+            /**
+             * Reference
+             * @description The bank reference the admin typed, if any
+             */
+            reference: string | null;
+            /** Has Receipt */
+            has_receipt: boolean;
         };
         /**
          * PayoutKind
@@ -11584,6 +11680,100 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_receipt_api_v1_admin_payouts__payout_id__receipt_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payout_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    upload_receipt_api_v1_admin_payouts__payout_id__receipt_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payout_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["Body_upload_receipt_api_v1_admin_payouts__payout_id__receipt_post"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    payout_history_api_v1_admin_payouts_history_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayoutHistory"];
+                };
             };
             /** @description Validation Error */
             422: {

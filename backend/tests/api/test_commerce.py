@@ -581,8 +581,13 @@ async def test_manual_payouts_tell_the_admin_who_to_pay_then_close_when_marked_p
     assert await ledger(so) == {"sale": 3_000_000, "commission": -300_000, "payout": -2_700_000}
     summary = (await shop.seller.get(f"{API}/seller/payouts")).json()
     assert (summary["held"], summary["paid"]) == (0, 2_700_000)
-    [done] = (await shop.admin.get(f"{API}/admin/manual-payouts")).json()
-    assert done["account_number"] is None and done["paid_at"] is not None
+    assert (await shop.admin.get(f"{API}/admin/manual-payouts")).json() == []  # nothing left to pay
+    history = (await shop.admin.get(f"{API}/admin/payouts/history")).json()
+    assert (history["count"], history["total_paid"]) == (1, 2_700_000)
+    [entry] = history["items"]
+    assert (entry["method"], entry["kind"], entry["amount"]) == ("hand", "final", 2_700_000)
+    assert entry["reference"] == "GTB-998877" and entry["has_receipt"] is False
+    assert (await shop.seller.get(f"{API}/admin/payouts/history")).status_code == 403
     async with SessionLocal() as s:
         notes = list(
             await s.scalars(
@@ -592,6 +597,61 @@ async def test_manual_payouts_tell_the_admin_who_to_pay_then_close_when_marked_p
             )
         )
     assert notes == ["GTB-998877"]
+
+
+PNG = b"\x89PNG\r\n\x1a\n" + b"receipt" * 20
+
+
+async def test_a_receipt_can_be_attached_to_a_payout_made_by_hand(
+    shop: Shop, gateway: FakeGateway, monkeypatch
+) -> None:
+    await _pay_by_hand(shop)
+    await delivered_order(shop, gateway)
+    await add_account(shop.seller)
+    await age(SellerOrder, "delivered_at", 8)
+    await jobs.complete_orders()
+    await jobs.process_payouts()
+    [payout] = await rows(Payout)
+    url = f"{API}/admin/payouts/{payout.id}/receipt"
+
+    def send(data: bytes, name: str, client=None):
+        return (client or shop.admin).post(url, files={"file": (name, data)})
+
+    assert (await send(PNG, "r.png", shop.seller)).status_code == 403
+    assert (await send(b"just text", "r.txt")).status_code == 422
+    assert (await shop.admin.get(url)).status_code == 404  # none yet
+    [row] = (await shop.admin.get(f"{API}/admin/manual-payouts")).json()
+    assert row["has_receipt"] is False
+    assert (await send(PNG, "transfer.png")).status_code == 204
+    res = await shop.admin.get(url)
+    assert res.status_code == 200 and res.content == PNG
+    assert res.headers["content-type"] == "image/png"
+    assert (await shop.seller.get(url)).status_code == 403
+    monkeypatch.setattr(settings, "max_upload_mb", 0)
+    assert (await send(PNG, "big.png")).status_code == 422
+    monkeypatch.undo()
+
+    pay_url = f"{API}/admin/payouts/{payout.id}/mark-paid"
+    assert (await shop.admin.post(pay_url, json={})).status_code == 204
+    pdf = b"%PDF-1.4 receipt"
+    assert (await send(pdf, "bank.pdf")).status_code == 204  # can still be added or replaced
+    [entry] = (await shop.admin.get(f"{API}/admin/payouts/history")).json()["items"]
+    assert entry["has_receipt"] is True
+    res = await shop.admin.get(url)
+    assert res.content == pdf and res.headers["content-type"] == "application/pdf"
+
+
+async def test_receipts_are_only_for_payouts_made_by_hand(shop: Shop, gateway: FakeGateway) -> None:
+    await delivered_order(shop, gateway)
+    await add_account(shop.seller)
+    await age(SellerOrder, "delivered_at", 8)
+    await jobs.complete_orders()
+    await jobs.process_payouts()
+    [payout] = await rows(Payout)  # sent through Paystack: not by hand
+    res = await shop.admin.post(
+        f"{API}/admin/payouts/{payout.id}/receipt", files={"file": ("r.png", PNG)}
+    )
+    assert res.status_code == 409
 
 
 async def test_the_admin_sees_a_payout_stuck_on_the_sellers_missing_bank_account(

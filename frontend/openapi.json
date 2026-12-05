@@ -5948,6 +5948,144 @@
         }
       }
     },
+    "/api/v1/admin/payouts/{payout_id}/receipt": {
+      "post": {
+        "tags": [
+          "admin commerce"
+        ],
+        "summary": "Upload Receipt",
+        "description": "Proof that a payout was sent by hand: a photo or PDF. Replaces an earlier one.",
+        "operationId": "upload_receipt_api_v1_admin_payouts__payout_id__receipt_post",
+        "parameters": [
+          {
+            "name": "payout_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Payout Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_receipt_api_v1_admin_payouts__payout_id__receipt_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "admin commerce"
+        ],
+        "summary": "Download Receipt",
+        "operationId": "download_receipt_api_v1_admin_payouts__payout_id__receipt_get",
+        "parameters": [
+          {
+            "name": "payout_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Payout Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/payouts/history": {
+      "get": {
+        "tags": [
+          "admin commerce"
+        ],
+        "summary": "Payout History",
+        "description": "Every payout that was actually paid, newest first, however it was sent.",
+        "operationId": "payout_history_api_v1_admin_payouts_history_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayoutHistory"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/availability-requests": {
       "post": {
         "tags": [
@@ -10262,6 +10400,20 @@
         ],
         "title": "Body_upload_image_api_v1_seller_products__product_id__images_post"
       },
+      "Body_upload_receipt_api_v1_admin_payouts__payout_id__receipt_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_receipt_api_v1_admin_payouts__payout_id__receipt_post"
+      },
       "BrandConfig": {
         "properties": {
           "primary": {
@@ -13229,10 +13381,14 @@
             "enum": [
               "waiting",
               "needs_account",
-              "failed",
-              "paid"
+              "failed"
             ],
             "title": "State"
+          },
+          "has_receipt": {
+            "type": "boolean",
+            "title": "Has Receipt",
+            "default": false
           },
           "seller_email": {
             "type": "string",
@@ -14301,6 +14457,104 @@
           "updated_at"
         ],
         "title": "PayoutAccountOut"
+      },
+      "PayoutHistory": {
+        "properties": {
+          "total_paid": {
+            "type": "integer",
+            "title": "Total Paid"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PayoutHistoryItem"
+            },
+            "type": "array",
+            "title": "Items"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total_paid",
+          "count",
+          "items"
+        ],
+        "title": "PayoutHistory"
+      },
+      "PayoutHistoryItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "store_name": {
+            "type": "string",
+            "title": "Store Name"
+          },
+          "order_number": {
+            "type": "string",
+            "title": "Order Number"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "final",
+              "early",
+              "fee"
+            ],
+            "title": "Kind"
+          },
+          "amount": {
+            "type": "integer",
+            "title": "Amount"
+          },
+          "paid_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Paid At"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "hand",
+              "paystack"
+            ],
+            "title": "Method"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference",
+            "description": "The bank reference the admin typed, if any"
+          },
+          "has_receipt": {
+            "type": "boolean",
+            "title": "Has Receipt"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "store_name",
+          "order_number",
+          "kind",
+          "amount",
+          "paid_at",
+          "method",
+          "reference",
+          "has_receipt"
+        ],
+        "title": "PayoutHistoryItem"
       },
       "PayoutKind": {
         "type": "string",
