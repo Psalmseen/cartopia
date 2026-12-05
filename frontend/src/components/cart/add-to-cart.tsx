@@ -9,6 +9,7 @@ import { PageSpinner } from "@/components/ui/spinner";
 import { api } from "@/lib/api/client";
 import { messageOf, unwrap } from "@/lib/api/errors";
 import { useMe } from "@/lib/auth";
+import { useHostStore } from "@/lib/host-store";
 import { useCartActions } from "@/lib/cart";
 
 /** Where a storefront's "Add to cart" lands: add the item here, then show the branded cart. */
@@ -16,7 +17,8 @@ export function AddFromStore() {
   const router = useRouter();
   const params = useSearchParams();
   const { isPending } = useMe();
-  const store = params.get("store") ?? undefined;
+  const hostStore = useHostStore();
+  const store = params.get("store") ?? hostStore ?? undefined;
   const slug = params.get("product");
   const variantId = params.get("variant");
   const { set } = useCartActions(store);

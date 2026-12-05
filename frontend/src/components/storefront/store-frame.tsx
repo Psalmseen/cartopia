@@ -5,6 +5,7 @@ import { Suspense, type ReactNode } from "react";
 import { SearchBox } from "@/components/market/search-box";
 import { SocialLinks } from "@/components/storefront/social-links";
 import { StoreAccount } from "@/components/storefront/store-account";
+import { StoreCartLink } from "@/components/storefront/store-cart-link";
 import { STORE_FONTS, type StoreFont } from "@/lib/fonts";
 import { marketplaceUrl } from "@/lib/storefront-host";
 import type { StoreView } from "@/lib/storefront-types";
@@ -90,6 +91,7 @@ export function StoreFrame({
             >
               About
             </Link>
+            <StoreCartLink />
             <StoreAccount />
           </nav>
           <div className="flex w-full @3xl:order-none @3xl:ml-2 @3xl:w-72">

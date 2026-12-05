@@ -116,6 +116,24 @@ the web address.
 4. Make the small real purchase and refund from [PILOT.md](PILOT.md).
 5. Only then delete the Render services.
 
+## Store addresses (`<store>.yourdomain`)
+
+A store can have its own address, and shoppers can sign up, sign in, use the cart and ask the
+seller without leaving it. Their accounts are ordinary Cartopia accounts.
+
+1. **Wildcard domain.** In Railway, add `*.yourdomain` to the **web** service (it also covers
+   `www`, so a separate `www` domain is not needed). Add the records Railway shows at your DNS
+   provider: a CNAME named `*`, the verification TXT, and anything it asks for to issue the
+   certificate. Proxy (orange cloud) off. If Railway says you are at your plan's custom-domain
+   limit, drop the separate `www` domain, or upgrade.
+2. **API variables:** `STOREFRONT_ROOT_DOMAIN=yourdomain`, and `COOKIE_DOMAIN=.yourdomain` (leading
+   dot) so one sign-in works on the marketplace and every store.
+3. **Web variable:** delete `NEXT_PUBLIC_STOREFRONTS` (it is `off` on a host with no wildcard
+   domain). It is built into the site, so rebuild (**Deploy latest commit**).
+4. A store's sign-in, sign-up, password pages and cart run on its own address. Checkout, orders,
+   the account page and chat still open on the marketplace address until the next stages ship.
+   The seller area and admin always stay on the marketplace.
+
 ## Limits to know
 
 - **Payouts** still need Paystack to allow transfers (a registered business account) and transfer

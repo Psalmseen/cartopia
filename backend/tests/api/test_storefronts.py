@@ -208,9 +208,35 @@ async def test_storefront_origin_is_trusted_only_for_events(seller: AsyncClient)
         res = await seller.post("/api/v1/events", json=event, headers={"Origin": origin})
         assert res.status_code == 403, origin
     # A store subdomain can't perform account or seller actions.
-    for path in ["/api/v1/auth/logout", "/api/v1/seller/storefront/publish"]:
+    for path in [
+        "/api/v1/auth/mfa/setup",
+        "/api/v1/auth/mfa/disable",
+        "/api/v1/seller/storefront/publish",
+        "/api/v1/seller/payout-account/resolve",
+        "/api/v1/admin/pilot",
+        "/api/v1/cartoon",  # a prefix match must not reach a neighbour of /cart
+    ]:
         res = await seller.post(path, headers={"Origin": ORIGIN})
         assert res.status_code == 403, path
+
+
+async def test_storefront_origin_may_sign_in_and_shop(client: AsyncClient) -> None:
+    store = {"Origin": ORIGIN}
+    body = {"email": "buyer@example.com", "password": "Market2026", "full_name": "Bisi A"}
+    made = await client.post("/api/v1/auth/register", json=body, headers=store)
+    assert made.status_code == 201, made.text
+    me = await client.get("/api/v1/auth/session", headers=store)
+    assert me.json()["user"]["email"] == "buyer@example.com"
+    # The cart and asking a seller are the shopper's own actions, so the origin passes (the
+    # request may still be refused for its content).
+    for path in ["/api/v1/cart/preview", "/api/v1/availability-requests", "/api/v1/offers"]:
+        res = await client.post(path, json={}, headers=store)
+        assert res.status_code != 403, path
+    assert (await client.post("/api/v1/auth/logout", headers=store)).status_code == 204
+    # Someone else's site still can't.
+    evil = {"Origin": "http://evil.example"}
+    for path in ["/api/v1/auth/login", "/api/v1/auth/register", "/api/v1/cart/items"]:
+        assert (await client.post(path, json={}, headers=evil)).status_code == 403, path
 
 
 async def test_buyers_have_no_storefront_editor(client: AsyncClient) -> None:
