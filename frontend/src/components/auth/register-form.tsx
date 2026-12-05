@@ -13,6 +13,8 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { useRegister, type Me } from "@/lib/auth";
 import { applyServerErrors } from "@/lib/forms";
+import { useHostStore } from "@/lib/host-store";
+import { marketplaceUrl } from "@/lib/storefront-host";
 import { optionalNgPhone, password } from "@/lib/validation";
 
 const schema = z.object({
@@ -35,6 +37,9 @@ export function RegisterForm({
   loginHref?: string;
 }) {
   const register = useRegister();
+  const hostStore = useHostStore();
+  // The legal pages belong to the marketplace; from a store they open there, in a new tab.
+  const legalHref = (path: string) => (hostStore ? marketplaceUrl(path) : path);
   const [formError, setFormError] = useState<string | null>(null);
   const form = useForm<Values>({
     resolver: zodResolver(schema),
@@ -94,13 +99,23 @@ export function RegisterForm({
           />
           <span>
             I agree to the{" "}
-            <Link href="/terms" target="_blank" className="text-primary underline">
+            <a
+              href={legalHref("/terms")}
+              target="_blank"
+              rel="noopener"
+              className="text-primary underline"
+            >
               Terms
-            </Link>{" "}
+            </a>{" "}
             and{" "}
-            <Link href="/privacy" target="_blank" className="text-primary underline">
+            <a
+              href={legalHref("/privacy")}
+              target="_blank"
+              rel="noopener"
+              className="text-primary underline"
+            >
               Privacy policy
-            </Link>
+            </a>
           </span>
         </label>
         {errors.accept_terms && (

@@ -484,6 +484,34 @@ async def test_purchase_to_payout(shop: Shop, gateway: FakeGateway) -> None:
     assert trail == ["paid", "shipped", "delivered", "completed"]
 
 
+async def test_payment_returns_to_the_store_it_started_from(
+    shop: Shop, gateway: FakeGateway
+) -> None:
+    async def callback(origin: str | None) -> str:
+        assert (await add(shop.buyer, shop.variant("dress"), 1)).status_code == 200
+        view = await cart(shop.buyer)
+        res = await shop.buyer.post(
+            f"{API}/checkout",
+            json={"address_id": shop.address_id, "expected_total": view["total"]},
+            headers={"Origin": origin} if origin else {},
+        )
+        assert res.status_code == 201, res.text
+        reference = res.json()["payment_url"].rsplit("/", 1)[1]
+        await shop.buyer.post(f"{API}/me/orders/{res.json()['order_id']}/cancel")
+        return gateway.transactions[reference]["callback_url"]
+
+    marketplace = f"{settings.frontend_url}/checkout/success"
+    assert await callback(None) == marketplace
+    # From one of our store subdomains: back to that store, not to the marketplace.
+    assert await callback("http://store-s.localhost:3000") == (
+        "http://store-s.localhost:3000/checkout/success"
+    )
+    # Any other address is never used as a return address.
+    for other in ["http://evil.example", "http://store-s.localhost:3000.evil.example"]:
+        res = await shop.buyer.post(f"{API}/checkout", json={}, headers={"Origin": other})
+        assert res.status_code == 403, other
+
+
 async def test_lost_transfer_response_never_pays_twice(shop: Shop, gateway: FakeGateway) -> None:
     await delivered_order(shop, gateway)
     await add_account(shop.seller)

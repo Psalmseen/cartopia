@@ -49,6 +49,20 @@ function rolesFromAccessToken(token: string | undefined): string[] | null {
 
 // Account, selling and admin pages only exist on the marketplace host.
 const MARKETPLACE_ONLY = [...SIGNED_IN_ONLY, ...GUEST_ONLY, "/sell", "/cart"];
+// A store's own subdomain handles these itself, in the store's frame. A seller's own domain
+// can't share Cartopia's cookies, so there they still go to the marketplace.
+const ON_STORE_SUBDOMAIN = [
+  "/login",
+  "/register",
+  "/forgot-password",
+  "/reset-password",
+  "/cart",
+  "/checkout",
+  "/account",
+  "/inbox",
+];
+// Profile, password and privacy settings stay on the marketplace, where the account lives.
+const ALWAYS_ON_MARKETPLACE = ["/account/settings"];
 const API_URL =
   process.env.API_INTERNAL_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
@@ -67,7 +81,12 @@ function forwardToApi(request: NextRequest, domain?: string) {
 function storefrontProxy(request: NextRequest, store: string, domain?: string) {
   const { pathname, search } = request.nextUrl;
   if (pathname.startsWith("/api/v1/")) return forwardToApi(request, domain);
-  if (startsWith(pathname, MARKETPLACE_ONLY)) {
+  if (
+    startsWith(pathname, MARKETPLACE_ONLY) &&
+    (domain ||
+      !startsWith(pathname, ON_STORE_SUBDOMAIN) ||
+      startsWith(pathname, ALWAYS_ON_MARKETPLACE))
+  ) {
     return NextResponse.redirect(marketplaceUrl(`${pathname}${search}`));
   }
   // The internal path is never addressable directly (it could show another store on this host).

@@ -29,13 +29,20 @@ logger = logging.getLogger("cartopia.payments")
 MAX_REFUND_ATTEMPTS = 5
 
 
-async def start(session: AsyncSession, payment: Payment, buyer: User, order: Order) -> str:
-    """Create the checkout page for a committed, pending payment."""
+async def start(
+    session: AsyncSession,
+    payment: Payment,
+    buyer: User,
+    order: Order,
+    return_base: str | None = None,
+) -> str:
+    """Create the checkout page for a committed, pending payment. `return_base` is where the
+    buyer comes back to afterwards (a store's own address, or the marketplace by default)."""
     url = await paystack.initialize(
         buyer.email,
         payment.amount,
         payment.reference,
-        f"{settings.frontend_url}/checkout/success",
+        f"{return_base or settings.frontend_url}/checkout/success",
         {"order": order.reference},
     )
     payment.authorization_url = url

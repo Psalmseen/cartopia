@@ -16,6 +16,7 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { ApiError } from "@/lib/api/errors";
 import { hasRole, useLogin } from "@/lib/auth";
+import { useHostStore } from "@/lib/host-store";
 import { applyServerErrors } from "@/lib/forms";
 import { setPersona } from "@/lib/persona";
 import { safeNext } from "@/lib/validation";
@@ -31,6 +32,7 @@ export function LoginForm() {
   const router = useRouter();
   const params = useSearchParams();
   const login = useLogin();
+  const hostStore = useHostStore(); // signing in on a store's own address
   const [formError, setFormError] = useState<string | null>(null);
   const [needsCode, setNeedsCode] = useState(false);
   const form = useForm<Values>({ resolver: zodResolver(schema) });
@@ -41,8 +43,9 @@ export function LoginForm() {
     try {
       const me = await login.mutateAsync(values);
       const next = params.get("next");
-      if (!next && hasRole(me, "seller")) setPersona("seller");
-      router.replace(safeNext(next, hasRole(me, "seller") ? "/seller" : "/"));
+      const seller = !hostStore && hasRole(me, "seller"); // the seller area lives on the marketplace
+      if (!next && seller) setPersona("seller");
+      router.replace(safeNext(next, seller ? "/seller" : "/"));
     } catch (e) {
       if (e instanceof ApiError && e.status === 428) {
         setNeedsCode(true);

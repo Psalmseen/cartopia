@@ -14,6 +14,7 @@ import { useMe } from "@/lib/auth";
 import { useCart, useCartActions, type CartLine } from "@/lib/cart";
 import { formatNaira } from "@/lib/money";
 import { useRecommendations } from "@/lib/recommendations";
+import { useHostStore } from "@/lib/host-store";
 import { storefrontUrl } from "@/lib/storefront-host";
 
 function Line({ line, actions }: { line: CartLine; actions: ReturnType<typeof useCartActions> }) {
@@ -90,7 +91,8 @@ function Line({ line, actions }: { line: CartLine; actions: ReturnType<typeof us
 }
 
 export function CartPage() {
-  const store = useSearchParams().get("store") ?? undefined;
+  const hostStore = useHostStore();
+  const store = useSearchParams().get("store") ?? hostStore ?? undefined;
   const { data: cart, error } = useCart(store);
   const { data: me } = useMe();
   const actions = useCartActions(store);

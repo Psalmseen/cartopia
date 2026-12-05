@@ -27,6 +27,7 @@ import { usePublicProduct } from "@/lib/marketplace";
 import { formatNaira } from "@/lib/money";
 import { useRecommendations } from "@/lib/recommendations";
 import { marketplaceUrl, storefrontUrl } from "@/lib/storefront-host";
+import { useHostStore } from "@/lib/host-store";
 import { track } from "@/lib/track";
 import { cn } from "@/lib/utils";
 
@@ -44,6 +45,7 @@ export function ProductDetail({
   storefrontShareUrl?: string;
 }) {
   const { data: p } = usePublicProduct(initial.slug, initial);
+  const hostStore = useHostStore();
   const [imageIndex, setImageIndex] = useState(0);
   const [chosen, setChosen] = useState<Record<string, string> | null>(null);
   // Until the buyer picks, show an option that's in stock according to the latest data (the
@@ -263,8 +265,8 @@ export function ProductDetail({
             <Suspense>
               <ProductDeals product={p} variant={variant} storefront={storefront} />
             </Suspense>
-            {storefront ? (
-              // Chat lives on the marketplace, where the buyer is signed in.
+            {storefront && !hostStore ? (
+              // A seller's own domain sends the buyer to the marketplace, where they are signed in.
               <a href={marketplaceUrl(chatPath)} className={chatClass}>
                 <MessageCircle aria-hidden /> Chat with seller
               </a>

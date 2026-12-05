@@ -54,10 +54,21 @@ async def next_event(ws, kind: str, wait: float = 3) -> dict:
 
 async def test_foreign_origins_are_refused(ws_url: str, client: AsyncClient) -> None:
     await register(client)
-    for origin in ["https://evil.example", "http://store-s.localhost:3000"]:
+    for origin in [
+        "https://evil.example",
+        "http://store-s.localhost:3000.evil.example",  # not one of our store subdomains
+        "http://a.b.localhost:3000",
+    ]:
         with pytest.raises(InvalidStatus):
             async with socket(ws_url, client, origin=origin):
                 pass
+
+
+async def test_a_store_subdomain_may_connect(ws_url: str, client: AsyncClient) -> None:
+    """Shoppers chat from their store's own address, so one of our store subdomains is let in."""
+    await register(client)
+    async with socket(ws_url, client, origin="http://store-s.localhost:3000") as ws:
+        assert (await next_event(ws, "ready"))["type"] == "ready"
 
 
 async def test_requires_a_session(ws_url: str) -> None:

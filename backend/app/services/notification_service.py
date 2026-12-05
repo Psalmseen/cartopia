@@ -3,6 +3,7 @@
 import asyncio
 import json
 import logging
+import re
 from datetime import UTC, datetime
 from urllib.parse import urlsplit
 from uuid import UUID
@@ -11,15 +12,19 @@ from pywebpush import WebPushException, webpush
 from sqlalchemy import case, delete, func, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 
 from app.core import metrics, queue, realtime
 from app.core.config import settings
 from app.core.redis import redis_client
 from app.models import (
+    Conversation,
     Notification,
     NotificationCategory,
     NotificationPreference,
+    Order,
     PushSubscription,
+    SellerProfile,
     User,
 )
 from app.services.email_service import send_email
@@ -234,6 +239,27 @@ async def _push_all(session: AsyncSession, n: Notification) -> int:
     return sent
 
 
+_INBOX = re.compile(r"/inbox/([0-9a-f-]{36})")
+_ORDER = re.compile(r"/account/orders/([0-9a-f-]{36})")
+
+
+async def _store_for(session: AsyncSession, n: Notification) -> SellerProfile | None:
+    """The store a shopper's notification is about, so its email can link to that store's own
+    address and carry its name. Only for the buyer's side, and only when one store is clearly
+    meant: a chat with a store, or an order placed with a single store."""
+    if m := _INBOX.fullmatch(n.url):
+        conversation = await session.get(Conversation, UUID(m.group(1)))
+        if conversation is not None and conversation.buyer_id == n.user_id:
+            return await session.get(SellerProfile, conversation.seller_id)
+    elif m := _ORDER.fullmatch(n.url):
+        order = await session.get(
+            Order, UUID(m.group(1)), options=[selectinload(Order.seller_orders)]
+        )
+        if order is not None and order.buyer_id == n.user_id and len(order.seller_orders) == 1:
+            return await session.get(SellerProfile, order.seller_orders[0].seller_id)
+    return None
+
+
 async def deliver(session: AsyncSession, notification_id: UUID) -> dict:
     n = await session.get(Notification, notification_id)
     if n is None or n.read_at is not None:
@@ -250,11 +276,14 @@ async def deliver(session: AsyncSession, notification_id: UUID) -> dict:
             key, "1", ex=CHAT_EMAIL_COOLDOWN, nx=True
         ):
             user = await session.get(User, n.user_id)
+            store = await _store_for(session, n)
+            base = settings.store_url(store.slug) if store else settings.frontend_url
             await send_email(
                 user.email,
                 n.title,
-                f"{n.body}\n\nOpen Cartopia:\n{settings.frontend_url}{n.url}\n\n"
+                f"{n.body}\n\nOpen {store.store_name if store else 'Cartopia'}:\n{base}{n.url}\n\n"
                 f"Manage these emails: {settings.frontend_url}/notifications\n\n— Cartopia",
+                sender_name=store.store_name if store else None,
             )
             result["emailed"] = True
     await session.commit()

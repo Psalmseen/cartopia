@@ -1,6 +1,6 @@
 import logging
 from email.message import EmailMessage
-from email.utils import parseaddr
+from email.utils import formataddr, parseaddr
 
 import aiosmtplib
 import httpx
@@ -19,9 +19,17 @@ BREVO_URL = "https://api.brevo.com/v3/smtp/email"
 outbox: list[EmailMessage] = []
 
 
-async def send_email(to: str, subject: str, body: str) -> None:
+def _from_header(sender_name: str | None) -> str:
+    """The sender: Cartopia, or "<store> via Cartopia" for mail about one store's order or chat."""
+    if not sender_name:
+        return settings.email_from
+    _, address = parseaddr(settings.email_from)
+    return formataddr((f"{sender_name[:60]} via Cartopia", address))
+
+
+async def send_email(to: str, subject: str, body: str, sender_name: str | None = None) -> None:
     msg = EmailMessage()
-    msg["From"] = settings.email_from
+    msg["From"] = _from_header(sender_name)
     msg["To"] = to
     msg["Subject"] = subject
     msg.set_content(body)
@@ -35,7 +43,7 @@ async def send_email(to: str, subject: str, body: str) -> None:
         logger.info("Not sending to a demo address: %s", subject)
         return
     if settings.email_backend == "brevo":
-        await _send_with_brevo(to, subject, body)
+        await _send_with_brevo(to, subject, body, msg["From"])
         return
     try:
         await aiosmtplib.send(
@@ -52,17 +60,17 @@ async def send_email(to: str, subject: str, body: str) -> None:
         logger.exception("Failed to send email to %s", to)
 
 
-async def _send_with_brevo(to: str, subject: str, body: str) -> None:
+async def _send_with_brevo(to: str, subject: str, body: str, sender: str) -> None:
     """Over HTTPS, so it works where the host blocks SMTP. Failures are logged, as with SMTP."""
-    name, address = parseaddr(settings.email_from)
-    sender = {"email": address, **({"name": name} if name else {})}
+    name, address = parseaddr(sender)
+    sender_data = {"email": address, **({"name": name} if name else {})}
     try:
         async with httpx.AsyncClient(timeout=10) as client:
             res = await client.post(
                 BREVO_URL,
                 headers={"api-key": settings.brevo_api_key.get_secret_value()},
                 json={
-                    "sender": sender,
+                    "sender": sender_data,
                     "to": [{"email": to}],
                     "subject": subject,
                     "textContent": body,

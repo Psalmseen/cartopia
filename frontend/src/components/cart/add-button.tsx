@@ -8,6 +8,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { messageOf } from "@/lib/api/errors";
 import { useMe } from "@/lib/auth";
 import { useCart, useCartActions } from "@/lib/cart";
+import { useHostStore } from "@/lib/host-store";
 import type { Schemas } from "@/lib/api/client";
 import { marketplaceUrl } from "@/lib/storefront-host";
 import { track } from "@/lib/track";
@@ -22,6 +23,7 @@ type Props = {
 
 export function AddToCartButton(props: Props) {
   const { variant, storefront, productId, productSlug } = props;
+  const hostStore = useHostStore();
   if (!variant || !variant.in_stock) {
     return (
       <Button size="lg" disabled>
@@ -30,14 +32,18 @@ export function AddToCartButton(props: Props) {
     );
   }
   if (storefront) {
-    // The cart lives on the marketplace, where the buyer is signed in.
+    // On a store's own subdomain the cart is right here; a seller's own domain sends the buyer to
+    // the marketplace, where they are signed in.
     const query = new URLSearchParams({
       store: storefront,
       product: productSlug,
       variant: variant.id,
     });
     return (
-      <a href={marketplaceUrl(`/cart/add?${query}`)} className={buttonVariants({ size: "lg" })}>
+      <a
+        href={hostStore ? `/cart/add?${query}` : marketplaceUrl(`/cart/add?${query}`)}
+        className={buttonVariants({ size: "lg" })}
+      >
         <ShoppingCart aria-hidden /> Add to cart
       </a>
     );

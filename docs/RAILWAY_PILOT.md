@@ -116,6 +116,29 @@ the web address.
 4. Make the small real purchase and refund from [PILOT.md](PILOT.md).
 5. Only then delete the Render services.
 
+## Store addresses (`<store>.yourdomain`)
+
+A store can have its own address, and shoppers can sign up, sign in, use the cart and ask the
+seller without leaving it. Their accounts are ordinary Cartopia accounts.
+
+1. **Wildcard domain.** In Railway, add `*.yourdomain` to the **web** service (it also covers
+   `www`, so a separate `www` domain is not needed). Add the records Railway shows at your DNS
+   provider: a CNAME named `*`, the verification TXT, and anything it asks for to issue the
+   certificate. Proxy (orange cloud) off. If Railway says you are at your plan's custom-domain
+   limit, drop the separate `www` domain, or upgrade.
+2. **API variables:** `STOREFRONT_ROOT_DOMAIN=yourdomain`, and `COOKIE_DOMAIN=.yourdomain` (leading
+   dot) so one sign-in works on the marketplace and every store.
+3. **Web variable:** delete `NEXT_PUBLIC_STOREFRONTS` (it is `off` on a host with no wildcard
+   domain). It is built into the site, so rebuild (**Deploy latest commit**).
+4. On a store's own address (not a seller's own custom domain) the shopper signs up, signs in,
+   uses the cart, asks the seller, pays, follows orders, returns and problem reports, and chats,
+   all inside the store's frame. After paying, Paystack sends the buyer back to the same store
+   address. Emails about a chat with a store or an order from a single store link to that store's
+   address and show "<store> via Cartopia" as the sender name.
+5. These stay on the marketplace address: the seller area and admin, profile, password and
+   privacy settings (`/account/settings`), and the notifications page. Paystack's own payment
+   page is Paystack's and cannot be themed.
+
 ## Limits to know
 
 - **Payouts** still need Paystack to allow transfers (a registered business account) and transfer

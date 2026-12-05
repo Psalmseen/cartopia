@@ -209,6 +209,11 @@ class Settings(BaseSettings):
         _, _, port = self.storefront_root_domain.partition(":")
         return f"{'https' if secure else 'http'}://{hostname}{f':{port}' if port else ''}{path}"
 
+    def store_url(self, slug: str, path: str = "") -> str:
+        """A store's own subdomain, e.g. https://lizzies-shoes.cartopia.com.ng."""
+        host = self.storefront_root_domain.partition(":")[0]
+        return self.host_url(f"{slug}.{host}", path)
+
     @property
     def storefront_origin_pattern(self) -> str:
         """Matches exactly one store subdomain of the root domain; HTTPS only outside dev."""

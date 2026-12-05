@@ -67,8 +67,34 @@ def create_app() -> FastAPI:
         allowed_origins=settings.cors_origin_list,
         storefront_origin_pattern=settings.storefront_origin_pattern,
         storefront_paths={
-            f"{settings.api_v1_prefix}/events",
-            f"{settings.api_v1_prefix}/storefront-session",
+            f"{settings.api_v1_prefix}/{path}" for path in ("events", "storefront-session")
+        },
+        subdomain_paths={
+            f"{settings.api_v1_prefix}/{path}"
+            for path in (
+                # Signing in and shopping on a store's own subdomain.
+                "auth/login",
+                "auth/register",
+                "auth/logout",
+                "auth/refresh",
+                "auth/forgot-password",
+                "auth/reset-password",
+                "cart",
+                "availability-requests",
+                "offers",
+                # Buying and looking after an order from the store's own address.
+                "checkout",
+                "quotes",
+                "returns",
+                "disputes",
+                "reviews",
+                "conversations",
+                "me/addresses",
+                "me/orders",
+                "me/seller-orders",
+                "me/returns",
+                "me/review-prompts",
+            )
         },
         is_store_domain=is_store_domain,
     )

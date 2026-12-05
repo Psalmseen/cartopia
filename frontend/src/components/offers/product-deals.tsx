@@ -13,6 +13,7 @@ import { MoneyInput } from "@/components/ui/money-input";
 import type { Schemas } from "@/lib/api/client";
 import { messageOf } from "@/lib/api/errors";
 import { useMe } from "@/lib/auth";
+import { useHostStore } from "@/lib/host-store";
 import { useStartDeal } from "@/lib/deals";
 import { formatNaira } from "@/lib/money";
 import { setPersona } from "@/lib/persona";
@@ -43,6 +44,9 @@ export function ProductDeals({ product, variant, storefront }: Props) {
   const router = useRouter();
   const params = useSearchParams();
   const { data: me } = useMe();
+  const hostStore = useHostStore();
+  // On a store's own subdomain the buyer signs in and asks right there.
+  const here = !storefront || !!hostStore;
   const [chosen, setChosen] = useState<Kind | null>(null);
   const [dismissed, setDismissed] = useState(false);
   // Arriving from a storefront or from sign-in with ?deal=… opens that dialog.
@@ -50,7 +54,7 @@ export function ProductDeals({ product, variant, storefront }: Props) {
   // An older "make an offer" link to a pre-order opens the combined request.
   if (asked === "offer" && product.fulfilment_type === "on_request") asked = "ask";
   const linked = !dismissed && me && asked && kinds(product).includes(asked) ? asked : null;
-  const open = storefront ? null : (chosen ?? linked);
+  const open = here ? (chosen ?? linked) : null;
   const target = product.variants.find((v) => v.id === params.get("variant")) ?? variant;
 
   const path = (kind: Kind) =>
@@ -70,7 +74,7 @@ export function ProductDeals({ product, variant, storefront }: Props) {
           </>
         );
         // Chats and quotes live on the marketplace, where the buyer is signed in.
-        return storefront ? (
+        return !here ? (
           <a key={kind} href={marketplaceUrl(path(kind))} className={buttonVariants(look)}>
             {content}
           </a>
