@@ -15,11 +15,13 @@ import { messageOf, unwrap } from "@/lib/api/errors";
 import { CheckoutNotice } from "@/components/layout/payments-notice";
 import { useMe } from "@/lib/auth";
 import { useCart } from "@/lib/cart";
+import { useHostStore } from "@/lib/host-store";
 import { formatNaira } from "@/lib/money";
 import { useAddresses } from "@/lib/orders";
 
 export function CheckoutPage() {
-  const store = useSearchParams().get("store") ?? undefined;
+  const hostStore = useHostStore();
+  const store = useSearchParams().get("store") ?? hostStore ?? undefined;
   const router = useRouter();
   const { data: me } = useMe();
   const { data: cart, refetch } = useCart(store);

@@ -7,7 +7,7 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException, Request, status
 from sqlalchemy import select
 
-from app.api.deps import CurrentUser, SessionDep
+from app.api.deps import CurrentUser, SessionDep, checkout_return_base
 from app.core.rate_limit import enforce_rate_limit
 from app.models import Order, OrderStatus, Payment, PaymentStatus
 from app.schemas.commerce import CheckoutIn, CheckoutOut, PaymentStatusOut
@@ -58,18 +58,23 @@ async def checkout(body: CheckoutIn, request: Request, user: CurrentUser, sessio
         )
     except order_service.OrderError as e:
         raise HTTPException(e.status, e.detail) from None
-    return await open_payment(session, user, order, payment, outbox)
+    return await open_payment(session, user, order, payment, outbox, checkout_return_base(request))
 
 
 async def open_payment(
-    session, user, order: Order, payment: Payment, outbox: Outbox
+    session,
+    user,
+    order: Order,
+    payment: Payment,
+    outbox: Outbox,
+    return_base: str | None = None,
 ) -> CheckoutOut:
     """Save a new order, then open its payment page."""
     order_id, reference = order.id, order.reference
     await session.commit()
     await outbox.send()
     try:
-        url = await payment_service.start(session, payment, user, order)
+        url = await payment_service.start(session, payment, user, order, return_base)
     except paystack.PaymentError as e:
         # No payment page: release what the order was holding straight away.
         order = await order_service.load_order(session, order_id, lock=True)
@@ -98,7 +103,9 @@ async def pay_again(order_id: UUID, request: Request, user: CurrentUser, session
     session.add(payment)
     await session.commit()
     try:
-        url = await payment_service.start(session, payment, user, order)
+        url = await payment_service.start(
+            session, payment, user, order, checkout_return_base(request)
+        )
     except paystack.PaymentError as e:
         raise _unavailable(e) from None
     return CheckoutOut(order_id=order.id, reference=order.reference, payment_url=url)
@@ -120,7 +127,9 @@ async def pay_balance(order_id: UUID, request: Request, user: CurrentUser, sessi
     session.add(payment)
     await session.commit()
     try:
-        url = await payment_service.start(session, payment, user, order)
+        url = await payment_service.start(
+            session, payment, user, order, checkout_return_base(request)
+        )
     except paystack.PaymentError as e:
         raise _unavailable(e) from None
     return CheckoutOut(order_id=order.id, reference=order.reference, payment_url=url)

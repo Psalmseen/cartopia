@@ -6,7 +6,7 @@ from uuid import UUID
 from fastapi import APIRouter, HTTPException, Request, status
 from sqlalchemy import select
 
-from app.api.deps import CurrentUser, SessionDep
+from app.api.deps import CurrentUser, SessionDep, checkout_return_base
 from app.api.v1.endpoints.checkout import open_payment, require_checkout_open, require_payments
 from app.api.v1.endpoints.deals_common import finish, run
 from app.core.rate_limit import enforce_rate_limit
@@ -103,7 +103,7 @@ async def checkout(
             outbox,
         )
     )
-    return await open_payment(session, user, order, payment, outbox)
+    return await open_payment(session, user, order, payment, outbox, checkout_return_base(request))
 
 
 @router.post("/{quote_id}/cancel", response_model=QuoteOut)

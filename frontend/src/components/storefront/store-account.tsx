@@ -39,10 +39,10 @@ function SubdomainAccount() {
   }
   return (
     <span className="flex items-center">
-      <a href={marketplaceUrl("/account")} className={ACCOUNT}>
+      <Link href="/account" className={ACCOUNT}>
         <UserRound className="size-5" aria-hidden />
         <span className="max-w-24 truncate">Hi, {me.full_name.split(" ")[0]}</span>
-      </a>
+      </Link>
       <button
         type="button"
         className="hover:bg-surface-muted rounded-md p-2"

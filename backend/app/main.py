@@ -82,6 +82,17 @@ def create_app() -> FastAPI:
                 "cart",
                 "availability-requests",
                 "offers",
+                # Buying and looking after an order from the store's own address.
+                "checkout",
+                "quotes",
+                "returns",
+                "disputes",
+                "reviews",
+                "me/addresses",
+                "me/orders",
+                "me/seller-orders",
+                "me/returns",
+                "me/review-prompts",
             )
         },
         is_store_domain=is_store_domain,

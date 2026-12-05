@@ -26,16 +26,29 @@ async function visit(host: string, path: string) {
 describe("a store's own subdomain", () => {
   const host = "lizzies-shoes.cartopia.com.ng";
 
-  it.each(["/login", "/register", "/forgot-password", "/reset-password", "/cart", "/cart/add"])(
-    "shows %s inside the store",
-    async (path) => {
-      const r = await visit(host, `${path}?next=%2F`);
-      expect(r.redirect).toBeNull();
-      expect(r.rewrite).toContain(`/s/lizzies-shoes${path}`);
-    },
-  );
+  it.each([
+    "/login",
+    "/register",
+    "/forgot-password",
+    "/reset-password",
+    "/cart",
+    "/cart/add",
+    "/checkout",
+    "/checkout/success",
+    "/checkout/quote/abc",
+    "/account",
+    "/account/orders",
+    "/account/orders/abc",
+    "/account/returns/new",
+    "/account/disputes/abc",
+    "/account/addresses",
+  ])("shows %s inside the store", async (path) => {
+    const r = await visit(host, `${path}?next=%2F`);
+    expect(r.redirect).toBeNull();
+    expect(r.rewrite).toContain(`/s/lizzies-shoes${path}`);
+  });
 
-  it.each(["/checkout", "/account", "/inbox", "/seller", "/admin", "/sell", "/notifications"])(
+  it.each(["/account/settings", "/inbox", "/seller", "/admin", "/sell", "/notifications"])(
     "still hands %s to the marketplace",
     async (path) => {
       const r = await visit(host, path);
@@ -56,7 +69,7 @@ describe("a seller's own domain", () => {
       "fetch",
       vi.fn(async () => Response.json({ slug: "lizzies-shoes", redirect: false })),
     );
-    for (const path of ["/login", "/cart"]) {
+    for (const path of ["/login", "/cart", "/checkout", "/account/orders"]) {
       const r = await visit("shop.lizzieshoes.com", path);
       expect(r.redirect).toBe(`https://cartopia.com.ng${path}`);
     }

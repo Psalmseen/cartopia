@@ -664,8 +664,9 @@ async def test_browsing_on_the_domain_counts_for_the_shopper(
     assert res.status_code == 204, res.text
     assert str((await row(UserEvent, UserEvent.user_id.is_not(None))).user_id) == user["id"]
     # The domain's origin is trusted for nothing beyond that.
-    blocked = await on_domain.post(f"{API}/auth/login", json={}, headers=origin)
-    assert blocked.status_code == 403
+    for path in ["/auth/login", "/cart/items", "/checkout", "/me/orders/x/cancel"]:
+        blocked = await on_domain.post(f"{API}{path}", json={}, headers=origin)
+        assert blocked.status_code == 403, path
     stranger = await on_domain.post(
         f"{API}/events", content=json.dumps(event), headers={"origin": "http://evil.test:3000"}
     )

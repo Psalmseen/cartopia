@@ -1,3 +1,4 @@
+import re
 from collections.abc import Callable, Coroutine
 from typing import Annotated, Any
 from uuid import UUID
@@ -7,12 +8,23 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
+from app.core.config import settings
 from app.core.security import ACCESS_COOKIE, decode_access_token
 from app.db.session import get_session
 from app.models import SellerProfile, User, UserRole
 from app.services import mfa
 
 SessionDep = Annotated[AsyncSession, Depends(get_session)]
+
+
+def checkout_return_base(request: Request) -> str:
+    """Where the payment page sends the buyer back to: the store's own subdomain if they paid from
+    there, otherwise the marketplace. Only addresses of the form <store>.<our domain> count, so
+    no other address can be named."""
+    origin = request.headers.get("origin", "")
+    if re.fullmatch(settings.storefront_origin_pattern, origin):
+        return origin
+    return settings.frontend_url
 
 
 def internal_only(request: Request) -> None:
