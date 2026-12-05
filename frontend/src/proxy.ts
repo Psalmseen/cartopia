@@ -59,6 +59,7 @@ const ON_STORE_SUBDOMAIN = [
   "/cart",
   "/checkout",
   "/account",
+  "/inbox",
 ];
 // Profile, password and privacy settings stay on the marketplace, where the account lives.
 const ALWAYS_ON_MARKETPLACE = ["/account/settings"];

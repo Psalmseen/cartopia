@@ -42,13 +42,16 @@ describe("a store's own subdomain", () => {
     "/account/returns/new",
     "/account/disputes/abc",
     "/account/addresses",
+    "/inbox",
+    "/inbox/new",
+    "/inbox/abc",
   ])("shows %s inside the store", async (path) => {
     const r = await visit(host, `${path}?next=%2F`);
     expect(r.redirect).toBeNull();
     expect(r.rewrite).toContain(`/s/lizzies-shoes${path}`);
   });
 
-  it.each(["/account/settings", "/inbox", "/seller", "/admin", "/sell", "/notifications"])(
+  it.each(["/account/settings", "/seller", "/admin", "/sell", "/notifications"])(
     "still hands %s to the marketplace",
     async (path) => {
       const r = await visit(host, path);

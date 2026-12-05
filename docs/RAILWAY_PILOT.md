@@ -130,9 +130,14 @@ seller without leaving it. Their accounts are ordinary Cartopia accounts.
    dot) so one sign-in works on the marketplace and every store.
 3. **Web variable:** delete `NEXT_PUBLIC_STOREFRONTS` (it is `off` on a host with no wildcard
    domain). It is built into the site, so rebuild (**Deploy latest commit**).
-4. A store's sign-in, sign-up, password pages and cart run on its own address. Checkout, orders,
-   the account page and chat still open on the marketplace address until the next stages ship.
-   The seller area and admin always stay on the marketplace.
+4. On a store's own address (not a seller's own custom domain) the shopper signs up, signs in,
+   uses the cart, asks the seller, pays, follows orders, returns and problem reports, and chats,
+   all inside the store's frame. After paying, Paystack sends the buyer back to the same store
+   address. Emails about a chat with a store or an order from a single store link to that store's
+   address and show "<store> via Cartopia" as the sender name.
+5. These stay on the marketplace address: the seller area and admin, profile, password and
+   privacy settings (`/account/settings`), and the notifications page. Paystack's own payment
+   page is Paystack's and cannot be themed.
 
 ## Limits to know
 

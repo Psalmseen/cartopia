@@ -229,7 +229,14 @@ async def test_storefront_origin_may_sign_in_and_shop(client: AsyncClient) -> No
     assert me.json()["user"]["email"] == "buyer@example.com"
     # The cart and asking a seller are the shopper's own actions, so the origin passes (the
     # request may still be refused for its content).
-    for path in ["/api/v1/cart/preview", "/api/v1/availability-requests", "/api/v1/offers"]:
+    for path in [
+        "/api/v1/cart/preview",
+        "/api/v1/availability-requests",
+        "/api/v1/offers",
+        "/api/v1/conversations",
+        "/api/v1/checkout",
+        "/api/v1/me/addresses",
+    ]:
         res = await client.post(path, json={}, headers=store)
         assert res.status_code != 403, path
     assert (await client.post("/api/v1/auth/logout", headers=store)).status_code == 204

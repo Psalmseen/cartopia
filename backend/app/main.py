@@ -88,6 +88,7 @@ def create_app() -> FastAPI:
                 "returns",
                 "disputes",
                 "reviews",
+                "conversations",
                 "me/addresses",
                 "me/orders",
                 "me/seller-orders",

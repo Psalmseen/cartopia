@@ -14,10 +14,20 @@ import { usePersona } from "@/lib/persona";
 import { shortWhen } from "@/lib/time";
 import { cn } from "@/lib/utils";
 
-export function ConversationList({ side, activeId }: { side: Side; activeId?: string }) {
+export function ConversationList({
+  side,
+  activeId,
+  store,
+}: {
+  side: Side;
+  activeId?: string;
+  /** On a store's own address: only that store's conversation. */
+  store?: string;
+}) {
   const [query, setQuery] = useState("");
   const q = useDeferredValue(query.trim());
-  const { data, isPending } = useConversations(side, q);
+  const { data: all, isPending } = useConversations(side, q);
+  const data = store ? all?.filter((c) => c.counterpart.slug === store) : all;
   const { data: me } = useMe();
   const { data: unread } = useUnread(!!me);
   const [, setPersona] = usePersona();
@@ -26,7 +36,7 @@ export function ConversationList({ side, activeId }: { side: Side; activeId?: st
     <div className="flex h-full min-h-0 flex-col">
       <div className="border-border flex flex-col gap-3 border-b p-3">
         <h1 className="text-xl font-bold">Inbox</h1>
-        {hasRole(me, "seller") && (
+        {!store && hasRole(me, "seller") && (
           <div role="tablist" className="bg-surface-muted grid grid-cols-2 rounded-md p-1">
             {(
               [

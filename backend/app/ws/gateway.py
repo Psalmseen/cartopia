@@ -8,6 +8,7 @@ import asyncio
 import contextlib
 import json
 import logging
+import re
 import time
 from datetime import UTC, datetime
 from uuid import UUID
@@ -32,7 +33,11 @@ TYPING_INTERVAL = 1.0  # seconds between relayed typing events per connection
 
 @router.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket) -> None:
-    if websocket.headers.get("origin") not in settings.cors_origin_list:
+    origin = websocket.headers.get("origin", "")
+    # The marketplace, or one of our own store subdomains (shoppers chat from a store's address).
+    if origin not in settings.cors_origin_list and not re.fullmatch(
+        settings.storefront_origin_pattern, origin
+    ):
         await websocket.close(code=FORBIDDEN_ORIGIN)  # rejected during the handshake
         return
     await websocket.accept()

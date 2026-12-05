@@ -251,6 +251,31 @@ async def test_chat_email_only_when_chosen(chat: dict, jobs: list) -> None:
     assert len(outbox) == 1 and f"/inbox/{chat['id']}" in outbox[0].get_content()
 
 
+async def test_a_shoppers_chat_email_links_to_the_store_and_carries_its_name(
+    chat: dict, jobs: list
+) -> None:
+    from uuid import UUID
+
+    from app.core.config import settings
+    from app.db.session import SessionLocal
+    from app.services import notification_service
+
+    slug = (await chat["seller"].get("/api/v1/sellers/me")).json()["slug"]
+    store_name = (await chat["seller"].get("/api/v1/sellers/me")).json()["store_name"]
+    await chat["buyer"].put(
+        "/api/v1/me/notification-preferences",
+        json={"preferences": {"chat": {"email": True}}},
+    )
+    outbox.clear()
+    await send(chat["seller"], chat["id"], "Your order is ready")
+    async with SessionLocal() as session:
+        assert (await notification_service.deliver(session, UUID(jobs[-1][1])))["emailed"]
+    [mail] = outbox
+    assert f"{settings.store_url(slug)}/inbox/{chat['id']}" in mail.get_content()
+    assert f"{store_name} via Cartopia" in mail["From"]
+    assert "no-reply@" in mail["From"] or "@" in mail["From"]
+
+
 async def test_seller_gets_account_notification_on_review(
     client: AsyncClient, admin_client: AsyncClient
 ) -> None:
