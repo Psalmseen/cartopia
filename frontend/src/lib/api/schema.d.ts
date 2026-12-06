@@ -3628,6 +3628,8 @@ export interface components {
             instalments: boolean;
             /** Balance Due Days */
             balance_due_days?: number | null;
+            /** Min First Percent */
+            min_first_percent?: number | null;
         };
         /** AccountIn */
         AccountIn: {
@@ -4293,6 +4295,11 @@ export interface components {
             instalments: boolean;
             /** Balance Due Days */
             balance_due_days?: number | null;
+            /**
+             * Min First Percent
+             * @description The smallest first payment you will take
+             */
+            min_first_percent?: number | null;
         };
         /** ContactSection */
         ContactSection: {
@@ -4407,6 +4414,8 @@ export interface components {
             instalments: boolean;
             /** Balance Due Days */
             balance_due_days?: number | null;
+            /** Min First Percent */
+            min_first_percent?: number | null;
         };
         /** Counterpart */
         Counterpart: {
@@ -4480,6 +4489,8 @@ export interface components {
             instalments: boolean;
             /** Balance Due Days */
             balance_due_days?: number | null;
+            /** Min First Percent */
+            min_first_percent?: number | null;
             /** Lead Time Days */
             lead_time_days?: number | null;
             /** Expires At */

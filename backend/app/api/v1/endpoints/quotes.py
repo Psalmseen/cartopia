@@ -38,8 +38,8 @@ async def _out(session, quote: Quote) -> QuoteOut:
     if quote.instalments:
         percent = await plans.fee_percent(session, seller)
         terms = InstalmentTerms(
-            min_percent=plans.MIN_FIRST_PERCENT,
-            max_percent=plans.MAX_FIRST_PERCENT,
+            min_percent=plans.first_bounds(quote.min_first_percent)[0],
+            max_percent=plans.first_bounds(quote.min_first_percent)[1],
             balance_due_days=quote.balance_due_days or plans.DEFAULT_BALANCE_DAYS,
             fee_percent=percent,
             fee_amount=plans.fee_amount(total, percent),

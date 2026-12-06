@@ -100,6 +100,7 @@ async def create(
     balance_due_days: int | None,
     lead_time_days: int | None,
     sender_id: UUID,
+    min_first_percent: int | None = None,
 ) -> Quote:
     """Lock a price for this buyer, holding in-stock units until it expires. Replaces any
     earlier unused quote for the same item."""
@@ -130,6 +131,7 @@ async def create(
         balance_due_days=plans.balance_days(balance_due_days, settings["max_balance_days"])
         if instalments
         else None,
+        min_first_percent=plans.first_bounds(min_first_percent)[0] if instalments else None,
         holds_stock=not preorder,
         expires_at=datetime.now(UTC) + timedelta(hours=settings["quote_hours"]),
     )
@@ -146,6 +148,7 @@ async def create(
             "unit_price": unit_price,
             "instalments": quote.instalments,
             "balance_due_days": quote.balance_due_days,
+            "min_first_percent": quote.min_first_percent,
             "lead_time_days": quote.lead_time_days,
             # A confirmed availability price on a negotiable item can still be haggled over.
             "can_offer": source == QuoteSource.AVAILABILITY and product.is_negotiable,

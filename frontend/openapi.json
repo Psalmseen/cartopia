@@ -9607,6 +9607,19 @@
               }
             ],
             "title": "Balance Due Days"
+          },
+          "min_first_percent": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 90.0,
+                "minimum": 60.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min First Percent"
           }
         },
         "type": "object",
@@ -11320,6 +11333,20 @@
               }
             ],
             "title": "Balance Due Days"
+          },
+          "min_first_percent": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 90.0,
+                "minimum": 60.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min First Percent",
+            "description": "The smallest first payment you will take"
           }
         },
         "type": "object",
@@ -11571,6 +11598,19 @@
               }
             ],
             "title": "Balance Due Days"
+          },
+          "min_first_percent": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 90.0,
+                "minimum": 60.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min First Percent"
           }
         },
         "type": "object",
@@ -11722,6 +11762,17 @@
               }
             ],
             "title": "Balance Due Days"
+          },
+          "min_first_percent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min First Percent"
           },
           "lead_time_days": {
             "anyOf": [

@@ -710,6 +710,84 @@ async def test_the_up_front_share_can_be_set_for_one_seller(
     assert (await ok(shop.admin.put(url, json={"percent": None})))["initial_payout_pct"] is None
 
 
+async def test_the_seller_decides_availability_price_and_two_part_payment_separately(
+    shop: Shop, lace: str
+) -> None:
+    offered = 8_000_000  # the buyer's price; the listing is PRICE and the floor is 7,000,000
+
+    async def request() -> dict:
+        return await ask(shop, lace, instalments=True, offered_price=offered)
+
+    async def reply_card(asked: dict) -> dict:
+        page = await ok(shop.buyer.get(f"{API}/conversations/{asked['conversation_id']}/messages"))
+        return next(
+            m["card"] for m in page["items"] if m["card"] and m["card"]["id"] == asked["id"]
+        )
+
+    # 1. Available, but not at that price, and no paying in two parts.
+    asked = await request()
+    done = await confirm(shop, asked["id"], price=9_000_000, instalments=False)
+    q = await quote(shop.buyer, done["quote_id"])
+    assert q["unit_price"] == 9_000_000 and q["instalments"] is None
+    note = (await reply_card(asked))["note"]
+    assert "wasn't accepted" in note and "isn't available" in note
+    await ok(shop.buyer.post(f"{API}/quotes/{done['quote_id']}/cancel"))
+
+    # 2. Available at their price, but no paying in two parts.
+    asked = await request()
+    done = await confirm(shop, asked["id"], price=offered)
+    assert (await quote(shop.buyer, done["quote_id"]))["instalments"] is None
+    note = (await reply_card(asked))["note"]
+    assert "price was accepted" in note and "isn't available" in note
+    await ok(shop.buyer.post(f"{API}/quotes/{done['quote_id']}/cancel"))
+
+    # 3. Available and paying in two parts allowed, with at least 75% first, but not at that price.
+    asked = await request()
+    done = await confirm(shop, asked["id"], price=9_000_000, instalments=True, min_first_percent=75)
+    q = await quote(shop.buyer, done["quote_id"])
+    assert q["unit_price"] == 9_000_000
+    assert (q["instalments"]["min_percent"], q["instalments"]["max_percent"]) == (75, 90)
+    note = (await reply_card(asked))["note"]
+    assert "wasn't accepted" in note and "at least 75% first" in note
+    # The buyer can't pay less than the seller's minimum first payment.
+    assert (await pay_quote(shop, done["quote_id"], 70)).status_code == 422
+    order_id, _ = await start_order(shop, done["quote_id"], 75)
+    await ok(shop.buyer.post(f"{API}/me/orders/{order_id}/cancel"))
+    await ok(shop.buyer.post(f"{API}/quotes/{done['quote_id']}/cancel"))
+
+    # 4. Not available.
+    asked = await request()
+    await ok(
+        shop.seller.post(
+            f"{API}/seller/availability-requests/{asked['id']}/decline",
+            json={"reason": "Sold out"},
+        )
+    )
+    assert (await reply_card(asked))["status"] == "declined"
+
+
+async def test_a_seller_can_counter_an_offer_with_their_own_first_payment(
+    shop: Shop, lace: str
+) -> None:
+    await set_commission(shop, 5)
+    await set_fee(shop, 8)
+    sent = await ok(offer(shop.buyer, lace, 8_000_000, instalments=True), 201)
+    countered = await ok(
+        shop.seller.post(
+            f"{API}/offers/{sent['id']}/counter",
+            json={"amount": 9_000_000, "instalments": True, "min_first_percent": 80},
+        ),
+        201,
+    )
+    card = (await cards(shop.buyer, sent["conversation_id"], "offer"))[-1]
+    assert card["min_first_percent"] == 80
+    accepted = await ok(shop.buyer.post(f"{API}/offers/{countered['id']}/accept", json={}))
+    q = await quote(shop.buyer, accepted["quote_id"])
+    assert (q["instalments"]["min_percent"], q["instalments"]["max_percent"]) == (80, 90)
+    assert (await pay_quote(shop, accepted["quote_id"], 60)).status_code == 422
+    assert (await pay_quote(shop, accepted["quote_id"], 80)).status_code == 201
+
+
 async def test_default_after_early_release_leaves_the_seller_owing(
     shop: Shop, gateway: FakeGateway, lace: str
 ) -> None:

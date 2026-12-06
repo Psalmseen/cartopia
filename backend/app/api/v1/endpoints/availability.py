@@ -87,6 +87,7 @@ async def confirm(request_id: UUID, body: ConfirmIn, user: SellerUser, session: 
             body.lead_time_days,
             body.instalments,
             body.balance_due_days,
+            body.min_first_percent,
         )
     )
     await finish(session, outbox)

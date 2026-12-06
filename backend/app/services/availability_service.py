@@ -165,6 +165,30 @@ async def for_seller(session: AsyncSession, seller: User, request_id: UUID) -> P
     return await _pending(session, request_id)
 
 
+def reply_summary(
+    request: PurchaseRequest, unit_price: int, instalments: bool, min_first_percent: int | None
+) -> str:
+    """What the seller decided about the parts of the request, in words the buyer can't miss."""
+    parts = []
+    if request.offered_price is not None:
+        if unit_price == request.offered_price:
+            parts.append("Your price was accepted.")
+        else:
+            parts.append(
+                f"Your price of {naira(request.offered_price)} wasn't accepted: "
+                f"the price is {naira(unit_price)}."
+            )
+    if request.wants_instalments:
+        if instalments:
+            low = min_first_percent or 0
+            parts.append(
+                "Paying in 2 parts is allowed" + (f", with at least {low}% first." if low else ".")
+            )
+        else:
+            parts.append("Paying in 2 parts isn't available for this one.")
+    return " ".join(parts)
+
+
 async def confirm(
     session: AsyncSession,
     outbox: Outbox,
@@ -174,8 +198,10 @@ async def confirm(
     lead_time_days: int | None,
     instalments: bool,
     balance_due_days: int | None,
+    min_first_percent: int | None = None,
 ) -> Quote:
-    """Yes: lock today's price (it may differ from the listing) in a quote."""
+    """Yes: lock today's price (it may differ from the listing) in a quote. Price and paying in
+    two parts are the seller's separate decisions, and the buyer is told each one."""
     request = await for_seller(session, seller, request_id)
     variant = await quote_service.buyable(session, request.buyer_id, request.variant_id)
     instalments = instalments and request.wants_instalments
@@ -194,17 +220,23 @@ async def confirm(
         balance_due_days=balance_due_days,
         lead_time_days=lead_time_days,
         sender_id=seller.id,
+        min_first_percent=min_first_percent,
     )
     request.status = RequestStatus.CONFIRMED
     request.quote_id = quote.id
     audit(session, "request", request.id, "pending", "confirmed", seller.id)
-    await outbox.update_card(session, request.message_id, status="confirmed")
+    decisions = reply_summary(request, unit_price, quote.instalments, quote.min_first_percent)
+    await outbox.update_card(
+        session, request.message_id, status="confirmed", note=decisions or None
+    )
     await outbox.chat(
         session,
         request.buyer_id,
         request.conversation_id,
         f"Yes, it's available: {naira(unit_price)}",
-        f"{variant.product.title}. The price is held for you: pay before it expires.",
+        f"{variant.product.title}. "
+        + (f"{decisions} " if decisions else "")
+        + "The price is held for you: pay before it expires.",
     )
     return quote
 
