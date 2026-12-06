@@ -17,3 +17,17 @@ export const env = {
     return SAME_ORIGIN_API ? "" : CONFIGURED;
   },
 };
+
+/** Private files (chat photos, dispute evidence) come back as absolute links to the API's own
+ *  address. On a store's address the sign-in cookie only travels to that address, so fetch them
+ *  through it instead (proxy.ts forwards /api/*). */
+export function apiFile(url: string): string {
+  if (typeof window === "undefined") return url;
+  if (!SAME_ORIGIN_API && !isStorefrontHost(window.location.host)) return url;
+  try {
+    const { pathname, search } = new URL(url);
+    return pathname.startsWith("/api/") ? `${env.apiUrl}${pathname}${search}` : url;
+  } catch {
+    return url;
+  }
+}
