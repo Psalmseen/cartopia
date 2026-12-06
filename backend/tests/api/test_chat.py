@@ -276,6 +276,44 @@ async def test_a_shoppers_chat_email_links_to_the_store_and_carries_its_name(
     assert "no-reply@" in mail["From"] or "@" in mail["From"]
 
 
+async def test_a_store_sees_only_the_notifications_about_itself(
+    chat: dict, make_client: ClientFactory
+) -> None:
+    buyer, seller, cid = chat["buyer"], chat["seller"], chat["id"]
+    other = await make_client()
+    await make_seller(other, email="other@example.com")  # the store is "store-other"
+    other_chat = (
+        await buyer.post("/api/v1/conversations", json={"seller_slug": "store-other"})
+    ).json()["id"]
+    await send(seller, cid, "From the first store")
+    await send(other, other_chat, "From the other store")
+
+    everything = (await buyer.get("/api/v1/me/notifications")).json()
+    assert everything["unread"] == 2
+
+    mine = (await buyer.get("/api/v1/me/notifications", params={"store": STORE})).json()
+    assert [n["url"] for n in mine["items"]] == [f"/inbox/{cid}"] and mine["unread"] == 1
+    theirs = (await buyer.get("/api/v1/me/notifications", params={"store": "store-other"})).json()
+    assert [n["url"] for n in theirs["items"]] == [f"/inbox/{other_chat}"]
+    assert (await buyer.get("/api/v1/me/notifications", params={"store": "nope"})).json() == {
+        "items": [],
+        "unread": 0,
+    }
+    # The seller's own side of that chat is not the shopper's notification about the store.
+    assert (await seller.get("/api/v1/me/notifications", params={"store": STORE})).json() == {
+        "items": [],
+        "unread": 0,
+    }
+
+    # Marking read on one store leaves the other's alone.
+    res = await buyer.post("/api/v1/me/notifications/read", json={"store": STORE})
+    assert res.status_code == 204
+    assert (await buyer.get("/api/v1/me/notifications", params={"store": STORE})).json()[
+        "unread"
+    ] == 0
+    assert (await buyer.get("/api/v1/me/notifications")).json()["unread"] == 1
+
+
 async def test_seller_gets_account_notification_on_review(
     client: AsyncClient, admin_client: AsyncClient
 ) -> None:

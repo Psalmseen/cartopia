@@ -1361,7 +1361,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Notifications */
+        /**
+         * List Notifications
+         * @description All of the signed-in person's notifications, or with `store`, only those about that store
+         *     (what a store's own address shows).
+         */
         get: operations["list_notifications_api_v1_me_notifications_get"];
         put?: never;
         post?: never;
@@ -5179,6 +5183,11 @@ export interface components {
              * @description Omit to mark everything read
              */
             ids?: string[] | null;
+            /**
+             * Store
+             * @description With no ids: mark only the notifications about this store
+             */
+            store?: string | null;
         };
         /** MeOut */
         MeOut: {
@@ -10117,6 +10126,7 @@ export interface operations {
         parameters: {
             query?: {
                 limit?: number;
+                store?: string | null;
             };
             header?: never;
             path?: never;

@@ -3785,6 +3785,7 @@
           "notifications"
         ],
         "summary": "List Notifications",
+        "description": "All of the signed-in person's notifications, or with `store`, only those about that store\n(what a store's own address shows).",
         "operationId": "list_notifications_api_v1_me_notifications_get",
         "parameters": [
           {
@@ -3797,6 +3798,23 @@
               "minimum": 1,
               "default": 30,
               "title": "Limit"
+            }
+          },
+          {
+            "name": "store",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 60
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Store"
             }
           }
         ],
@@ -13495,6 +13513,19 @@
             ],
             "title": "Ids",
             "description": "Omit to mark everything read"
+          },
+          "store": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 60
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Store",
+            "description": "With no ids: mark only the notifications about this store"
           }
         },
         "type": "object",
