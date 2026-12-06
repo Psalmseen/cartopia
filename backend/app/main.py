@@ -94,6 +94,7 @@ def create_app() -> FastAPI:
                 "me/seller-orders",
                 "me/returns",
                 "me/review-prompts",
+                "me/notifications",
             )
         },
         is_store_domain=is_store_domain,

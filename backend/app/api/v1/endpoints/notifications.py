@@ -37,7 +37,16 @@ async def list_notifications(
     user: CurrentUser,
     session: SessionDep,
     limit: Annotated[int, Query(ge=1, le=100)] = 30,
+    store: Annotated[str | None, Query(max_length=60)] = None,
 ):
+    """All of the signed-in person's notifications, or with `store`, only those about that store
+    (what a store's own address shows)."""
+    if store:
+        rows, unread = await notification_service.about_store(session, user.id, store, limit)
+        return NotificationPage(
+            items=[NotificationOut(**notification_service.to_event(n)) for n in rows],
+            unread=unread,
+        )
     rows = await session.scalars(
         select(Notification)
         .where(Notification.user_id == user.id)
@@ -52,7 +61,13 @@ async def list_notifications(
 
 @router.post("/me/notifications/read", status_code=204)
 async def mark_read(body: MarkReadIn, user: CurrentUser, session: SessionDep) -> None:
-    await notification_service.mark_read(session, user.id, ids=body.ids)
+    ids = body.ids
+    if ids is None and body.store:
+        about, _ = await notification_service.about_store(
+            session, user.id, body.store, notification_service.SCAN
+        )
+        ids = [n.id for n in about]
+    await notification_service.mark_read(session, user.id, ids=ids)
     await session.commit()
     await realtime.publish([user.id], {"type": "notifications_read"})
 

@@ -236,6 +236,7 @@ async def test_storefront_origin_may_sign_in_and_shop(client: AsyncClient) -> No
         "/api/v1/conversations",
         "/api/v1/checkout",
         "/api/v1/me/addresses",
+        "/api/v1/me/notifications/read",
     ]:
         res = await client.post(path, json={}, headers=store)
         assert res.status_code != 403, path

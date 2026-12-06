@@ -19,11 +19,14 @@ from app.core.config import settings
 from app.core.redis import redis_client
 from app.models import (
     Conversation,
+    Dispute,
     Notification,
     NotificationCategory,
     NotificationPreference,
     Order,
     PushSubscription,
+    Return,
+    SellerOrder,
     SellerProfile,
     User,
 )
@@ -138,6 +141,86 @@ async def unread_count(session: AsyncSession, user_id: UUID) -> int:
         .select_from(Notification)
         .where(Notification.user_id == user_id, Notification.read_at.is_(None))
     )
+
+
+_UUID = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+_ABOUT = {
+    "chat": re.compile(rf"/inbox/({_UUID})"),
+    "order": re.compile(rf"/account/orders/({_UUID})"),
+    "return": re.compile(rf"/account/returns/({_UUID})"),
+    "dispute": re.compile(rf"/account/disputes/({_UUID})"),
+}
+SCAN = 300  # how far back a store's view of the notifications looks
+
+
+async def about_store(
+    session: AsyncSession, user_id: UUID, store_slug: str, limit: int = 30
+) -> tuple[list[Notification], int]:
+    """A shopper's own notifications about one store, newest first, and how many are unread: the
+    chat with that store, and orders, returns and problem reports with it. Nothing about other
+    stores, and nothing from the shopper's own selling side."""
+    store_id = await session.scalar(
+        select(SellerProfile.id).where(SellerProfile.slug == store_slug)
+    )
+    if store_id is None:
+        return [], 0
+    recent = list(
+        await session.scalars(
+            select(Notification)
+            .where(Notification.user_id == user_id)
+            .order_by(Notification.updated_at.desc())
+            .limit(SCAN)
+        )
+    )
+    wanted: dict[str, dict[UUID, list[UUID]]] = {kind: {} for kind in _ABOUT}
+    for n in recent:
+        for kind, pattern in _ABOUT.items():
+            if m := pattern.fullmatch(n.url):
+                wanted[kind].setdefault(UUID(m.group(1)), []).append(n.id)
+    mine: set[UUID] = set()
+
+    async def keep(kind: str, ids_with_this_store) -> None:
+        for found in ids_with_this_store:
+            mine.update(wanted[kind].get(found, []))
+
+    if wanted["chat"]:
+        await keep(
+            "chat",
+            await session.scalars(
+                select(Conversation.id).where(
+                    Conversation.id.in_(wanted["chat"]),
+                    Conversation.buyer_id == user_id,
+                    Conversation.seller_id == store_id,
+                )
+            ),
+        )
+    if wanted["order"]:
+        await keep(
+            "order",
+            await session.scalars(
+                select(SellerOrder.order_id)
+                .join(Order, Order.id == SellerOrder.order_id)
+                .where(
+                    SellerOrder.order_id.in_(wanted["order"]),
+                    SellerOrder.seller_id == store_id,
+                    Order.buyer_id == user_id,
+                )
+            ),
+        )
+    for kind, model in (("return", Return), ("dispute", Dispute)):
+        if wanted[kind]:
+            await keep(
+                kind,
+                await session.scalars(
+                    select(model.id).where(
+                        model.id.in_(wanted[kind]),
+                        model.buyer_id == user_id,
+                        model.seller_id == store_id,
+                    )
+                ),
+            )
+    ours = [n for n in recent if n.id in mine]
+    return ours[:limit], sum(1 for n in ours if n.read_at is None)
 
 
 def to_event(n: Notification) -> dict:

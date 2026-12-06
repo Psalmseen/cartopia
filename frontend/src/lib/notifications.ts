@@ -9,18 +9,24 @@ import { unreadKey } from "@/lib/chat";
 export type Notification = Schemas["NotificationOut"];
 export type Preferences = Schemas["Preferences"]["preferences"];
 
-export function useNotifications() {
+/** The signed-in shopper's notifications, or with `store`, only those about that store. */
+export function useNotifications(store?: string, enabled = true) {
   return useQuery({
-    queryKey: ["notifications", "list"],
-    queryFn: () => unwrap(api.GET("/api/v1/me/notifications")),
+    queryKey: ["notifications", "list", store ?? null],
+    enabled,
+    queryFn: () => unwrap(api.GET("/api/v1/me/notifications", { params: { query: { store } } })),
   });
 }
 
-export function useMarkNotificationsRead() {
+export function useMarkNotificationsRead(store?: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (ids?: string[]) =>
-      unwrap(api.POST("/api/v1/me/notifications/read", { body: { ids: ids ?? null } })),
+      unwrap(
+        api.POST("/api/v1/me/notifications/read", {
+          body: { ids: ids ?? null, store: ids ? null : (store ?? null) },
+        }),
+      ),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["notifications"] });
       qc.invalidateQueries({ queryKey: unreadKey });

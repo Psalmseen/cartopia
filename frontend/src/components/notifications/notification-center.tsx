@@ -9,13 +9,17 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Spinner } from "@/components/ui/spinner";
 import { messageOf } from "@/lib/api/errors";
+import { useHostStore } from "@/lib/host-store";
 import { useMarkNotificationsRead, useNotifications } from "@/lib/notifications";
+import { marketplaceUrl } from "@/lib/storefront-host";
 import { shortWhen } from "@/lib/time";
 import { cn } from "@/lib/utils";
 
 export function NotificationCenter() {
-  const { data, isPending, error } = useNotifications();
-  const markRead = useMarkNotificationsRead();
+  // On a store's own address: only what concerns that store.
+  const store = useHostStore() ?? undefined;
+  const { data, isPending, error } = useNotifications(store);
+  const markRead = useMarkNotificationsRead(store);
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-5 px-4 py-6">
@@ -38,7 +42,9 @@ export function NotificationCenter() {
       ) : !data?.items.length ? (
         <Card className="text-muted flex flex-col items-center gap-2 px-6 py-12 text-center text-sm">
           <Bell className="size-8" aria-hidden />
-          Nothing yet. Messages and store updates appear here.
+          {store
+            ? "Nothing yet. Messages and updates about your orders here appear in this list."
+            : "Nothing yet. Messages and store updates appear here."}
         </Card>
       ) : (
         <Card className="divide-border divide-y overflow-hidden">
@@ -76,7 +82,16 @@ export function NotificationCenter() {
           </ul>
         </Card>
       )}
-      <NotificationSettings />
+      {store ? (
+        <a
+          href={marketplaceUrl("/notifications")}
+          className="text-muted hover:text-foreground text-sm underline"
+        >
+          Email and push settings
+        </a>
+      ) : (
+        <NotificationSettings />
+      )}
     </div>
   );
 }

@@ -25,6 +25,11 @@ class NotificationPage(BaseModel):
 
 class MarkReadIn(BaseModel):
     ids: list[UUID] | None = Field(default=None, description="Omit to mark everything read")
+    store: str | None = Field(
+        default=None,
+        max_length=60,
+        description="With no ids: mark only the notifications about this store",
+    )
 
 
 class PushKeys(BaseModel):

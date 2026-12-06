@@ -135,9 +135,11 @@ seller without leaving it. Their accounts are ordinary Cartopia accounts.
    all inside the store's frame. After paying, Paystack sends the buyer back to the same store
    address. Emails about a chat with a store or an order from a single store link to that store's
    address and show "<store> via Cartopia" as the sender name.
-5. These stay on the marketplace address: the seller area and admin, profile, password and
-   privacy settings (`/account/settings`), and the notifications page. Paystack's own payment
-   page is Paystack's and cannot be themed.
+   The store's header has a bell for messages and order updates about that store only, and a
+   notifications page that lists just those.
+5. These stay on the marketplace address: the seller area and admin, and profile, password,
+   privacy and email/push settings. Paystack's own payment page is Paystack's and cannot be
+   themed.
 
 ## Limits to know
 
