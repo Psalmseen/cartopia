@@ -9,6 +9,7 @@ import { AddressPicker } from "@/components/checkout/address-picker";
 import { Alert } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { MoneyInput } from "@/components/ui/money-input";
 import { PageSpinner } from "@/components/ui/spinner";
 import { messageOf } from "@/lib/api/errors";
 import { useMe } from "@/lib/auth";
@@ -71,12 +72,18 @@ function Pay({
   const [chosen, setChosen] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [split, setSplit] = useState(false);
+  // The first payment, in kobo: a chip sets it to a round percentage, the box to any amount in range.
+  const [typed, setTyped] = useState<number | null>(null);
   const [percent, setPercent] = useState(60);
   const [agreed, setAgreed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [paying, setPaying] = useState(false);
   const selected = chosen ?? addresses.find((a) => a.is_default)?.id ?? addresses[0]?.id ?? null;
-  const now = split ? firstPayment(quote.total, percent) : quote.total;
+  const lowest = terms ? firstPayment(quote.total, terms.min_percent) : 0;
+  const highest = terms ? Math.floor((quote.total * terms.max_percent) / 100) : 0;
+  const first = typed ?? firstPayment(quote.total, percent);
+  const outOfRange = split && (first < lowest || first > highest);
+  const now = split ? first : quote.total;
   const percents = terms
     ? Array.from(
         { length: Math.floor((terms.max_percent - terms.min_percent) / 5) + 1 },
@@ -92,7 +99,8 @@ function Pay({
       const result = await checkoutQuote(quote.id, {
         address_id: selected,
         expected_total: quote.total,
-        first_percent: split ? percent : null,
+        first_percent: split && typed === null ? percent : null,
+        first_amount: split && typed !== null ? typed : null,
         expected_fee: split ? terms!.fee_amount : null,
       });
       window.location.assign(result.payment_url);
@@ -157,11 +165,14 @@ function Pay({
                           key={p}
                           type="button"
                           role="radio"
-                          aria-checked={percent === p}
-                          onClick={() => setPercent(p)}
+                          aria-checked={typed === null && percent === p}
+                          onClick={() => {
+                            setPercent(p);
+                            setTyped(null);
+                          }}
                           className={cn(
                             "rounded-md border px-3 py-2 font-medium",
-                            percent === p
+                            typed === null && percent === p
                               ? "border-primary bg-primary-soft text-primary-soft-foreground"
                               : "border-border",
                           )}
@@ -169,6 +180,24 @@ function Pay({
                           {p}% now
                         </button>
                       ))}
+                    </div>
+                    <div className="flex flex-col gap-1">
+                      <label htmlFor="first-amount" className="font-medium">
+                        Or pay another amount now
+                      </label>
+                      <MoneyInput
+                        id="first-amount"
+                        value={first}
+                        onChange={setTyped}
+                        aria-invalid={outOfRange}
+                        aria-describedby="first-amount-hint"
+                      />
+                      <p
+                        id="first-amount-hint"
+                        className={cn("text-xs", outOfRange ? "text-danger" : "text-muted")}
+                      >
+                        Between {formatNaira(lowest)} and {formatNaira(highest)}
+                      </p>
                     </div>
                     <dl className="bg-surface-muted flex flex-col gap-1 rounded-md p-3">
                       <div className="flex justify-between">
@@ -234,7 +263,7 @@ function Pay({
           </div>
           <Button
             size="lg"
-            disabled={!selected || adding || (split && !agreed)}
+            disabled={!selected || adding || (split && (!agreed || outOfRange))}
             loading={paying}
             onClick={pay}
           >

@@ -16153,6 +16153,19 @@
             "title": "First Percent",
             "description": "Set to pay in two parts"
           },
+          "first_amount": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Amount",
+            "description": "Instead of a percentage: the exact first payment, in kobo, within the seller's range"
+          },
           "expected_fee": {
             "anyOf": [
               {

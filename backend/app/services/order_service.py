@@ -183,8 +183,10 @@ async def create_quote_order(
     first_percent: int | None,
     expected_fee: int | None,
     outbox: Outbox,
+    first_amount: int | None = None,
 ) -> tuple[Order, Payment]:
-    """Pay for a quote, in full or as the first of two instalments. The price, and any held
+    """Pay for a quote, in full or as the first of two instalments (a share of the total, or any
+    amount within the seller's range). The price, and any held
     stock, come from the quote."""
     address = await _address(session, buyer, address_id)
     # The thread first, then the quote: the order answering an offer takes them in.
@@ -206,17 +208,27 @@ async def create_quote_order(
     if total != expected_total:
         raise OrderError("The total changed. Review it before paying.")
     plan = None
-    if first_percent is not None:
+    if first_percent is not None or first_amount is not None:
         if not quote.instalments:
             raise OrderError("The seller hasn't approved instalments for this quote")
+        if first_percent is not None and first_amount is not None:
+            raise OrderError("Choose a percentage or an amount, not both", 422)
         low, high = plans.first_bounds(quote.min_first_percent)
-        if not low <= first_percent <= high:
+        if first_amount is not None:
+            lowest, highest = plans.first_amount(total, low), total * high // 100
+            if not lowest <= first_amount <= highest:
+                raise OrderError(
+                    f"Pay between {naira(lowest)} and {naira(highest)} now ({low}% to {high}%)", 422
+                )
+        elif not low <= first_percent <= high:
             raise OrderError(f"Choose a first payment between {low}% and {high}%", 422)
         percent = await plans.fee_percent(session, seller)
         fee = plans.fee_amount(total, percent)
         if expected_fee != fee:
             raise OrderError("The cancellation fee changed. Review the terms before paying.")
-        first = plans.first_amount(total, first_percent)
+        first = (
+            first_amount if first_amount is not None else plans.first_amount(total, first_percent)
+        )
         plan = PaymentPlan(
             total=total,
             first_amount=first,

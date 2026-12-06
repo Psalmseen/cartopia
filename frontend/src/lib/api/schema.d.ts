@@ -6195,6 +6195,11 @@ export interface components {
              */
             first_percent?: number | null;
             /**
+             * First Amount
+             * @description Instead of a percentage: the exact first payment, in kobo, within the seller's range
+             */
+            first_amount?: number | null;
+            /**
              * Expected Fee
              * @description The cancellation fee the buyer agreed to
              */

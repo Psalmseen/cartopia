@@ -101,6 +101,7 @@ async def checkout(
             body.first_percent,
             body.expected_fee,
             outbox,
+            body.first_amount,
         )
     )
     return await open_payment(session, user, order, payment, outbox, checkout_return_base(request))
