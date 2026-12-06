@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { DealCardView, type DealKind } from "@/components/offers/deal-card";
 import type { Message, Side } from "@/lib/chat";
+import { apiFile } from "@/lib/env";
 import { formatNaira } from "@/lib/money";
 import { clockTime } from "@/lib/time";
 import { cn } from "@/lib/utils";
@@ -55,9 +56,13 @@ export function MessageBubble({
           </span>
         </Link>
       ) : m.image_url ? (
-        <a href={m.image_url} target="_blank" rel="noreferrer" className="block max-w-64">
+        <a href={apiFile(m.image_url)} target="_blank" rel="noreferrer" className="block max-w-64">
           {/* eslint-disable-next-line @next/next/no-img-element -- private chat photo */}
-          <img src={m.image_url} alt="Photo" className="border-border max-h-72 rounded-lg border" />
+          <img
+            src={apiFile(m.image_url)}
+            alt="Photo"
+            className="border-border max-h-72 rounded-lg border"
+          />
         </a>
       ) : (
         <p

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/input";
 import { messageOf } from "@/lib/api/errors";
+import { apiFile } from "@/lib/env";
 import { useDisputeAction, type Dispute } from "@/lib/disputes";
 import { shortWhen } from "@/lib/time";
 import { cn } from "@/lib/utils";
@@ -29,14 +30,14 @@ export function EvidenceGallery({ dispute: d }: { dispute: Dispute }) {
                 <video
                   controls
                   preload="metadata"
-                  src={e.url}
+                  src={apiFile(e.url)}
                   className="border-border bg-surface-muted aspect-square w-full rounded-md border"
                 />
               ) : (
-                <a href={e.url} target="_blank" rel="noreferrer">
+                <a href={apiFile(e.url)} target="_blank" rel="noreferrer">
                   {/* eslint-disable-next-line @next/next/no-img-element -- private evidence */}
                   <img
-                    src={e.url}
+                    src={apiFile(e.url)}
                     alt={`Evidence from the ${e.party}`}
                     className="border-border aspect-square w-full rounded-md border object-cover"
                   />
