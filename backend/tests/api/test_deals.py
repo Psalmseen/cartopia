@@ -766,6 +766,37 @@ async def test_the_seller_decides_availability_price_and_two_part_payment_separa
     assert (await reply_card(asked))["status"] == "declined"
 
 
+async def test_the_buyer_can_pay_any_first_amount_within_the_sellers_range(shop: Shop) -> None:
+    asked = await ask(shop, shop.variant("dress"), 2, instalments=True)
+    done = await confirm(shop, asked["id"], 1_500_000, instalments=True, min_first_percent=70)
+    q = await quote(shop.buyer, done["quote_id"])
+    total = q["total"]  # 3,000,000 kobo
+    assert (q["instalments"]["min_percent"], q["instalments"]["max_percent"]) == (70, 90)
+
+    async def pay(**first):
+        return await shop.buyer.post(
+            f"{API}/quotes/{done['quote_id']}/checkout",
+            json={
+                "address_id": shop.address_id,
+                "expected_total": total,
+                "expected_fee": q["instalments"]["fee_amount"],
+                **first,
+            },
+        )
+
+    # Below the 70% minimum, above the 90% maximum, and a mix of both ways of saying it.
+    for amount in (total * 70 // 100 - 1, total * 90 // 100 + 1):
+        res = await pay(first_amount=amount)
+        assert res.status_code == 422 and "Pay between" in res.text, amount
+    assert (await pay(first_percent=75, first_amount=2_300_000)).status_code == 422
+    # An amount that isn't a round percentage is fine.
+    res = await pay(first_amount=2_345_678)
+    assert res.status_code == 201, res.text
+    order = await ok(shop.buyer.get(f"{API}/me/orders/{res.json()['order_id']}"))
+    plan = order["seller_orders"][0]["plan"]
+    assert (plan["first_amount"], plan["balance_amount"]) == (2_345_678, total - 2_345_678)
+
+
 async def test_a_seller_can_counter_an_offer_with_their_own_first_payment(
     shop: Shop, lace: str
 ) -> None:

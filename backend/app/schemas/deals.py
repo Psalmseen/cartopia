@@ -141,6 +141,12 @@ class QuoteCheckoutIn(BaseModel):
     first_percent: int | None = Field(
         default=None, ge=60, le=90, description="Set to pay in two parts"
     )
+    first_amount: int | None = Field(
+        default=None,
+        gt=0,
+        description="Instead of a percentage: the exact first payment, in kobo, within the "
+        "seller's range",
+    )
     expected_fee: int | None = Field(
         default=None, ge=0, description="The cancellation fee the buyer agreed to"
     )
