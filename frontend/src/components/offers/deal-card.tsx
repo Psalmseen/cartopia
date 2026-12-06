@@ -5,11 +5,12 @@ import Link from "next/link";
 import { useState } from "react";
 
 import {
-  AcceptOfferDialog,
   ConfirmRequestDialog,
   CounterDialog,
   DeclineRequestDialog,
   QuoteOfferDialog,
+  ReplyOfferDialog,
+  ReplyRequestDialog,
 } from "@/components/offers/deal-dialogs";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -43,7 +44,13 @@ const STATUS: Record<string, [string, Tone]> = {
 };
 
 type Open =
-  "confirm" | "confirm_other" | "decline_request" | "counter" | "accept" | "quote_offer" | null;
+  | "reply_request"
+  | "confirm"
+  | "decline_request"
+  | "counter"
+  | "reply_offer"
+  | "quote_offer"
+  | null;
 
 /** A request, offer or quote in a chat, with whatever this side can do about it. */
 export function DealCardView({
@@ -118,7 +125,7 @@ export function DealCardView({
       {card.instalments && (
         <p className="text-muted text-xs">
           {kind === "quote" || card.from_seller
-            ? `Can pay in 2 parts (balance in ${card.balance_due_days} days)`
+            ? `Can pay in 2 parts (${card.min_first_percent ? `at least ${card.min_first_percent}% first, ` : ""}balance in ${card.balance_due_days} days)`
             : "Asks to pay in 2 parts"}
         </p>
       )}
@@ -141,22 +148,18 @@ export function DealCardView({
       )}
 
       <div className="flex flex-wrap gap-2 empty:hidden">
-        {kind === "request" && status === "pending" && selling && (
+        {kind === "request" && status === "pending" && selling && card.preorder && (
+          <Button size="sm" onClick={() => setOpen("reply_request")}>
+            Reply to request
+          </Button>
+        )}
+        {kind === "request" && status === "pending" && selling && !card.preorder && (
           <>
             <Button size="sm" onClick={() => setOpen("confirm")}>
-              {card.preorder
-                ? card.offered_price != null
-                  ? `Available at ${formatNaira(card.offered_price)}`
-                  : "Available"
-                : "Approve"}
+              Approve
             </Button>
-            {card.preorder && card.offered_price != null && (
-              <Button size="sm" variant="secondary" onClick={() => setOpen("confirm_other")}>
-                Available at another price
-              </Button>
-            )}
             <Button size="sm" variant="secondary" onClick={() => setOpen("decline_request")}>
-              {card.preorder ? "Not available" : "Decline"}
+              Decline
             </Button>
           </>
         )}
@@ -170,16 +173,17 @@ export function DealCardView({
             Cancel request
           </Button>
         )}
-        {kind === "offer" && status === "open" && side && !myOffer && (
+        {kind === "offer" && status === "open" && side && !myOffer && selling && (
+          <Button size="sm" onClick={() => setOpen("reply_offer")}>
+            Reply to offer
+          </Button>
+        )}
+        {kind === "offer" && status === "open" && side && !myOffer && !selling && (
           <>
             <Button
               size="sm"
               loading={action.isPending}
-              onClick={() =>
-                selling && card.instalments
-                  ? setOpen("accept")
-                  : action.mutate({ type: "accept", body: { instalments: false } })
-              }
+              onClick={() => action.mutate({ type: "accept", body: { instalments: false } })}
             >
               Accept
             </Button>
@@ -238,11 +242,13 @@ export function DealCardView({
         )}
       </div>
 
+      {open === "reply_request" && <ReplyRequestDialog card={card} onClose={close} />}
       {open === "confirm" && <ConfirmRequestDialog card={card} onClose={close} />}
-      {open === "confirm_other" && <ConfirmRequestDialog card={card} onClose={close} otherPrice />}
       {open === "decline_request" && <DeclineRequestDialog card={card} onClose={close} />}
-      {open === "counter" && <CounterDialog card={card} seller={selling} onClose={close} />}
-      {open === "accept" && <AcceptOfferDialog card={card} onClose={close} />}
+      {open === "counter" && <CounterDialog card={card} onClose={close} />}
+      {open === "reply_offer" && (
+        <ReplyOfferDialog card={card} canCounter={(card.round ?? 1) < MAX_ROUNDS} onClose={close} />
+      )}
       {open === "quote_offer" && <QuoteOfferDialog card={card} onClose={close} />}
     </article>
   );

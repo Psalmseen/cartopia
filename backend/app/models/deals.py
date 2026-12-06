@@ -124,6 +124,7 @@ class Offer(_Deal, Base):
     # A buyer's offer asks for instalments; a seller's counter grants them.
     instalments: Mapped[bool] = mapped_column(default=False, server_default="false")
     balance_due_days: Mapped[int | None] = mapped_column(Integer)
+    min_first_percent: Mapped[int | None] = mapped_column(Integer)
     # Set when haggling over a confirmed pre-order: the seller's price caps it, and the
     # confirmed lead time carries into the agreed quote.
     confirmed_price: Mapped[int | None] = mapped_column(BigInteger)
@@ -157,6 +158,8 @@ class Quote(_Deal, Base):
     lead_time_days: Mapped[int | None] = mapped_column(Integer)
     instalments: Mapped[bool] = mapped_column(default=False, server_default="false")
     balance_due_days: Mapped[int | None] = mapped_column(Integer)
+    # The smallest first payment the seller will take when paying in two parts (None: platform's).
+    min_first_percent: Mapped[int | None] = mapped_column(Integer)
     status: Mapped[QuoteStatus] = mapped_column(
         pg_enum(QuoteStatus, "quote_status"), default=QuoteStatus.ACTIVE
     )

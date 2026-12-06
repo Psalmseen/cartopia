@@ -58,6 +58,7 @@ async def counter(
             body.amount,
             body.instalments,
             body.balance_due_days,
+            body.min_first_percent,
         )
     )
     await finish(session, outbox)
@@ -69,7 +70,13 @@ async def accept(offer_id: UUID, body: AcceptIn, user: CurrentUser, session: Ses
     outbox = Outbox()
     offer, quote = await run(
         offer_service.accept(
-            session, outbox, user, offer_id, body.instalments, body.balance_due_days
+            session,
+            outbox,
+            user,
+            offer_id,
+            body.instalments,
+            body.balance_due_days,
+            body.min_first_percent,
         )
     )
     await finish(session, outbox)

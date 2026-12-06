@@ -77,6 +77,7 @@ async def _place(
     round_: int,
     confirmed_price: int | None = None,
     lead_time_days: int | None = None,
+    min_first_percent: int | None = None,
 ) -> Offer:
     """Store an offer and show its card. A buyer's offer below the seller's hidden floor is
     declined on the spot, without bothering the seller."""
@@ -96,6 +97,7 @@ async def _place(
         from_seller=from_seller,
         instalments=instalments,
         balance_due_days=balance_due_days,
+        min_first_percent=min_first_percent,
         confirmed_price=confirmed_price,
         lead_time_days=lead_time_days,
         round=round_,
@@ -116,6 +118,7 @@ async def _place(
             "from_seller": from_seller,
             "instalments": instalments,
             "balance_due_days": balance_due_days,
+            "min_first_percent": min_first_percent,
             "round": round_,
             "expires_at": offer.expires_at.isoformat(),
             "note": "Thanks, but the seller isn't taking offers this low." if low else None,
@@ -295,6 +298,7 @@ async def counter(
     amount: int,
     instalments: bool,
     balance_due_days: int | None,
+    min_first_percent: int | None = None,
 ) -> Offer:
     offer, is_seller = await _open(session, user, offer_id)
     _require_recipient(offer, is_seller)
@@ -324,6 +328,7 @@ async def counter(
         from_seller=is_seller,
         instalments=instalments,
         balance_due_days=balance_due_days if is_seller and instalments else None,
+        min_first_percent=min_first_percent if is_seller and instalments else None,
         round_=offer.round + 1,
         confirmed_price=offer.confirmed_price,
         lead_time_days=offer.lead_time_days,
@@ -337,6 +342,7 @@ async def accept(
     offer_id: UUID,
     instalments: bool,
     balance_due_days: int | None,
+    min_first_percent: int | None = None,
 ) -> tuple[Offer, Quote]:
     """Agree the price: it becomes a quote the buyer pays from."""
     offer, is_seller = await _open(session, user, offer_id)
@@ -345,8 +351,10 @@ async def accept(
     variant = await quote_service.buyable(session, offer.buyer_id, offer.variant_id)
     if is_seller:  # approving the buyer's instalment request is the seller's choice
         approved, days = instalments and offer.instalments, balance_due_days
+        first = min_first_percent
     else:  # the seller already set the terms in their counter
         approved, days = offer.instalments, offer.balance_due_days
+        first = offer.min_first_percent
     quote = await quote_service.create(
         session,
         outbox,
@@ -360,6 +368,7 @@ async def accept(
         balance_due_days=days,
         lead_time_days=offer.lead_time_days,
         sender_id=user.id,
+        min_first_percent=first,
     )
     await _close(session, outbox, offer, OfferStatus.ACCEPTED, user.id)
     recipient = offer.buyer_id if is_seller else variant.product.seller.user_id
@@ -368,7 +377,16 @@ async def accept(
         recipient,
         offer.conversation_id,
         f"Offer accepted: {naira(offer.amount)}",
-        variant.product.title,
+        variant.product.title
+        + (
+            ""
+            if not offer.instalments or not is_seller
+            else (
+                ". Paying in 2 parts is allowed."
+                if quote.instalments
+                else ". Paying in 2 parts isn't available for this one."
+            )
+        ),
     )
     return offer, quote
 

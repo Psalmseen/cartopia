@@ -34,6 +34,7 @@ class DealCard(BaseModel):
         default=False, description="Asked for (request, buyer offer) or approved"
     )
     balance_due_days: int | None = None
+    min_first_percent: int | None = None
     lead_time_days: int | None = None
     expires_at: datetime | None = None
     note: str | None = None
@@ -63,6 +64,9 @@ class ConfirmIn(BaseModel):
     lead_time_days: int | None = Field(default=None, ge=1, le=90)
     instalments: bool = Field(default=False, description="Approve paying in two parts")
     balance_due_days: int | None = Field(default=None, ge=1, le=30)
+    min_first_percent: int | None = Field(
+        default=None, ge=60, le=90, description="The smallest first payment you will take"
+    )
 
 
 class DeclineIn(BaseModel):
@@ -84,11 +88,13 @@ class CounterIn(BaseModel):
     amount: int = Field(gt=0, le=1_000_000_000_00)
     instalments: bool = False
     balance_due_days: int | None = Field(default=None, ge=1, le=30)
+    min_first_percent: int | None = Field(default=None, ge=60, le=90)
 
 
 class AcceptIn(BaseModel):
     instalments: bool = Field(default=False, description="Seller: approve the instalment ask")
     balance_due_days: int | None = Field(default=None, ge=1, le=30)
+    min_first_percent: int | None = Field(default=None, ge=60, le=90)
 
 
 class DealResult(BaseModel):

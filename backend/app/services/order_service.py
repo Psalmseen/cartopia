@@ -209,8 +209,9 @@ async def create_quote_order(
     if first_percent is not None:
         if not quote.instalments:
             raise OrderError("The seller hasn't approved instalments for this quote")
-        if not plans.MIN_FIRST_PERCENT <= first_percent <= plans.MAX_FIRST_PERCENT:
-            raise OrderError("Choose a first payment between 60% and 90%", 422)
+        low, high = plans.first_bounds(quote.min_first_percent)
+        if not low <= first_percent <= high:
+            raise OrderError(f"Choose a first payment between {low}% and {high}%", 422)
         percent = await plans.fee_percent(session, seller)
         fee = plans.fee_amount(total, percent)
         if expected_fee != fee:
